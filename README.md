@@ -54,6 +54,12 @@ Get notified about new releases on GitHub, Gitea/Forgejo and GitLab and keep you
 - Containers on your machines and on Docker endpoints (socket proxy, socket, remote engine): installed version,
   *New image* when the registry digest changed, links to watched repositories. Read-only.
 
+**Home Assistant**
+
+- Connect Home Assistant with its URL and a long-lived access token: Core, integrations and cards from its update
+  entities, linked to watched repositories so their installed version comes from Home Assistant.
+- Optionally install the updates Home Assistant offers (with a backup first) and restart it – from ReleaseWatcher.
+
 **App**
 
 - One self-contained executable or a Docker image, one SQLite file, no external services.
@@ -116,7 +122,7 @@ Everything else lives in the **[wiki](https://github.com/Rozumek29/ReleaseWatche
 | --- | --- |
 | Getting started | [Installation](https://github.com/Rozumek29/ReleaseWatcher/wiki/Installation) · [First steps](https://github.com/Rozumek29/ReleaseWatcher/wiki/First-steps) · [Updating](https://github.com/Rozumek29/ReleaseWatcher/wiki/Updating-ReleaseWatcher) · [Configuration](https://github.com/Rozumek29/ReleaseWatcher/wiki/Configuration) (environment variables) |
 | Releases | [Repositories](https://github.com/Rozumek29/ReleaseWatcher/wiki/Repositories) · [Vulnerabilities](https://github.com/Rozumek29/ReleaseWatcher/wiki/Vulnerabilities) · [Notifications](https://github.com/Rozumek29/ReleaseWatcher/wiki/Notifications) |
-| Machines | [Connections and SSH](https://github.com/Rozumek29/ReleaseWatcher/wiki/Connections-and-SSH) · [Machines](https://github.com/Rozumek29/ReleaseWatcher/wiki/Machines) · [Applications and updates](https://github.com/Rozumek29/ReleaseWatcher/wiki/Applications-and-updates) · [Home Assistant OS](https://github.com/Rozumek29/ReleaseWatcher/wiki/Home-Assistant-OS) · [Docker containers](https://github.com/Rozumek29/ReleaseWatcher/wiki/Docker-containers) |
+| Machines | [Connections and SSH](https://github.com/Rozumek29/ReleaseWatcher/wiki/Connections-and-SSH) · [Machines](https://github.com/Rozumek29/ReleaseWatcher/wiki/Machines) · [Applications and updates](https://github.com/Rozumek29/ReleaseWatcher/wiki/Applications-and-updates) · [Home Assistant](https://github.com/Rozumek29/ReleaseWatcher/wiki/Home-Assistant) · [Home Assistant OS](https://github.com/Rozumek29/ReleaseWatcher/wiki/Home-Assistant-OS) · [Docker containers](https://github.com/Rozumek29/ReleaseWatcher/wiki/Docker-containers) |
 | App | [Account and security](https://github.com/Rozumek29/ReleaseWatcher/wiki/Account-and-security) · [API tokens](https://github.com/Rozumek29/ReleaseWatcher/wiki/API-tokens) · [Appearance](https://github.com/Rozumek29/ReleaseWatcher/wiki/Appearance) |
 | Reference | [REST API](https://github.com/Rozumek29/ReleaseWatcher/wiki/REST-API) · [Troubleshooting](https://github.com/Rozumek29/ReleaseWatcher/wiki/Troubleshooting) · [FAQ](https://github.com/Rozumek29/ReleaseWatcher/wiki/FAQ) |
 
