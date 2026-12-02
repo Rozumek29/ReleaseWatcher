@@ -58,7 +58,8 @@ Get notified about new releases on GitHub, Gitea/Forgejo and GitLab and keep you
 
 - Connect Home Assistant with its URL and a long-lived access token: Core, add-ons, integrations and cards from its update
   entities, linked to watched repositories so their installed version comes from Home Assistant – or link one by hand.
-- Optionally install the updates Home Assistant offers (with a backup first) and restart it – from ReleaseWatcher.
+- Optionally install the updates Home Assistant offers, one or several at once (with a backup first) and restart it – from
+  ReleaseWatcher.
 
 **App**
 
