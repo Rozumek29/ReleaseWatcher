@@ -88,20 +88,33 @@
       <div class="section-title">
         <h2 id="sidebar-title">Sidebar</h2>
         <p>
-          Put the pages in the order you like – the first one opens after signing in and at the start address. Saved
-          in this browser only.
+          Put the pages in the order you like and hide the ones you don't use – the first one shown opens after signing
+          in and at the start address. Saved in this browser only.
         </p>
       </div>
     </div>
 
     <div class="section-body">
       <ol class="page-order" aria-label="Current order">
-        @for (page of navigation.pages(); track page.id; let first = $first) {
-          <li>
+        @for (page of navigation.pages(); track page.id) {
+          <li [class.hidden-page]="navigation.isHidden(page.id)">
             <app-icon [name]="page.icon" [size]="16" />
             <span>{{ page.label }}</span>
-            @if (first) {
+            @if (page.id === navigation.home()) {
               <span class="badge badge-accent"><app-icon name="home" [size]="12" /> Start page</span>
+            } @else if (navigation.isHidden(page.id)) {
+              <span class="badge">Hidden</span>
+            }
+            @if (navigation.canHide(page.id)) {
+              <button
+                type="button"
+                class="icon-btn visibility"
+                [attr.aria-label]="(navigation.isHidden(page.id) ? 'Show ' : 'Hide ') + page.label"
+                [title]="navigation.isHidden(page.id) ? 'Show in the sidebar' : 'Hide from the sidebar'"
+                (click)="navigation.toggleHidden(page.id)"
+              >
+                <app-icon [name]="navigation.isHidden(page.id) ? 'eyeOff' : 'eye'" [size]="16" />
+              </button>
             }
           </li>
         }

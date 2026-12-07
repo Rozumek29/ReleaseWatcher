@@ -1124,6 +1124,8 @@ export interface BackupAppearance {
   containerSort: string;
   /** Order of the sidebar pages (missing in files from older versions). */
   navOrder?: string[];
+  /** Pages hidden from the sidebar (missing in files from older versions). */
+  hiddenPages?: string[];
 }
 
 /** A backup file (`GET /api/backup/export`); secrets are never part of it. */

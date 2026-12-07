@@ -113,6 +113,7 @@ describe('BackupPanel', () => {
     const { http, fixture, button } = await setup();
     const preferences = TestBed.inject(PreferencesService);
     preferences.accent.set('teal');
+    preferences.hiddenPages.set(['machines']);
     let saved: Blob | null = null;
     const createObjectURL = vi.fn((blob: Blob) => {
       saved = blob;
@@ -128,8 +129,78 @@ describe('BackupPanel', () => {
     expect(click).toHaveBeenCalled();
     const file = JSON.parse(await saved!.text()) as BackupFile;
     expect(file.repositories.length).toBe(2);
-    expect(file.appearance).toMatchObject({ accent: 'teal', theme: 'system' });
+    expect(file.appearance).toMatchObject({
+      accent: 'teal',
+      theme: 'system',
+      hiddenPages: ['machines'],
+    });
     click.mockRestore();
+  });
+
+  it('applies the sidebar order and hidden pages from the file', async () => {
+    const { http, fixture, button, choose } = await setup();
+    const preferences = TestBed.inject(PreferencesService);
+    const order = [
+      'docker',
+      'home-assistant',
+      'repositories',
+      'machines',
+      'vulnerabilities',
+      'settings',
+    ];
+    await choose(
+      JSON.stringify({
+        ...backupFile(),
+        appearance: {
+          theme: 'dark',
+          accent: 'teal',
+          repositoryLayout: 'grid',
+          containerSort: 'name',
+          navOrder: order,
+          hiddenPages: ['machines', 'settings'],
+        },
+      }),
+    );
+    http.expectOne('/api/backup/import').flush({ applied: false, preview: preview() });
+    await settle(fixture);
+
+    button('Import')!.click();
+    http.expectOne('/api/backup/import').flush({ applied: true, preview: preview() });
+    await settle(fixture);
+    http.expectOne('/api/backup/export').flush(backupFile());
+    await settle(fixture);
+
+    expect(preferences.navOrder()).toEqual(order);
+    // Settings can't be hidden, not even by a file.
+    expect(preferences.hiddenPages()).toEqual(['machines']);
+  });
+
+  it('keeps the hidden pages when the file comes from an older version', async () => {
+    const { http, fixture, button, choose } = await setup();
+    const preferences = TestBed.inject(PreferencesService);
+    preferences.hiddenPages.set(['docker']);
+    await choose(
+      JSON.stringify({
+        ...backupFile(),
+        appearance: {
+          theme: 'dark',
+          accent: 'teal',
+          repositoryLayout: 'list',
+          containerSort: 'vmid',
+        },
+      }),
+    );
+    http.expectOne('/api/backup/import').flush({ applied: false, preview: preview() });
+    await settle(fixture);
+
+    button('Import')!.click();
+    http.expectOne('/api/backup/import').flush({ applied: true, preview: preview() });
+    await settle(fixture);
+    http.expectOne('/api/backup/export').flush(backupFile());
+    await settle(fixture);
+
+    expect(preferences.theme()).toBe('dark');
+    expect(preferences.hiddenPages()).toEqual(['docker']);
   });
 
   it('previews a file and imports it after confirmation', async () => {
@@ -203,16 +274,14 @@ describe('BackupPanel', () => {
     http.expectNone('/api/backup/import');
 
     await choose(JSON.stringify({ format: 'other' }));
-    http
-      .expectOne('/api/backup/import')
-      .flush(
-        {
-          status: 400,
-          title: 'Invalid',
-          errors: { format: ['This is not a ReleaseWatcher backup file.'] },
-        },
-        { status: 400, statusText: 'Bad Request' },
-      );
+    http.expectOne('/api/backup/import').flush(
+      {
+        status: 400,
+        title: 'Invalid',
+        errors: { format: ['This is not a ReleaseWatcher backup file.'] },
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
     await settle(fixture);
     expect(el.querySelector('[role="alert"]')!.textContent).toContain(
       'This is not a ReleaseWatcher backup file.',

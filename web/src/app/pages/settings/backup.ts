@@ -26,7 +26,7 @@ import {
   THEME_MODES,
   ThemeMode,
 } from '../../core/preferences.service';
-import { NavPageId, normalizeNavOrder } from '../../core/nav-pages';
+import { NavPageId, normalizeHiddenPages, normalizeNavOrder } from '../../core/nav-pages';
 import { ToastService } from '../../core/toast.service';
 import { Icon } from '../../shared/icon';
 import { Switch } from '../../shared/switch';
@@ -147,6 +147,7 @@ export class BackupPanel implements OnInit {
           repositoryLayout: this.preferences.repositoryLayout(),
           containerSort: this.preferences.containerSort(),
           navOrder: this.preferences.navOrder(),
+          hiddenPages: this.preferences.hiddenPages(),
         };
       }
       saveFile(
@@ -224,6 +225,9 @@ export class BackupPanel implements OnInit {
         if (appearance.navOrder) {
           this.preferences.navOrder.set(appearance.navOrder);
         }
+        if (appearance.hiddenPages) {
+          this.preferences.hiddenPages.set(appearance.hiddenPages);
+        }
       }
       this.result.set(response.preview);
       this.fileData.set(null);
@@ -272,6 +276,8 @@ function readAppearance(value: unknown): {
   containerSort: ContainerSort;
   /** null in files from older versions: the current order stays. */
   navOrder: NavPageId[] | null;
+  /** null in files from older versions: the current hidden pages stay. */
+  hiddenPages: NavPageId[] | null;
 } | null {
   if (!value || typeof value !== 'object') return null;
   const a = value as Partial<BackupAppearance>;
@@ -285,6 +291,7 @@ function readAppearance(value: unknown): {
     containerSort:
       (['attention', 'vmid', 'name'] as const).find((s) => s === a.containerSort) ?? 'attention',
     navOrder: Array.isArray(a.navOrder) ? normalizeNavOrder(a.navOrder) : null,
+    hiddenPages: Array.isArray(a.hiddenPages) ? normalizeHiddenPages(a.hiddenPages) : null,
   };
 }
 

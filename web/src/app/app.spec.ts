@@ -124,12 +124,12 @@ describe('App shell', () => {
     const { labels } = await signedIn();
     expect(labels('nav a > span:not(.count)')).toEqual([
       'Docker',
+      // Not in the saved order yet (added in a newer version): at its default place, after Docker.
+      'Home Assistant',
       'Settings',
       'Repositories',
       'Machines',
       'Vulnerabilities',
-      // Not in the saved order yet (added in a newer version): appended.
-      'Home Assistant',
     ]);
   });
 
