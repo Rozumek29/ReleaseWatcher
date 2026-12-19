@@ -3,7 +3,7 @@ name: Docker
 # Builds the image for every platform the release publishes and starts each one, so a broken Dockerfile shows up in
 # the PR – not only when a release tag is pushed. Runs only when the image can change.
 # The executable is compiled ahead of time, which only builds for the platform it runs on: each platform gets a
-# runner of its architecture (no QEMU).
+# runner of its architecture (no QEMU). Arm64 runners have no -latest label, so that one names the version.
 on:
   pull_request:
     paths:
@@ -21,13 +21,13 @@ jobs:
     strategy:
       matrix:
         include:
-          - runner: ubuntu-26.04
+          - runner: ubuntu-latest
             platform: linux/amd64
             target: ''
           - runner: ubuntu-26.04-arm
             platform: linux/arm64
             target: ''
-          - runner: ubuntu-26.04
+          - runner: ubuntu-latest
             platform: linux/amd64
             target: bun-linux-x64-baseline
     runs-on: ${{ matrix.runner }}

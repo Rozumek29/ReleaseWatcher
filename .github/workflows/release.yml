@@ -20,12 +20,12 @@ env:
 
 jobs:
   # The executables are compiled ahead of time (bun compile), which only builds for the platform it runs on: one
-  # runner per architecture.
+  # runner per architecture. Arm64 runners have no -latest label, so that one names the version.
   executables:
     strategy:
       matrix:
         include:
-          - runner: ubuntu-26.04
+          - runner: ubuntu-latest
             targets: linux-x64 linux-x64-baseline
           - runner: ubuntu-26.04-arm
             targets: linux-arm64
