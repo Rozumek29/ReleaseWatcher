@@ -62,7 +62,7 @@ describe('simple messages', () => {
     const body = renderBody(message, PLAIN_TEXT, 1000);
     assert.match(body, /Installed: v1\.1\.0 → v1\.2\.0/);
     assert.match(body, /- faster & better/);
-    assert.ok(body.endsWith(message.url!));
+    assert.ok(body.endsWith(message.url));
   });
 
   it('escapes HTML for Telegram but keeps release notes as Markdown for Markdown channels', () => {
@@ -104,7 +104,7 @@ describe('push channels', () => {
     await notifier.notify(sample);
     assert.equal(requests[0]?.url, 'https://ntfy.example.com/');
     assert.equal(requests[0]?.headers['authorization'], 'Bearer tk_abc');
-    const body = JSON.parse(requests[0]!.body);
+    const body = JSON.parse(requests[0].body);
     assert.equal(body.topic, 'rw');
     assert.equal(body.markdown, true);
     assert.equal(body.click, sample.release.htmlUrl);
@@ -117,7 +117,7 @@ describe('push channels', () => {
     await new GotifyNotifier({ serverUrl: 'https://gotify.example.com/', token: 'Axyz', fetch }).notify(sample);
     assert.equal(requests[0]?.url, 'https://gotify.example.com/message');
     assert.equal(requests[0]?.headers['x-gotify-key'], 'Axyz');
-    assert.equal(JSON.parse(requests[0]!.body).extras['client::display'].contentType, 'text/markdown');
+    assert.equal(JSON.parse(requests[0].body).extras['client::display'].contentType, 'text/markdown');
   });
 
   it('sends to Gotify again without emoji when its MySQL table cannot store them', async () => {
@@ -150,7 +150,7 @@ describe('push channels', () => {
     await new TelegramNotifier({ botToken: '123:abc', chatId: '-100', fetch }).notify(sample);
     assert.equal(requests.length, 2);
     assert.equal(requests[1]?.url, 'https://api.telegram.org/bot123:abc/sendMessage');
-    const body = JSON.parse(requests[1]!.body);
+    const body = JSON.parse(requests[1].body);
     assert.equal(body.parse_mode, 'HTML');
     assert.match(body.text, /^<b>immich-app\/immich v1\.2\.0 – Big &lt;release&gt;<\/b>/);
   });
@@ -166,7 +166,7 @@ describe('push channels', () => {
     const { fetch, requests } = fakeFetch();
     await new PushoverNotifier({ userKey: 'u'.repeat(30), appToken: 'a'.repeat(30), fetch }).notify(sample);
     assert.equal(requests[0]?.url, 'https://api.pushover.net/1/messages.json');
-    const form = new URLSearchParams(requests[0]!.body);
+    const form = new URLSearchParams(requests[0].body);
     assert.equal(form.get('html'), '1');
     assert.equal(form.get('url'), sample.release.htmlUrl);
     assert.equal(form.get('url_title'), 'Open release');

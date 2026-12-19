@@ -305,7 +305,7 @@ describe('containers API', () => {
     assert.equal(run?.kind, 'home-assistant-update');
     const install = requests.find((r) => r.url.endsWith('/api/services/update/install'));
     assert.equal(install?.method, 'POST');
-    assert.deepEqual(JSON.parse(install!.body!), { entity_id: 'update.dahua_update' });
+    assert.deepEqual(JSON.parse(install.body!), { entity_id: 'update.dahua_update' });
     assert.match(run?.output ?? '', /Dahua installed \(3\.1\.0\)/);
     assert.match(run?.output ?? '', /Restarting Home Assistant Core to load the updated integrations/);
     assert.match(run?.output ?? '', /Home Assistant is running/);
@@ -553,7 +553,7 @@ describe('containers API', () => {
     assert.equal((await put({ installedVersionApp: { kind: 'app', id: 9999 } })).status, 400);
     repo = (await put({ installedVersionApp: { kind: 'app', id: widget.id } })).json();
     assert.equal(repo.installedVersionApp.name, 'Widget');
-    let apps = (await request('GET', `/api/targets/${container.id}`)).json().apps;
+    const apps = (await request('GET', `/api/targets/${container.id}`)).json().apps;
     assert.equal(apps.find((a: { id: number }) => a.id === widget.id).repositoryId, repo.id);
     assert.equal(apps.find((a: { id: number }) => a.id === widget.id).latestSource, 'repository');
     await request('POST', `/api/targets/${container.id}/check`);

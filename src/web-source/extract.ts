@@ -3,6 +3,7 @@
  * syntax). No I/O besides the pattern worker: the caller fetches the body and limits its size.
  */
 
+import { isUnknownArray } from '../json.ts';
 import { matchPattern } from '../pattern.ts';
 import { findVersionText } from '../version.ts';
 import {
@@ -382,7 +383,7 @@ async function locateMarkup(body: string, config: WebSourceConfig): Promise<Cand
 function scalars(value: unknown, steps: readonly JsonPathStep[] | null): string[] {
   const values = steps ? selectJsonPath(value, steps) : [value];
   return values
-    .flatMap((item) => (Array.isArray(item) ? item : [item]))
+    .flatMap((item) => (isUnknownArray(item) ? item : [item]))
     .filter((item) => typeof item === 'string' || (typeof item === 'number' && Number.isFinite(item)))
     .map((item) => cleanText(String(item)));
 }
@@ -413,7 +414,7 @@ function locateJson(body: string, config: WebSourceConfig): Candidate[] {
 
   if (items) {
     return selectJsonPath(data, items)
-      .flatMap((item) => (Array.isArray(item) ? item : [item]))
+      .flatMap((item) => (isUnknownArray(item) ? item : [item]))
       .slice(0, MAX_CANDIDATES)
       .flatMap((item) => {
         const [text] = scalars(item, version);

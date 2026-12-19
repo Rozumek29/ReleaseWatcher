@@ -515,7 +515,7 @@ export class AuthService {
         expectedChallenge: challenge,
         expectedOrigin: ctx.origin,
         expectedRPID: ctx.rpID,
-        credential: { id: passkey.id, publicKey: passkey.publicKey, counter: passkey.counter, transports: passkey.transports as never },
+        credential: { id: passkey.id, publicKey: passkey.publicKey, counter: passkey.counter, transports: passkey.transports },
         requireUserVerification: this.passkeysOnly,
       });
     } catch (error) {

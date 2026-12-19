@@ -210,7 +210,7 @@ describe('HomeAssistantPage', () => {
     expect(el.querySelector('.source-actions')!.textContent).toContain('Installing Add-on…');
 
     // Done: the integration waits for a restart, which is offered once.
-    fixture.componentInstance['load']();
+    void fixture.componentInstance['load']();
     http.expectOne('/api/home-assistant').flush(
       haOverview({ connections: [{ ...connection, pendingRestarts: ['Add-on'] }], components: [{ ...addon, installBlocker: 'Home Assistant has no update for this component.', homeAssistantUpdate: false }, card, os] }),
     );

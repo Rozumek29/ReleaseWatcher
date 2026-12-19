@@ -1,5 +1,5 @@
 import type { Database } from 'bun:sqlite';
-import { parseJson, parseStringArray } from '../json.ts';
+import { isRecord, parseJson, parseStringArray } from '../json.ts';
 import type { SecretBox } from '../secret-box.ts';
 import type { HomeAssistantState } from './home-assistant.ts';
 import {
@@ -89,9 +89,11 @@ interface RunRow {
   output: string | Uint8Array;
 }
 
+const isPackageUpdate = (p: unknown): p is PackageUpdate => isRecord(p) && typeof p['name'] === 'string';
+
 function parsePackages(json: string | null): PackageUpdate[] {
   const parsed = parseJson<unknown>(json, null);
-  return Array.isArray(parsed) ? parsed.filter((p): p is PackageUpdate => typeof p?.name === 'string') : [];
+  return Array.isArray(parsed) ? parsed.filter(isPackageUpdate) : [];
 }
 
 function parseAppStores(json: string | null): AppStoreUpdates {
@@ -100,7 +102,7 @@ function parseAppStores(json: string | null): AppStoreUpdates {
   for (const store of APP_STORES) {
     const packages = parsed?.[store];
     if (Array.isArray(packages)) {
-      stores[store] = packages.filter((p): p is PackageUpdate => typeof p?.name === 'string');
+      stores[store] = packages.filter(isPackageUpdate);
     }
   }
   return stores;
@@ -139,14 +141,15 @@ const toContainer = (r: ContainerRow, secrets: SecretBox): Container => ({
   createdAt: r.created_at,
 });
 
-const OS_RELEASE_KEYS = ['id', 'name', 'versionId', 'pointVersion', 'codename', 'prettyName', 'proxmoxVersion'] as const;
-
 function parseOsReleaseJson(json: string | null): OsRelease | null {
-  const parsed = parseJson<Record<string, unknown> | null>(json, null);
-  if (!parsed || typeof parsed !== 'object') {
+  const parsed = parseJson<unknown>(json, null);
+  if (!isRecord(parsed)) {
     return null;
   }
-  const str = (key: (typeof OS_RELEASE_KEYS)[number]) => (typeof parsed[key] === 'string' ? (parsed[key] as string) : null);
+  const str = (key: keyof OsRelease): string | null => {
+    const value = parsed[key];
+    return typeof value === 'string' ? value : null;
+  };
   return {
     id: str('id'),
     name: str('name'),

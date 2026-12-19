@@ -152,9 +152,9 @@ describe('Discord digest and update results', () => {
     const [embed] = payload.embeds;
     assert.equal(embed?.title, '1 new release, 1 container with updates, 1 update failed');
     assert.equal(embed?.url, 'https://rw.example.com/machines');
-    assert.match(embed!.description, /\*\*New releases\*\*\n• \*\*acme\/widget\*\* \[v1\.2\.3\]\(/);
-    assert.match(embed!.description, /CT 105 \(cloud\)\*\*: Nextcloud 29\.0\.1 → 29\.0\.2, 1 apt package\(s\)/);
-    assert.match(embed!.description, /❌ \*\*CT 105 \(cloud\)\*\*: apt upgrade failed/);
+    assert.match(embed.description, /\*\*New releases\*\*\n• \*\*acme\/widget\*\* \[v1\.2\.3\]\(/);
+    assert.match(embed.description, /CT 105 \(cloud\)\*\*: Nextcloud 29\.0\.1 → 29\.0\.2, 1 apt package\(s\)/);
+    assert.match(embed.description, /❌ \*\*CT 105 \(cloud\)\*\*: apt upgrade failed/);
   });
 
   it('colours an update result by its outcome', () => {
@@ -207,7 +207,7 @@ describe('Vulnerability notifications', () => {
     const [embed] = buildDigestPayload(events, options).embeds;
     assert.equal(embed?.title, '1 new release, 1 new vulnerability');
     assert.equal(embed?.url, undefined);
-    assert.match(embed!.description, /\*\*New vulnerabilities\*\*\n• \*\*acme\/widget\*\* \[GHSA-aaaa-bbbb-cccc\]\(.+\) · Critical – Problem GHSA-aaaa-bbbb-cccc \(installed 1\.5\.0 is affected\)/);
+    assert.match(embed.description, /\*\*New vulnerabilities\*\*\n• \*\*acme\/widget\*\* \[GHSA-aaaa-bbbb-cccc\]\(.+\) · Critical – Problem GHSA-aaaa-bbbb-cccc \(installed 1\.5\.0 is affected\)/);
   });
 
   it('builds an e-mail', () => {

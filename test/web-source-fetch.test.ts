@@ -48,6 +48,17 @@ describe('fetchWebDocument', () => {
     });
   });
 
+  it('shows a plain-text error body in the message', async () => {
+    const fetcher = respond(() => new Response('Rate limit exceeded', { status: 429, headers: { 'content-type': 'text/plain; charset=utf-8' } }));
+    await assert.rejects(fetchWebDocument(fetcher, 'https://example.com/'), (error: unknown) => {
+      assert.equal(
+        (error as Error).message,
+        'https://example.com/ answered 429. The site may block automated requests. Rate limit exceeded',
+      );
+      return true;
+    });
+  });
+
   it('refuses a body whose declared length is over the limit', async () => {
     const fetcher = respond(() => new Response('x', { headers: { 'content-length': String(100 * 1024 * 1024) } }));
     await assert.rejects(fetchWebDocument(fetcher, 'https://example.com/'), /larger than/);

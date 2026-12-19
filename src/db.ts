@@ -11,7 +11,7 @@ import {
   type SecurityAdvisory,
 } from './advisories.ts';
 import { fullName, PROVIDERS, type MachineAppRef, type RepositoryGroup, type RepositoryProvider, type RepositoryRef, type WatchedRepository } from './domain.ts';
-import { parseJson, parseStringArray } from './json.ts';
+import { isNameValue, parseJson, parseStringArray } from './json.ts';
 import { SecretBox, SecretDecryptionError } from './secret-box.ts';
 import { WEB_SOURCE_FORMATS, type WebSourceConfig, type WebSourceFormat } from './web-source/domain.ts';
 
@@ -179,9 +179,7 @@ const toEntity = (r: Row, secrets: SecretBox): WatchedRepository => ({
 
 function parseHeaders(json: string | null): { name: string; value: string }[] {
   const parsed = parseJson<unknown>(json, null);
-  return Array.isArray(parsed)
-    ? parsed.filter((h): h is { name: string; value: string } => typeof h?.name === 'string' && typeof h?.value === 'string')
-    : [];
+  return Array.isArray(parsed) ? parsed.filter(isNameValue) : [];
 }
 
 interface PageRow extends AdvisoryRow {

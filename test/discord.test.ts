@@ -62,7 +62,7 @@ describe('DiscordNotifier', () => {
 
     assert.equal(calls.length, 1);
     assert.equal(calls[0]?.url, options.webhookUrl);
-    const body = JSON.parse(calls[0]!.body);
+    const body = JSON.parse(calls[0].body);
     assert.equal(body.embeds[0].title, 'acme/widget v1');
     assert.equal('content' in body, false);
   });

@@ -317,7 +317,7 @@ describe('EmailNotifier', () => {
     assert.deepEqual(calls[0]?.to, ['a@example.com']);
     assert.equal(calls[0]?.subject, 'acme/widget v1 released');
     assert.equal(calls[0]?.date.toISOString(), '2026-01-02T03:04:05.000Z');
-    assert.match(calls[0]!.html, /acme\/widget v1/);
+    assert.match(calls[0].html, /acme\/widget v1/);
   });
 
   it('refuses an invalid sender address', async () => {

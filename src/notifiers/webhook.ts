@@ -1,6 +1,7 @@
 import { buildMessage, type MessageOptions, type MessagePriority, PLAIN_TEXT, renderBody, type SimpleMessage } from './message.ts';
 import type { NotificationEvent } from './notifier.ts';
 import { postWithRetry, SimpleNotifier } from './simple.ts';
+import { isNameValue } from '../json.ts';
 import type { HttpHeader } from '../version.ts';
 
 export const WEBHOOK_METHODS = ['POST', 'PUT', 'PATCH'] as const;
@@ -21,9 +22,7 @@ export function parseWebhookHeaders(value: string | null): HttpHeader[] {
   if (!value) return [];
   try {
     const parsed: unknown = JSON.parse(value);
-    return Array.isArray(parsed)
-      ? parsed.filter((h): h is HttpHeader => typeof h?.name === 'string' && typeof h?.value === 'string')
-      : [];
+    return Array.isArray(parsed) ? parsed.filter(isNameValue) : [];
   } catch {
     return [];
   }

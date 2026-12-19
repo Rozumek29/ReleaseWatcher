@@ -678,7 +678,7 @@ describe('Home Assistant connections: API', () => {
     const core = (states as { entity_id: string; state: string; attributes: Record<string, unknown> }[])[2]!;
     core.state = 'on';
     core.attributes['latest_version'] = '2026.11.4';
-    (states as unknown[]).push(
+    (states).push(
       update('update.addon_update', { title: 'Add-on', installed_version: '1.0', latest_version: '1.1', release_url: 'https://github.com/owner/addon/releases/tag/1.1', supported_features: 1 | 8 }, 'on'),
       update('update.home_assistant_operating_system_update', { title: 'Home Assistant Operating System', installed_version: '17.0', latest_version: '17.1', release_url: 'https://github.com/home-assistant/operating-system/releases/tag/17.1' }, 'on'),
     );

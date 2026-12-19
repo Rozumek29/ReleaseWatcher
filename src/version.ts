@@ -121,7 +121,7 @@ export function extractVersion(body: string, field: string | null): string {
       throw new InstalledVersionError(`Response is not JSON, so field "${field}" can't be read.`);
     }
     const value = getPath(json, field);
-    if (value === undefined || value === null || typeof value === 'object') {
+    if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') {
       throw new InstalledVersionError(`Field "${field}" was not found in the response.`);
     }
     return String(value).trim();

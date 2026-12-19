@@ -3,6 +3,7 @@
  * and the image update state. Pure logic – no I/O.
  */
 import { fullName, parseRepositoryReference } from '../domain.ts';
+import { isRecord } from '../json.ts';
 import { compareVersions, parseVersion } from '../version.ts';
 
 export const DOCKER_RUNTIMES = ['docker', 'podman'] as const;
@@ -470,10 +471,10 @@ export function parseDockerListOutput(output: string): EngineListing | null {
       if (c && typeof c['id'] === 'string') {
         containers.push({
           id: c['id'],
-          name: String(c['name'] ?? '').replace(/^\//, ''),
-          image: String(c['image'] ?? ''),
-          imageId: imageIdOf(String(c['imageId'] ?? '')),
-          state: String(c['state'] ?? 'running'),
+          name: text(c['name'], '').replace(/^\//, ''),
+          image: text(c['image'], ''),
+          imageId: imageIdOf(text(c['imageId'], '')),
+          state: text(c['state'], 'running'),
           labels: keptLabels(c['labels'] as Record<string, unknown> | null),
           repoDigests: [],
         });
@@ -496,12 +497,15 @@ export function parseDockerListOutput(output: string): EngineListing | null {
 
 function parseObject(json: string): Record<string, unknown> | null {
   try {
-    const value = JSON.parse(json) as unknown;
-    return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+    const value: unknown = JSON.parse(json);
+    return isRecord(value) ? value : null;
   } catch {
     return null;
   }
 }
+
+/** A string field of the listing; `fallback` when it is missing or not a string. */
+const text = (value: unknown, fallback: string): string => (typeof value === 'string' ? value : fallback);
 
 /** "docker 27.3.1" / "podman 5.2.0". */
 export const engineLabel = (listing: Pick<EngineListing, 'runtime' | 'version'>): string =>

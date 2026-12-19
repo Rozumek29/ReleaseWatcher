@@ -108,7 +108,7 @@ export function loadSecretBox(options: { key: string | null; dataDir: string | n
     try {
       return { box: new SecretBox(parseKey(readFileSync(file, 'utf8'))), source: 'file' };
     } catch (error) {
-      throw new Error(`Cannot read the encryption key file "${file}": ${errorMessage(error)}`);
+      throw new Error(`Cannot read the encryption key file "${file}": ${errorMessage(error)}`, { cause: error });
     }
   }
   const key = randomBytes(KEY_BYTES);

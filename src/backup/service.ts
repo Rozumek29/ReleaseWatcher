@@ -312,9 +312,6 @@ function exportHost(
 
 const exportEndpoint = (e: DockerEndpoint): BackupDockerEndpoint => ({ name: e.name, url: e.url, isEnabled: e.isEnabled });
 
-const targetLabel = (host: { name: string }, t: { kind: string; vmid: number; name: string }): string =>
-  t.kind === 'lxc' || t.kind === 'vm' ? `${host.name} → ${t.name} (${t.vmid})` : `${host.name} → ${t.name}`;
-
 /** One import: validates the file against the current state, builds the preview and the list of writes. */
 class ImportPlanner {
   private readonly errors: Record<string, string[]> = {};

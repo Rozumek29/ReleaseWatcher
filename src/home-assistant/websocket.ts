@@ -2,6 +2,7 @@
  * A few calls of Home Assistant's WebSocket API – for what its REST API does not offer, such as refreshing a
  * marketplace repository. One connection per call sequence: authenticate, send the commands in order, close.
  */
+import { isRecord, isUnknownArray } from '../json.ts';
 import { HomeAssistantApiError } from '../proxmox/home-assistant-api.ts';
 import { isWebsite } from './domain.ts';
 
@@ -68,7 +69,7 @@ export function runCommands(
     ws.onmessage = (event) => {
       let message: { type?: string; id?: number; success?: boolean; result?: unknown; error?: { code?: string; message?: string } };
       try {
-        message = JSON.parse(String(event.data));
+        message = JSON.parse(String(event.data)) as typeof message;
       } catch {
         return;
       }
@@ -114,7 +115,7 @@ export async function addonProjectUrls(
       { type: 'config/entity_registry/list' },
       (value, index) => {
         if (index === 1) {
-          registry = Array.isArray(value) ? value : [];
+          registry = isUnknownArray(value) ? value.filter(isRecord) : [];
           return { type: 'supervisor/api', endpoint: '/addons', method: 'get' };
         }
         if (index === 2) {

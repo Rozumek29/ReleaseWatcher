@@ -1,11 +1,12 @@
 import type { Config } from './config.ts';
 import { intervalToCron, validateCron } from './cron.ts';
+import { isNameValue } from './json.ts';
 import type { RepositoryStore } from './db.ts';
 import { DEFAULT_NOTIFICATION_PREFERENCES } from './notifiers/dispatcher.ts';
 import { parseAddress, parseRecipients } from './notifiers/email.ts';
 import { SMTP_SECURITY, type SmtpSecurity } from './notifiers/smtp.ts';
 import { WEBHOOK_METHODS, type WebhookMethod } from './notifiers/webhook.ts';
-import { type HttpHeader, validateHeaders } from './version.ts';
+import { validateHeaders } from './version.ts';
 import { DEFAULT_RUN_HISTORY, MAX_RUN_HISTORY, MIN_RUN_HISTORY } from './proxmox/domain.ts';
 
 /** Runtime settings editable from the UI. Values stored in the database override environment defaults. */
@@ -204,7 +205,7 @@ export class SettingsService {
       privateKey: config.proxmox.privateKey,
     };
     this.legacyBackupStorageDefault = config.proxmox.backupStorage;
-    this.overrides = store.readSettings() as Partial<Record<SettingKey, string>>;
+    this.overrides = store.readSettings();
     this.migrateLegacySettings();
   }
 
@@ -237,7 +238,7 @@ export class SettingsService {
   /** Removes the former global backup storage saved in the UI (after it was moved to the nodes). */
   clearLegacyBackupStorage(): void {
     this.store.writeSetting(LEGACY_BACKUP_STORAGE_KEY, null);
-    this.overrides = this.store.readSettings() as Partial<Record<SettingKey, string>>;
+    this.overrides = this.store.readSettings();
   }
 
   /** Converts a polling interval saved by an older version into a release check cron expression. */
@@ -250,12 +251,12 @@ export class SettingsService {
       this.store.writeSetting('releaseCheckCron', intervalToCron(Number(legacy)));
     }
     this.store.writeSetting('pollIntervalMinutes', null);
-    this.overrides = this.store.readSettings() as Partial<Record<SettingKey, string>>;
+    this.overrides = this.store.readSettings();
   }
 
   get current(): Settings {
     const o = this.overrides;
-    const flag = (key: SettingKey & keyof Settings): boolean =>
+    const flag = (key: SettingKey  ): boolean =>
       o[key] !== undefined ? o[key] === 'true' : (this.defaults[key] as boolean);
     return {
       discordWebhookUrl: o.discordWebhookUrl ?? this.defaults.discordWebhookUrl,
@@ -326,7 +327,7 @@ export class SettingsService {
   update(patch: SettingsPatch): Settings {
     const normalized = new Map<SettingKey, string | null>();
 
-    for (const [key, raw] of Object.entries(patch) as [SettingKey, unknown][]) {
+    for (const [key, raw] of Object.entries(patch) as [SettingKey, Settings[SettingKey] | null | undefined][]) {
       if (raw === undefined) {
         continue;
       }
@@ -342,7 +343,7 @@ export class SettingsService {
     for (const [key, value] of normalized) {
       this.store.writeSetting(key, value);
     }
-    this.overrides = this.store.readSettings() as Partial<Record<SettingKey, string>>;
+    this.overrides = this.store.readSettings();
 
     const settings = this.current;
     for (const listener of this.listeners) {
@@ -388,10 +389,10 @@ export function validateSetting(key: SettingKey, value: string): void {
       } catch {
         throw new SettingsValidationError(key, 'Headers must be a JSON list.');
       }
-      const valid =
-        Array.isArray(headers) &&
-        headers.every((h) => typeof h?.name === 'string' && typeof h?.value === 'string');
-      const error = valid ? validateHeaders(headers as HttpHeader[]) : 'Headers must be a list of names and values.';
+      if (!Array.isArray(headers) || !headers.every(isNameValue)) {
+        throw new SettingsValidationError(key, 'Headers must be a list of names and values.');
+      }
+      const error = validateHeaders(headers);
       if (error) {
         throw new SettingsValidationError(key, error);
       }

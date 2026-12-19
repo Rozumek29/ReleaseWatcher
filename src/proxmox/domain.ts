@@ -357,7 +357,7 @@ export function parseGuestExecResult(output: string): GuestExecResult | null {
   if (typeof json !== 'object' || json === null || !('exited' in json || 'pid' in json)) {
     return null;
   }
-  const text = (key: string) => (typeof json[key] === 'string' ? (json[key] as string) : '');
+  const text = (key: string) => (typeof json[key] === 'string' ? (json[key]) : '');
   let combined = text('out-data') + text('err-data');
   if (json['out-truncated'] === 1 || json['err-truncated'] === 1 || json['out-truncated'] === true) {
     combined += '\n[output truncated by the QEMU guest agent]\n';
@@ -482,6 +482,7 @@ export const appUpdateScript = (command: string): string => `${NON_INTERACTIVE_E
  * in/out characters of line-drawing charsets from command output.
  */
 export function stripTerminalCodes(text: string): string {
+  // eslint-disable-next-line no-control-regex -- these control characters are what it removes
   return Bun.stripANSI(text).replace(/[\x0e\x0f]/g, '');
 }
 

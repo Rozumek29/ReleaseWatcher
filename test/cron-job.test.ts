@@ -45,7 +45,7 @@ describe('CronJob', () => {
 
   it('is not scheduled while the expression is invalid', () => {
     const warnings: unknown[] = [];
-    const job = create({ cron: () => 'often', log: { ...silentLog, warn: (fields: unknown) => void warnings.push(fields) } as JobLog });
+    const job = create({ cron: () => 'often', log: { ...silentLog, warn: (fields: unknown) => void warnings.push(fields) } });
     job.start();
     assert.equal(job.status.nextRunAt, null);
     assert.equal(warnings.length, 1);
@@ -85,7 +85,7 @@ describe('CronJob', () => {
         runs++;
         return new Promise<void>((_, reject) => (release = () => reject(new Error('boom'))));
       },
-      log: { ...silentLog, error: (fields: unknown) => void errors.push(fields) } as JobLog,
+      log: { ...silentLog, error: (fields: unknown) => void errors.push(fields) },
     });
     const first = job.runNow();
     const second = job.runNow();

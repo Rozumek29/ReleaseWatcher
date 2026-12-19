@@ -1115,7 +1115,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     if (patternError) {
       return validationProblem('versionPattern', patternError);
     }
-    let sourceChanged = false;
+    let sourceChanged: boolean;
     if (repo.provider === 'web') {
       const name = body.name === undefined ? repo.name : normalizeWebSourceName(body.name);
       const nameError = webSourceNameError(name);

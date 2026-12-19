@@ -207,7 +207,7 @@ function readKeyFile(path: string): string {
   try {
     return readFileSync(path, 'utf8');
   } catch (error) {
-    throw new Error(`Cannot read PROXMOX_SSH_KEY_FILE "${path}": ${errorMessage(error)}`);
+    throw new Error(`Cannot read PROXMOX_SSH_KEY_FILE "${path}": ${errorMessage(error)}`, { cause: error });
   }
 }
 

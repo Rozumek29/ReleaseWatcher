@@ -11,6 +11,8 @@
  *   15 minutes; with a long-lived access token they are read live from the REST API. Installing them needs the token.
  */
 
+import { isRecord } from '../json.ts';
+
 /** Where an update comes from. */
 export const HA_UPDATE_SOURCES = ['core', 'os', 'supervisor', 'app', 'entity'] as const;
 export type HomeAssistantUpdateSource = (typeof HA_UPDATE_SOURCES)[number];
@@ -148,7 +150,7 @@ export function parseUpdateEntities(value: unknown): UpdateEntity[] | null {
     return null;
   }
   return value
-    .filter((e): e is Record<string, unknown> => typeof e === 'object' && e !== null && typeof e['id'] === 'string')
+    .filter((e: unknown): e is Record<string, unknown> => isRecord(e) && typeof e['id'] === 'string')
     .map((e) => ({
       id: e['id'] as string,
       name: str(e['name']),

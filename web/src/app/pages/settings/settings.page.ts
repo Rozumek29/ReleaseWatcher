@@ -10,7 +10,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { ApiService, describeError } from '../../core/api.service';
+import { ApiService } from '../../core/api.service';
 import {
   AppSettings,
   NotificationPreferences,

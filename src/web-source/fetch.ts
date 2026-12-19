@@ -65,7 +65,7 @@ export async function fetchWebDocument(
   if (!response.ok) {
     const hint = response.status === 403 || response.status === 429 ? ' The site may block automated requests.' : '';
     // Error pages are mostly HTML (Cloudflare, nginx): only a plain-text body says something worth showing.
-    const isText = /^text\/plain/i.test(response.headers.get('content-type') ?? '');
+    const isText = /^text\/plain\b/i.test(response.headers.get('content-type') ?? '');
     const detail = isText ? ` ${truncate((await readLimited(response)).text.trim(), 200)}` : '';
     if (!isText) await response.body?.cancel().catch(() => undefined);
     throw new ReleaseSourceError(`${url} answered ${response.status}.${hint}${detail}`.trim(), response.status);
@@ -94,7 +94,8 @@ async function readLimited(response: Response): Promise<{ text: string; bytes: n
   }
   const chunks: Uint8Array[] = [];
   let bytes = 0;
-  for await (const chunk of response.body) {
+  const body: AsyncIterable<Uint8Array> = response.body;
+  for await (const chunk of body) {
     bytes += chunk.byteLength;
     if (bytes > MAX_WEB_SOURCE_BYTES) {
       // Leaving the loop by throwing cancels the stream.

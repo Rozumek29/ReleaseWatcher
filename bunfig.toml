@@ -1,3 +1,19 @@
 [test]
 # Server tests only; the Angular specs in web/ run through `ng test` (Vitest).
 root = "./test"
+
+# `bun lint` (server and web/): the recommended rules plus the ones that need types (unawaited promises …).
+[lint]
+typeAware = true
+maxWarnings = 0
+
+# The UI is compiled without strictNullChecks, so its `!` assertions only look unnecessary. Angular ignores what
+# `ngOnInit()` returns, so it may be `async`.
+[[lint.overrides]]
+files = ["web/**"]
+rules = { "@typescript-eslint/no-unnecessary-type-assertion" = "off", "@typescript-eslint/no-misused-promises" = ["error", { checksVoidReturn = { inheritedMethods = false } }] }
+
+# Tests read JSON responses and fakes as `any` and implement async interfaces without awaiting anything.
+[[lint.overrides]]
+files = ["test/**", "*.spec.ts", "web/src/app/testing.ts"]
+rules = { "@typescript-eslint/no-unsafe-argument" = "off", "@typescript-eslint/no-unsafe-assignment" = "off", "@typescript-eslint/no-unsafe-call" = "off", "@typescript-eslint/no-unsafe-member-access" = "off", "@typescript-eslint/no-unsafe-return" = "off", "@typescript-eslint/no-explicit-any" = "off", "@typescript-eslint/require-await" = "off", "@typescript-eslint/unbound-method" = "off", "@typescript-eslint/no-base-to-string" = "off" }

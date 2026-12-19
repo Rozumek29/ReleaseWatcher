@@ -15,6 +15,9 @@ export type NavPage = (typeof NAV_PAGES)[number];
 
 export const DEFAULT_NAV_ORDER: readonly NavPageId[] = NAV_PAGES.map((p) => p.id);
 
+const isNavPageId = (id: unknown): id is NavPageId =>
+  (DEFAULT_NAV_ORDER as readonly unknown[]).includes(id);
+
 /**
  * A saved order cleaned up: unknown and repeated pages are dropped, pages it does not mention yet (added in a newer
  * version) go to their default place – right after the page that comes before them in the default order – so Settings
@@ -22,9 +25,7 @@ export const DEFAULT_NAV_ORDER: readonly NavPageId[] = NAV_PAGES.map((p) => p.id
  */
 export function normalizeNavOrder(value: unknown): NavPageId[] {
   const order = Array.isArray(value)
-    ? value.filter(
-        (id, i): id is NavPageId => DEFAULT_NAV_ORDER.includes(id) && value.indexOf(id) === i,
-      )
+    ? value.filter((id: unknown, i): id is NavPageId => isNavPageId(id) && value.indexOf(id) === i)
     : [];
   DEFAULT_NAV_ORDER.forEach((id, i) => {
     if (!order.includes(id))
@@ -40,8 +41,8 @@ export const ALWAYS_SHOWN: NavPageId = 'settings';
 export function normalizeHiddenPages(value: unknown): NavPageId[] {
   return Array.isArray(value)
     ? value.filter(
-        (id, i): id is NavPageId =>
-          DEFAULT_NAV_ORDER.includes(id) && id !== ALWAYS_SHOWN && value.indexOf(id) === i,
+        (id: unknown, i): id is NavPageId =>
+          isNavPageId(id) && id !== ALWAYS_SHOWN && value.indexOf(id) === i,
       )
     : [];
 }

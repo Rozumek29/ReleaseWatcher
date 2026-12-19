@@ -13,6 +13,7 @@
  * `downloads[*].version`, `[0].tag_name`, `data.releases`. An `items` path that ends at an array means its elements.
  */
 
+import { isRecord, isUnknownArray } from '../json.ts';
 import { validatePattern } from '../pattern.ts';
 
 export const WEB_SOURCE_FORMATS = ['text', 'json', 'html', 'xml'] as const;
@@ -133,8 +134,8 @@ export function selectJsonPath(value: unknown, steps: readonly JsonPathStep[]): 
     const next: unknown[] = [];
     for (const item of current) {
       if ('any' in step) {
-        if (Array.isArray(item)) next.push(...item);
-        else if (item && typeof item === 'object') next.push(...Object.values(item));
+        if (isUnknownArray(item)) next.push(...item);
+        else if (isRecord(item)) next.push(...Object.values(item));
       } else if ('index' in step) {
         if (Array.isArray(item) && step.index < item.length) next.push(item[step.index]);
       } else if (item && typeof item === 'object' && !Array.isArray(item) && Object.hasOwn(item, step.key)) {

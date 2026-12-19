@@ -58,8 +58,6 @@ const hostSchema = body({
   backupStorage: z.string().max(100).nullish(),
 });
 
-type HostBody = z.output<typeof hostSchema>;
-
 const fieldProblem = (errors: FieldErrors): Response =>
   problem(400, 'One or more validation errors occurred.', {
     errors: Object.fromEntries(Object.entries(errors).map(([field, message]) => [field, [message]])),

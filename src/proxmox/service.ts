@@ -65,7 +65,6 @@ import {
   machinePackagesUpgradeScript,
   machineRestartCommand,
   machineExec,
-  hasHomeAssistantApi,
   homeAssistantInstallContext,
   vzdumpCommand,
   pendingSignature,

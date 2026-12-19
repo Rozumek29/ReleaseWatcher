@@ -575,20 +575,20 @@ describe('proxmox domain', () => {
       prettyName: 'Debian GNU/Linux 13 (trixie)',
       proxmoxVersion: '9.1.1',
     });
-    assert.equal(osLabel(debian!), 'Proxmox VE 9.1.1 · Debian 13.2 (trixie)');
-    assert.equal(osLabel({ ...debian!, proxmoxVersion: null }), 'Debian 13.2 (trixie)');
+    assert.equal(osLabel(debian), 'Proxmox VE 9.1.1 · Debian 13.2 (trixie)');
+    assert.equal(osLabel({ ...debian, proxmoxVersion: null }), 'Debian 13.2 (trixie)');
 
     // Ubuntu also has /etc/debian_version ("trixie/sid") – it is not a Debian point release.
     const ubuntu = parseOsRelease(
       'NAME="Ubuntu"\nVERSION_ID="24.04"\nID=ubuntu\nPRETTY_NAME="Ubuntu 24.04.1 LTS"\nVERSION_CODENAME=noble\nRW_DEBIAN_VERSION=trixie/sid\n',
     );
     assert.equal(ubuntu?.pointVersion, null);
-    assert.equal(osLabel(ubuntu!), 'Ubuntu 24.04.1 LTS');
+    assert.equal(osLabel(ubuntu), 'Ubuntu 24.04.1 LTS');
 
     // Debian testing has no VERSION_ID; quotes and escapes are removed.
     const testing = parseOsRelease(`PRETTY_NAME='Debian GNU/Linux forky/sid'\nNAME="Debian \\"GNU\\"/Linux"\nID=debian\nRW_DEBIAN_VERSION=forky/sid\n`);
     assert.equal(testing?.name, 'Debian "GNU"/Linux');
-    assert.equal(osLabel(testing!), 'Debian GNU/Linux forky/sid');
+    assert.equal(osLabel(testing), 'Debian GNU/Linux forky/sid');
 
     assert.equal(osLabel(parseOsRelease('ID=alpine\nVERSION_ID=3.20.3\n')!), 'alpine 3.20.3');
     assert.equal(parseOsRelease(''), null);
