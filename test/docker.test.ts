@@ -305,6 +305,59 @@ describe('docker API', () => {
     assert.match(dto.installedVersionError, /removed/);
   });
 
+  it('keeps a container a repository reads its version from while it is briefly gone', async () => {
+    const repo = store.add('owner', 'app', false);
+    const labels = { 'releasewatcher.repo': 'owner/app' };
+    engine.listing.containers = [engineContainer('app', 'owner/app:1.0.0', { labels })];
+    const endpoint = await addEndpoint();
+    const app_ = await container('app');
+    assert.equal(app_.linkAuto, true);
+    const chosen = await request('PUT', `/api/repositories/${repo.id}`, {
+      includePrereleases: false,
+      isEnabled: true,
+      installedVersionApp: { kind: 'docker', id: app_.id },
+    });
+    assert.equal(chosen.json().installedVersionSource, 'machine');
+    const repository = async () => (await request('GET', `/api/repositories/${repo.id}`)).json();
+    const check = async () => {
+      await request('POST', `/api/docker/endpoints/${endpoint.id}/check`);
+      await app.docker.idle();
+    };
+
+    // Not listed by one check (re-created by `compose up`): kept as not present, the repository keeps it as its source.
+    engine.listing.containers = [];
+    await check();
+    assert.equal((await container('app')).present, false);
+    let dto = await repository();
+    assert.equal(dto.installedVersionSource, 'machine');
+    assert.match(dto.installedVersionError, /not found by the last check/);
+
+    // Back with a new container id and version: the same entry, the repository follows it again.
+    engine.listing.containers = [engineContainer('app', 'owner/app:1.1.0', { id: 'new'.padEnd(64, '1'), labels })];
+    await check();
+    assert.equal((await container('app')).id, app_.id);
+    dto = await repository();
+    assert.equal(dto.installedVersionSource, 'machine');
+    assert.equal(dto.installedVersion, '1.1.0');
+    assert.equal(dto.installedVersionError, null);
+
+    // Gone again, and the repository no longer reads from it: removed by the next check.
+    engine.listing.containers = [];
+    await check();
+    await request('PUT', `/api/repositories/${repo.id}`, { includePrereleases: false, isEnabled: true, installedVersionApp: null });
+    await check();
+    assert.deepEqual((await overview()).containers, []);
+  });
+
+  it('removes containers no repository reads its version from once they are gone', async () => {
+    engine.listing.containers = [engineContainer('web', 'nginx:1.27')];
+    const endpoint = await addEndpoint();
+    engine.listing.containers = [];
+    await request('POST', `/api/docker/endpoints/${endpoint.id}/check`);
+    await app.docker.idle();
+    assert.deepEqual((await overview()).containers, []);
+  });
+
   it('keeps ignored containers ignored when they are re-created', async () => {
     engine.listing.containers = [engineContainer('web', 'nginx:1.27'), engineContainer('old', 'nginx:1.25', { labels: { 'releasewatcher.ignore': 'true' } })];
     const endpoint = await addEndpoint();
