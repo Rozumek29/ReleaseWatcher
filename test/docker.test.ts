@@ -402,7 +402,11 @@ describe('docker API', () => {
     // Gone again, and the repository no longer reads from it: removed by the next check.
     engine.listing.containers = [];
     await check();
-    await request('PUT', `/api/repositories/${repo.id}`, { includePrereleases: false, isEnabled: true, installedVersionApp: null });
+    await request('PUT', `/api/repositories/${repo.id}`, {
+      includePrereleases: false,
+      isEnabled: true,
+      installedVersionApp: null,
+    });
     await check();
     assert.deepEqual((await overview()).containers, []);
   });
