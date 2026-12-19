@@ -7,11 +7,13 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 const root = join(import.meta.dir, '..');
-const executable =
-  process.argv[2] ?? join(root, 'dist', process.platform === 'win32' ? 'releasewatcher.exe' : 'releasewatcher');
+// Absolute, because the server is started in a temporary working directory, where a relative path would not resolve.
+const executable = resolve(
+  process.argv[2] ?? join(root, 'dist', process.platform === 'win32' ? 'releasewatcher.exe' : 'releasewatcher'),
+);
 
 const fail = (message: string): never => {
   console.error(`✗ ${message}`);
