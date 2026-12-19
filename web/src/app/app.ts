@@ -170,7 +170,11 @@ export class App {
       clientY: event.clientY,
       frame: null,
     };
-    list.setPointerCapture?.(event.pointerId);
+    try {
+      list.setPointerCapture(event.pointerId);
+    } catch {
+      // NotFoundError: not an active pointer (e.g. a synthetic event) – the drag works without the capture.
+    }
     this.draggingId.set(id);
     this.dragOffset.set(0);
   }

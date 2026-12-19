@@ -690,7 +690,7 @@ export class ContainersPage {
     }
     setTimeout(() => {
       const element = this.host.nativeElement.querySelector<HTMLElement>(selector);
-      element?.scrollIntoView({ block });
+      element?.scrollIntoView?.({ block });
       if (focus) {
         element?.focus({ preventScroll: true });
       }
