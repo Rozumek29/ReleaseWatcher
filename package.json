@@ -4,9 +4,9 @@
   "private": true,
   "description": "Watches GitHub repositories for new releases and notifies Discord (and other channels).",
   "type": "module",
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "engines": {
-    "bun": ">=1.4.5"
+    "bun": ">=1.5.0"
   },
   "scripts": {
     "start": "bun scripts/ensure-web.ts && bun src/main.ts",
@@ -24,7 +24,7 @@
     "deploy": "bun scripts/deploy-lxc.ts"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.5",
+    "@types/bun": "^1.5.0",
     "typescript": "^7.0.2"
   },
   "workspaces": [

@@ -280,7 +280,7 @@ describe('web sources (provider web)', () => {
       assert.deepEqual(imported?.webSource, { url: AMP_URL, ...RSS });
       assert.equal(imported?.versionPattern, AMP_PATTERN);
     } finally {
-      started.instance.close();
+      await started.instance.close();
     }
   });
 });
