@@ -2,10 +2,17 @@ import { Container, RunKind } from '../../core/models';
 
 /** "CT 101" for a container, "VM 137" for a virtual machine, "Proxmox host" for the node entry, a server's name. */
 export const targetLabel = (c: Pick<Container, 'kind' | 'vmid' | 'name'>): string =>
-  c.kind === 'node' ? 'Proxmox host' : c.kind === 'vm' ? `VM ${c.vmid}` : c.kind === 'server' ? c.name : `CT ${c.vmid}`;
+  c.kind === 'node'
+    ? 'Proxmox host'
+    : c.kind === 'vm'
+      ? `VM ${c.vmid}`
+      : c.kind === 'server'
+        ? c.name
+        : `CT ${c.vmid}`;
 
 /** The package manager of a target, or "System packages" before its first check. */
-export const packagesLabel = (c: Pick<Container, 'packageManager'>): string => c.packageManager ?? 'System packages';
+export const packagesLabel = (c: Pick<Container, 'packageManager'>): string =>
+  c.packageManager ?? 'System packages';
 
 /** The upgrade command a target runs: `apt-get dist-upgrade` on the Proxmox host, else that of its package manager. */
 export function upgradeCommand(c: Pick<Container, 'kind' | 'packageManager' | 'os'>): string {

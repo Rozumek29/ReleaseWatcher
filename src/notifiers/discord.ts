@@ -122,12 +122,16 @@ export class DiscordNotifier implements Notifier {
   }
 }
 
-export function buildDiscordPayload(notification: ReleaseNotification, options: Pick<DiscordOptions, 'username' | 'avatarUrl' | 'mention' | 'maxBodyLength'>) {
+export function buildDiscordPayload(
+  notification: ReleaseNotification,
+  options: Pick<DiscordOptions, 'username' | 'avatarUrl' | 'mention' | 'maxBodyLength'>,
+) {
   const { release } = notification;
   const repo = notificationFullName(notification);
-  const title = !release.name || release.name === release.tag
-    ? `${repo} ${release.tag}`
-    : `${repo} ${release.tag} — ${release.name}`;
+  const title =
+    !release.name || release.name === release.tag
+      ? `${repo} ${release.tag}`
+      : `${repo} ${release.tag} — ${release.name}`;
 
   return {
     ...(options.mention ? { content: options.mention } : {}),
@@ -146,7 +150,12 @@ export function buildDiscordPayload(notification: ReleaseNotification, options: 
           icon_url: repositoryIconUrl(notification),
         },
         ...(release.authorLogin
-          ? { footer: { text: `Released by ${release.authorLogin}`, ...(release.authorAvatarUrl ? { icon_url: release.authorAvatarUrl } : {}) } }
+          ? {
+              footer: {
+                text: `Released by ${release.authorLogin}`,
+                ...(release.authorAvatarUrl ? { icon_url: release.authorAvatarUrl } : {}),
+              },
+            }
           : {}),
         fields: [
           { name: 'Tag', value: release.tag, inline: true },
@@ -190,7 +199,10 @@ export function buildVulnerabilityPayload(
           { name: 'Advisory', value: advisoryIds(notification), inline: true },
           {
             name: 'Severity',
-            value: advisory.cvssScore !== null ? `${severityLabel(notification)} (${advisory.cvssScore.toFixed(1)})` : severityLabel(notification),
+            value:
+              advisory.cvssScore !== null
+                ? `${severityLabel(notification)} (${advisory.cvssScore.toFixed(1)})`
+                : severityLabel(notification),
             inline: true,
           },
           ...(impact ? [{ name: 'Installed', value: impact, inline: true }] : []),
@@ -240,7 +252,14 @@ export function buildContainerPayload(
     ],
     // A link button below the embed (message components); see `withComponentsUrl()`.
     ...(containersUrl
-      ? { components: [{ type: ACTION_ROW, components: [{ type: BUTTON, style: LINK_STYLE, label: 'Open machines', url: containersUrl }] }] }
+      ? {
+          components: [
+            {
+              type: ACTION_ROW,
+              components: [{ type: BUTTON, style: LINK_STYLE, label: 'Open machines', url: containersUrl }],
+            },
+          ],
+        }
       : {}),
   };
 }
@@ -260,7 +279,10 @@ export function buildUpdateResultPayload(
     ...messageHeader(options),
     embeds: [
       {
-        title: truncate(`${targetName(notification)}: ${updateLabel(notification)} ${notification.succeeded ? 'finished' : 'failed'}`, 256),
+        title: truncate(
+          `${targetName(notification)}: ${updateLabel(notification)} ${notification.succeeded ? 'finished' : 'failed'}`,
+          256,
+        ),
         ...(containersUrl ? { url: containersUrl } : {}),
         ...(notification.detail ? { description: truncate(notification.detail, 1000) } : {}),
         color: notification.succeeded ? SUCCESS_COLOR : FAILURE_COLOR,
@@ -283,7 +305,12 @@ export function buildDockerPayload(
     ...messageHeader(options),
     embeds: [
       {
-        title: truncate(notification.images.length === 1 && only ? `New Docker image: ${only.image}` : `${notification.images.length} new Docker images`, 256),
+        title: truncate(
+          notification.images.length === 1 && only
+            ? `New Docker image: ${only.image}`
+            : `${notification.images.length} new Docker images`,
+          256,
+        ),
         ...(dockerUrl ? { url: dockerUrl } : {}),
         description: truncate(lines.join('\n'), MAX_DESCRIPTION),
         color: DOCKER_COLOR,
@@ -362,7 +389,8 @@ export function buildDigestPayload(
   };
 }
 
-const isContainerEvent = (e: NotificationEvent): boolean => e.type === 'container-updates' || e.type === 'update-result';
+const isContainerEvent = (e: NotificationEvent): boolean =>
+  e.type === 'container-updates' || e.type === 'update-result';
 
 const messageHeader = (options: Pick<DiscordOptions, 'username' | 'avatarUrl' | 'mention'>) => ({
   ...(options.mention ? { content: options.mention } : {}),

@@ -29,9 +29,12 @@ describe('RunSequencer', () => {
 
     assert.deepEqual(results, ['containers', 'releases', 'vulnerabilities']);
     assert.deepEqual(log, [
-      'start releases', 'end releases',
-      'start vulnerabilities', 'end vulnerabilities',
-      'start containers', 'end containers',
+      'start releases',
+      'end releases',
+      'start vulnerabilities',
+      'end vulnerabilities',
+      'start containers',
+      'end containers',
     ]);
     assert.equal(batches, 1);
   });
@@ -40,7 +43,10 @@ describe('RunSequencer', () => {
     const sequencer = new RunSequencer({ settleMs: 0 });
     const order: string[] = [];
     let releaseFirst!: () => void;
-    const slow = sequencer.slot(1)(new Date(2026, 10, 20, 12, 0), () => new Promise<void>((resolve) => (releaseFirst = resolve)));
+    const slow = sequencer.slot(1)(
+      new Date(2026, 10, 20, 12, 0),
+      () => new Promise<void>((resolve) => (releaseFirst = resolve)),
+    );
     const failing = sequencer.slot(2)(new Date(2026, 10, 20, 12, 0), async () => {
       throw new Error('boom');
     });

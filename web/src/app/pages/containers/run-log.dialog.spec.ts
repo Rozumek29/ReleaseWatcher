@@ -69,17 +69,25 @@ describe('RunLogDialog', () => {
         finishedAt: null,
         exitCode: null,
       } satisfies RunSummary;
-      http
-        .expectOne('/api/runs/4')
-        .flush({ ...running, output: 'Reading package lists...\n', outputAppend: false, outputCursor: 'a.0.25' } satisfies RunPage);
+      http.expectOne('/api/runs/4').flush({
+        ...running,
+        output: 'Reading package lists...\n',
+        outputAppend: false,
+        outputCursor: 'a.0.25',
+      } satisfies RunPage);
       await vi.advanceTimersByTimeAsync(1000);
-      http
-        .expectOne('/api/runs/4?after=a.0.25')
-        .flush({ ...running, output: 'Setting up curl\n', outputAppend: true, outputCursor: 'a.0.41' } satisfies RunPage);
+      http.expectOne('/api/runs/4?after=a.0.25').flush({
+        ...running,
+        output: 'Setting up curl\n',
+        outputAppend: true,
+        outputCursor: 'a.0.41',
+      } satisfies RunPage);
       await vi.advanceTimersByTimeAsync(0);
 
       const el = fixture.nativeElement as HTMLElement;
-      expect(el.querySelector('.output')?.textContent).toBe('Reading package lists...\nSetting up curl\n');
+      expect(el.querySelector('.output')?.textContent).toBe(
+        'Reading package lists...\nSetting up curl\n',
+      );
 
       // A stale cursor (e.g. the output was read again after a reconnect) replaces the output.
       await vi.advanceTimersByTimeAsync(1000);

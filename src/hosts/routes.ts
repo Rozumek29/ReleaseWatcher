@@ -145,7 +145,8 @@ export function hostRoutes(deps: HostRoutesDeps) {
         const body = await readBody(req, generateKeySchema);
         const nameError = validateName(body.name, 'key');
         if (nameError) return validationProblem('name', nameError);
-        if (hosts.keyNameExists(body.name)) return validationProblem('name', `A key named "${body.name.trim()}" already exists.`);
+        if (hosts.keyNameExists(body.name))
+          return validationProblem('name', `A key named "${body.name.trim()}" already exists.`);
         let privateKey: string;
         try {
           privateKey = normalizePrivateKey(await keyTool.generate(`releasewatcher ${body.name.trim()}`));
@@ -162,7 +163,8 @@ export function hostRoutes(deps: HostRoutesDeps) {
         if (!hosts.keySummary(id)) return problem(404, 'SSH key not found.');
         const nameError = validateName(body.name, 'key');
         if (nameError) return validationProblem('name', nameError);
-        if (hosts.keyNameExists(body.name, id)) return validationProblem('name', `A key named "${body.name.trim()}" already exists.`);
+        if (hosts.keyNameExists(body.name, id))
+          return validationProblem('name', `A key named "${body.name.trim()}" already exists.`);
         hosts.renameKey(id, body.name);
         return Response.json(keyDto(hosts.keySummary(id)!));
       },
@@ -171,7 +173,10 @@ export function hostRoutes(deps: HostRoutesDeps) {
         if (!hosts.keySummary(id)) return problem(404, 'SSH key not found.');
         const users = hosts.hostsUsingKey(id);
         if (users.length > 0) {
-          return problem(409, `The key is used by ${users.map((h) => h.name).join(', ')} – choose another key there first.`);
+          return problem(
+            409,
+            `The key is used by ${users.map((h) => h.name).join(', ')} – choose another key there first.`,
+          );
         }
         hosts.deleteKey(id);
         return new Response(null, { status: 204 });
@@ -242,7 +247,10 @@ export function hostRoutes(deps: HostRoutesDeps) {
         if (blocked) return problem(409, blocked);
         const targets = hosts.targetCounts().get(id) ?? 0;
         if (targets > 0) {
-          return problem(409, `${host.name} still has ${targets} watched machine(s) – remove them on the Machines page first.`);
+          return problem(
+            409,
+            `${host.name} still has ${targets} watched machine(s) – remove them on the Machines page first.`,
+          );
         }
         hosts.deleteHost(id);
         shells.remove(id);

@@ -41,7 +41,12 @@ describe('cron', () => {
 
   it('understands shortcuts', () => {
     assert.equal(parseCron('@daily').matches(at(2026, 1, 2, 0, 0)), true);
-    assert.equal(parseCron('@weekly').next(at(2026, 11, 16, 12, 0))?.getDay(), 0);
+    assert.equal(
+      parseCron('@weekly')
+        .next(at(2026, 11, 16, 12, 0))
+        ?.getDay(),
+      0,
+    );
   });
 
   it('rejects invalid expressions with a readable message', () => {

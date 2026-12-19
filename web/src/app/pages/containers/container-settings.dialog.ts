@@ -65,7 +65,9 @@ const emptyForm = (): AppForm => ({
 
 /** Applications in alphabetical order, like the server lists them. */
 const byName = (list: ContainerApp[]): ContainerApp[] =>
-  [...list].sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }) || a.id - b.id);
+  [...list].sort(
+    (a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }) || a.id - b.id,
+  );
 
 /** Settings of one container and its applications (version check + update command). */
 @Component({
@@ -118,7 +120,10 @@ export class ContainerSettingsDialog {
   /** The watched repositories by their label (A–Z), for the repository picker of an application. */
   protected readonly sortedRepositories = computed(() =>
     [...this.repositories()].sort((a, b) =>
-      repositoryLabel(a).localeCompare(repositoryLabel(b), undefined, { sensitivity: 'base', numeric: true }),
+      repositoryLabel(a).localeCompare(repositoryLabel(b), undefined, {
+        sensitivity: 'base',
+        numeric: true,
+      }),
     ),
   );
   protected readonly appForm = signal<AppForm | null>(null);
@@ -155,7 +160,11 @@ export class ContainerSettingsDialog {
           this.startWhenStopped = container.startWhenStopped;
           this.dockerEnabled = container.docker.enabled;
           this.backupChoice =
-            container.backupBeforeUpdate === null ? 'default' : container.backupBeforeUpdate ? 'yes' : 'no';
+            container.backupBeforeUpdate === null
+              ? 'default'
+              : container.backupBeforeUpdate
+                ? 'yes'
+                : 'no';
           this.checkCron = container.checkCron ?? '';
           this.updateCores = container.updateCores;
           this.updateMemoryMb = container.updateMemoryMb;
@@ -281,10 +290,7 @@ export class ContainerSettingsDialog {
     this.confirmDeleteAppId.set(null);
     this.appForm.set(form);
     this.appFormInitial.set(form);
-    afterNextRender(
-      () => this.showAppForm(),
-      { injector: this.injector },
-    );
+    afterNextRender(() => this.showAppForm(), { injector: this.injector });
   }
 
   /** Writes a form field (the form object is replaced so the signal notices). */

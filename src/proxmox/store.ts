@@ -215,7 +215,14 @@ function unpackOutput(stored: string | Uint8Array): string {
 /** Editable application fields. */
 export type AppInput = Pick<
   ContainerApp,
-  'name' | 'versionCommand' | 'latestSource' | 'repositoryId' | 'latestCommand' | 'updateCommand' | 'useTty' | 'timeoutSeconds'
+  | 'name'
+  | 'versionCommand'
+  | 'latestSource'
+  | 'repositoryId'
+  | 'latestCommand'
+  | 'updateCommand'
+  | 'useTty'
+  | 'timeoutSeconds'
 >;
 
 /** SQLite persistence of containers, their applications and runs (tables created by `RepositoryStore`). */
@@ -241,7 +248,10 @@ export class ContainerStore {
   }
 
   listEnabled(): Container[] {
-    return this.db.query<ContainerRow, []>('SELECT * FROM targets WHERE is_enabled = 1 ORDER BY vmid').all().map(this.toContainer);
+    return this.db
+      .query<ContainerRow, []>('SELECT * FROM targets WHERE is_enabled = 1 ORDER BY vmid')
+      .all()
+      .map(this.toContainer);
   }
 
   get(id: number): Container | null {
@@ -276,8 +286,9 @@ export class ContainerStore {
   /** True when guest `vmid` of the node `hostId` has been added. */
   existsVmid(hostId: number, vmid: number): boolean {
     return (
-      this.db.query("SELECT 1 FROM targets WHERE host_id = ? AND vmid = ? AND kind IN ('lxc', 'vm')").get(hostId, vmid) !==
-      null
+      this.db
+        .query("SELECT 1 FROM targets WHERE host_id = ? AND vmid = ? AND kind IN ('lxc', 'vm')")
+        .get(hostId, vmid) !== null
     );
   }
 
@@ -388,7 +399,9 @@ export class ContainerStore {
     const rows =
       containerId === undefined
         ? this.db.query<AppRow, []>('SELECT * FROM target_apps ORDER BY target_id, name COLLATE NOCASE, id').all()
-        : this.db.query<AppRow, [number]>('SELECT * FROM target_apps WHERE target_id = ? ORDER BY name COLLATE NOCASE, id').all(containerId);
+        : this.db
+            .query<AppRow, [number]>('SELECT * FROM target_apps WHERE target_id = ? ORDER BY name COLLATE NOCASE, id')
+            .all(containerId);
     return rows.map(toApp);
   }
 
@@ -399,13 +412,19 @@ export class ContainerStore {
         'SELECT repository_id, installed_version, latest_version FROM target_apps',
       )
       .all()
-      .map((r) => ({ repositoryId: r.repository_id, installedVersion: r.installed_version, latestVersion: r.latest_version }));
+      .map((r) => ({
+        repositoryId: r.repository_id,
+        installedVersion: r.installed_version,
+        latestVersion: r.latest_version,
+      }));
   }
 
   /** Installed versions of the applications linked to a repository. */
   linkedAppVersions(repositoryId: number): (string | null)[] {
     return this.db
-      .query<Pick<AppRow, 'installed_version'>, [number]>('SELECT installed_version FROM target_apps WHERE repository_id = ?')
+      .query<Pick<AppRow, 'installed_version'>, [number]>(
+        'SELECT installed_version FROM target_apps WHERE repository_id = ?',
+      )
       .all(repositoryId)
       .map((r) => r.installed_version);
   }
@@ -421,7 +440,10 @@ export class ContainerStore {
        WHERE c.is_enabled = 1 AND a.latest_source = 'repository' AND r.last_seen_tag IS NOT NULL
          AND a.latest_version IS NOT r.last_seen_tag`;
     return repositoryId === undefined
-      ? this.db.query<{ id: number }, []>(`${sql} ORDER BY c.vmid`).all().map((r) => r.id)
+      ? this.db
+          .query<{ id: number }, []>(`${sql} ORDER BY c.vmid`)
+          .all()
+          .map((r) => r.id)
       : this.db
           .query<{ id: number }, [number]>(`${sql} AND r.id = ? ORDER BY c.vmid`)
           .all(repositoryId)
@@ -429,9 +451,26 @@ export class ContainerStore {
   }
 
   /** Counts for the status summary, computed by SQLite (no rows are read, no secrets decrypted). */
-  statusCounts(): { total: number; enabled: number; withErrors: number; packagesPending: number; appStorePending: number; homeAssistantUpdates: number } {
+  statusCounts(): {
+    total: number;
+    enabled: number;
+    withErrors: number;
+    packagesPending: number;
+    appStorePending: number;
+    homeAssistantUpdates: number;
+  } {
     return this.db
-      .query<{ total: number; enabled: number; withErrors: number; packagesPending: number; appStorePending: number; homeAssistantUpdates: number }, []>(
+      .query<
+        {
+          total: number;
+          enabled: number;
+          withErrors: number;
+          packagesPending: number;
+          appStorePending: number;
+          homeAssistantUpdates: number;
+        },
+        []
+      >(
         `SELECT count(*) AS total,
                 coalesce(sum(is_enabled = 1), 0) AS enabled,
                 coalesce(sum(last_error IS NOT NULL AND last_error <> ''), 0) AS withErrors,
@@ -535,7 +574,9 @@ export class ContainerStore {
 
   finishRun(run: Run): void {
     this.db
-      .query('UPDATE target_runs SET status = ?, finished_at = ?, exit_code = ?, output = ?, resume = NULL WHERE id = ?')
+      .query(
+        'UPDATE target_runs SET status = ?, finished_at = ?, exit_code = ?, output = ?, resume = NULL WHERE id = ?',
+      )
       .run(run.status, run.finishedAt, run.exitCode, packOutput(run.output), run.id);
     this.pruneRuns(run.containerId);
   }

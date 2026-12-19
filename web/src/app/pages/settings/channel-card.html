@@ -23,7 +23,13 @@
         }
       </label>
       @if (f.options) {
-        <select [id]="f.key" class="input" [name]="f.key" [(ngModel)]="values[f.key]" [class.invalid]="errors()[f.key]">
+        <select
+          [id]="f.key"
+          class="input"
+          [name]="f.key"
+          [(ngModel)]="values[f.key]"
+          [class.invalid]="errors()[f.key]"
+        >
           @for (o of f.options; track o) {
             <option [value]="o">{{ o }}</option>
           }
@@ -75,9 +81,15 @@
   @if (def.headers) {
     <div class="field">
       <div class="headers-head">
-        <label [id]="def.name + '-headers'">Request headers <span class="optional">optional</span></label>
+        <label [id]="def.name + '-headers'"
+          >Request headers <span class="optional">optional</span></label
+        >
         @if (headers.length > 0) {
-          <button type="button" class="btn btn-ghost btn-sm" (click)="showHeaderValues.set(!showHeaderValues())">
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            (click)="showHeaderValues.set(!showHeaderValues())"
+          >
             {{ showHeaderValues() ? 'Hide values' : 'Show values' }}
           </button>
         }
@@ -105,7 +117,13 @@
                 spellcheck="false"
                 [attr.aria-label]="'Header ' + (i + 1) + ' value'"
               />
-              <button type="button" class="icon-btn" (click)="removeHeader(h)" [attr.aria-label]="'Remove header ' + (h.name || i + 1)" title="Remove">
+              <button
+                type="button"
+                class="icon-btn"
+                (click)="removeHeader(h)"
+                [attr.aria-label]="'Remove header ' + (h.name || i + 1)"
+                title="Remove"
+              >
                 <app-icon name="trash" [size]="15" />
               </button>
             </div>
@@ -116,26 +134,47 @@
         <span class="error">{{ e }}</span>
       }
       <div class="header-actions">
-        <button type="button" class="btn btn-secondary btn-sm" (click)="addHeader()" [disabled]="headers.length >= maxHeaders">
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm"
+          (click)="addHeader()"
+          [disabled]="headers.length >= maxHeaders"
+        >
           <app-icon name="plus" [size]="14" /> Add header
         </button>
         @if (!hasAuthorization()) {
-          <button type="button" class="btn btn-ghost btn-sm" (click)="addHeader('Authorization', 'Bearer ')">+ Authorization</button>
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            (click)="addHeader('Authorization', 'Bearer ')"
+          >
+            + Authorization
+          </button>
         }
       </div>
-      <span class="hint">E.g. <code>Authorization: Bearer …</code> or <code>X-Api-Key</code>. Values are encrypted and never shown again.</span>
+      <span class="hint"
+        >E.g. <code>Authorization: Bearer …</code> or <code>X-Api-Key</code>. Values are encrypted
+        and never shown again.</span
+      >
     </div>
   }
 
   <div class="section-actions">
     @if (savedHere()) {
-      <button type="button" class="btn btn-danger-ghost" (click)="remove()" [disabled]="saving()">Remove</button>
+      <button type="button" class="btn btn-danger-ghost" (click)="remove()" [disabled]="saving()">
+        Remove
+      </button>
     }
     <span class="spacer"></span>
     @if (changed()) {
       <app-unsaved-changes />
     }
-    <button type="button" class="btn btn-secondary" (click)="sendTest()" [disabled]="testing() || !state().configured">
+    <button
+      type="button"
+      class="btn btn-secondary"
+      (click)="sendTest()"
+      [disabled]="testing() || !state().configured"
+    >
       <app-icon name="send" [size]="15" />
       {{ testing() ? 'Sending…' : 'Send test' }}
     </button>

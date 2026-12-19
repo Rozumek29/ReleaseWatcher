@@ -29,7 +29,10 @@ describe('RepositoryStore seeding', () => {
     assert.equal(repo?.owner, SELF_REPOSITORY.owner);
     assert.equal(repo?.name, SELF_REPOSITORY.name);
     assert.equal(repo?.includePrereleases, false);
-    assert.deepEqual(store.list().map((r) => `${r.owner}/${r.name}`), ['rozumek29/releasewatcher']);
+    assert.deepEqual(
+      store.list().map((r) => `${r.owner}/${r.name}`),
+      ['rozumek29/releasewatcher'],
+    );
     store.close();
   });
 
@@ -85,7 +88,10 @@ describe('RepositoryStore advisories', () => {
 
     store.saveAdvisory(repo.id, advisory('GHSA-a', 1, '< 3.0.0'), now);
     assert.ok(store.revision() > saved);
-    assert.equal(store.listAdvisories(repo.id).find((a) => a.id === 'GHSA-a')?.vulnerabilities[0]?.vulnerableRange, '< 3.0.0');
+    assert.equal(
+      store.listAdvisories(repo.id).find((a) => a.id === 'GHSA-a')?.vulnerabilities[0]?.vulnerableRange,
+      '< 3.0.0',
+    );
   });
 
   it('removes only stale advisories of one source', () => {
@@ -93,16 +99,29 @@ describe('RepositoryStore advisories', () => {
     const now = new Date();
     store.saveAdvisories(
       repo.id,
-      [advisory('GHSA-a', 1), advisory('GHSA-b', 2), advisory('GO-1', 3, '< 2.0.0', { source: 'osv', aliases: ['CVE-1'] })],
+      [
+        advisory('GHSA-a', 1),
+        advisory('GHSA-b', 2),
+        advisory('GO-1', 3, '< 2.0.0', { source: 'osv', aliases: ['CVE-1'] }),
+      ],
       now,
     );
 
     store.removeAdvisoriesExcept(repo.id, 'github', ['GHSA-b']);
-    assert.deepEqual(store.listAdvisories(repo.id).map((a) => a.id).sort(), ['GHSA-b', 'GO-1']);
+    assert.deepEqual(
+      store
+        .listAdvisories(repo.id)
+        .map((a) => a.id)
+        .sort(),
+      ['GHSA-b', 'GO-1'],
+    );
     assert.deepEqual(store.listAdvisoryKeys(repo.id, 'osv'), [{ id: 'GO-1', aliases: ['CVE-1'], cveId: null }]);
 
     store.removeAdvisoriesExcept(repo.id, 'osv');
-    assert.deepEqual(store.listAdvisoryKeys(repo.id).map((a) => a.id), ['GHSA-b']);
+    assert.deepEqual(
+      store.listAdvisoryKeys(repo.id).map((a) => a.id),
+      ['GHSA-b'],
+    );
   });
 
   it('keeps computed impacts until the vulnerable ranges or the installed versions change', () => {
@@ -114,9 +133,13 @@ describe('RepositoryStore advisories', () => {
       reads++;
       return new Map();
     });
-    const affects =() => store.pageAdvisories({}, null, 10).rows.map((r) => [r.advisory.id, r.affects, r.affectedVersions]);
+    const affects = () =>
+      store.pageAdvisories({}, null, 10).rows.map((r) => [r.advisory.id, r.affects, r.affectedVersions]);
     store.saveAdvisory(repo.id, advisory('GHSA-a', 1, '< 2.0.0'), new Date());
-    assert.deepEqual(store.listAdvisoriesForImpact([]).map((a) => a.advisoryId), ['GHSA-a']);
+    assert.deepEqual(
+      store.listAdvisoriesForImpact([]).map((a) => a.advisoryId),
+      ['GHSA-a'],
+    );
 
     impacts.refresh();
     assert.deepEqual(affects(), [['GHSA-a', true, ['1.0.0']]]);
@@ -124,7 +147,11 @@ describe('RepositoryStore advisories', () => {
     const readsBefore = reads;
     impacts.refresh();
     assert.equal(store.revision(), revision, 'nothing changed – nothing written');
-    assert.equal(reads, readsBefore, 'nothing written since the last refresh – the installed versions are not read again');
+    assert.equal(
+      reads,
+      readsBefore,
+      'nothing written since the last refresh – the installed versions are not read again',
+    );
 
     store.saveAdvisory(repo.id, advisory('GHSA-a', 1, '< 2.0.0', { summary: 'Reworded' }), new Date());
     assert.deepEqual(store.listAdvisoriesForImpact([]), []);
@@ -158,7 +185,13 @@ describe('RepositoryStore file size', () => {
     const [web, db] = [containers.add(host, 101, 'web'), containers.add(host, 102, 'db')];
     const finish = (containerId: number, kind: RunKind) => {
       const run = containers.startRun(containerId, null, kind, 'schedule');
-      containers.finishRun({ ...run, status: 'succeeded', finishedAt: new Date().toISOString(), exitCode: 0, output: 'x' });
+      containers.finishRun({
+        ...run,
+        status: 'succeeded',
+        finishedAt: new Date().toISOString(),
+        exitCode: 0,
+        output: 'x',
+      });
       return run.id;
     };
     const ids = (containerId: number, check: boolean) =>
@@ -317,7 +350,10 @@ describe('RepositoryStore providers', () => {
     assert.equal(store.get(9)!.installedVersionApp, null);
     // Removing a repository still removes its advisories.
     store.delete(5);
-    assert.equal(store.database.query<{ n: number }, []>('SELECT count(*) AS n FROM repository_advisories').get()!.n, 0);
+    assert.equal(
+      store.database.query<{ n: number }, []>('SELECT count(*) AS n FROM repository_advisories').get()!.n,
+      0,
+    );
     store.close();
   });
 
@@ -330,7 +366,13 @@ describe('RepositoryStore providers', () => {
     assert.equal(store.exists('acme', 'docker', 'gitlab.com'), false);
     assert.throws(() => store.add('Acme', 'DOCKER', false, { provider: 'gitlab', host: 'CODEBERG.org' }), /UNIQUE/);
     // GitHub never has a host, the others always do.
-    assert.throws(() => store.database.exec("INSERT INTO watched_repositories (provider, owner, name, created_at) VALUES ('gitea', 'a', 'b', 'x')"), /CHECK/);
+    assert.throws(
+      () =>
+        store.database.exec(
+          "INSERT INTO watched_repositories (provider, owner, name, created_at) VALUES ('gitea', 'a', 'b', 'x')",
+        ),
+      /CHECK/,
+    );
     store.close();
   });
 });
@@ -367,7 +409,10 @@ describe('Renamed columns', () => {
     const containers = new ContainerStore(store.database, store.secretBox);
     const container = containers.get(1)!;
     assert.equal(container.packagesEnabled, false);
-    assert.deepEqual(container.packageUpdates.map((p) => p.name), ['curl']);
+    assert.deepEqual(
+      container.packageUpdates.map((p) => p.name),
+      ['curl'],
+    );
     assert.equal(container.notifiedSignature, 'pkg:curl=2|app:1=3|flatpak:x=1');
     assert.equal(containers.listApps(1)[0]!.latestSource, 'repository');
     assert.equal(containers.listRuns(1)[0]!.kind, 'packages-upgrade');
@@ -391,7 +436,13 @@ describe('ContainerStore run output', () => {
     const run = containers.startRun(container.id, null, 'packages-upgrade', 'manual');
     containers.saveRunOutput(run.id, log);
     assert.equal(storedType(run.id), 'text'); // live output stays text while running
-    containers.finishRun({ ...run, status: 'succeeded', finishedAt: new Date().toISOString(), exitCode: 0, output: log });
+    containers.finishRun({
+      ...run,
+      status: 'succeeded',
+      finishedAt: new Date().toISOString(),
+      exitCode: 0,
+      output: log,
+    });
     assert.equal(storedType(run.id), 'blob');
     assert.equal(containers.getRun(run.id)?.output, log);
 

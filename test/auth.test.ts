@@ -55,7 +55,12 @@ describe('login', () => {
       const text = await response.text();
       return { status: response.status, headers: response.headers, setCookie, json: () => JSON.parse(text) };
     };
-    return { request, get cookie() { return cookie; } };
+    return {
+      request,
+      get cookie() {
+        return cookie;
+      },
+    };
   };
 
   const setupAccount = async (browser = client(), password = 'correct horse battery') => {
@@ -88,7 +93,11 @@ describe('login', () => {
   it('creates the account only with the setup code, then signs in', async () => {
     await start();
     const browser = client();
-    const wrong = await browser.request('POST', '/api/auth/setup', { code: 'AAAA-AAAA', username: 'admin', password: 'correct horse battery' });
+    const wrong = await browser.request('POST', '/api/auth/setup', {
+      code: 'AAAA-AAAA',
+      username: 'admin',
+      password: 'correct horse battery',
+    });
     assert.equal(wrong.status, 400);
     assert.ok(wrong.json().errors.code);
 
@@ -109,7 +118,11 @@ describe('login', () => {
     assert.equal((await browser.request('GET', '/api/repositories')).status, 200);
 
     // Setup is closed once the account exists.
-    assert.equal((await client().request('POST', '/api/auth/setup', { code, username: 'x', password: 'correct horse battery' })).status, 409);
+    assert.equal(
+      (await client().request('POST', '/api/auth/setup', { code, username: 'x', password: 'correct horse battery' }))
+        .status,
+      409,
+    );
     assert.equal(app.auth.ensureSetupCode(), null);
   });
 
@@ -117,9 +130,19 @@ describe('login', () => {
     await start();
     await setupAccount();
     const browser = client();
-    assert.equal((await browser.request('POST', '/api/auth/login', { username: 'admin', password: 'wrong password!' })).status, 401);
-    assert.equal((await browser.request('POST', '/api/auth/login', { username: 'nobody', password: 'correct horse battery' })).status, 401);
-    const ok = await browser.request('POST', '/api/auth/login', { username: 'Admin', password: 'correct horse battery' });
+    assert.equal(
+      (await browser.request('POST', '/api/auth/login', { username: 'admin', password: 'wrong password!' })).status,
+      401,
+    );
+    assert.equal(
+      (await browser.request('POST', '/api/auth/login', { username: 'nobody', password: 'correct horse battery' }))
+        .status,
+      401,
+    );
+    const ok = await browser.request('POST', '/api/auth/login', {
+      username: 'Admin',
+      password: 'correct horse battery',
+    });
     assert.equal(ok.status, 200);
     assert.equal(ok.json().username, 'admin');
     assert.equal((await browser.request('GET', '/api/settings')).status, 200);
@@ -138,7 +161,10 @@ describe('login', () => {
     for (let i = 0; i < 5; i++) {
       await browser.request('POST', '/api/auth/login', { username: 'admin', password: 'wrong password!' });
     }
-    const locked = await browser.request('POST', '/api/auth/login', { username: 'admin', password: 'correct horse battery' });
+    const locked = await browser.request('POST', '/api/auth/login', {
+      username: 'admin',
+      password: 'correct horse battery',
+    });
     assert.equal(locked.status, 429);
     assert.ok(Number(locked.headers.get('retry-after')) > 0);
   });
@@ -151,11 +177,24 @@ describe('login', () => {
       403,
     );
     assert.equal(
-      (await browser.request('POST', '/api/auth/login', { username: 'admin', password: 'x' }, { origin: 'https://evil.example' })).status,
+      (
+        await browser.request(
+          'POST',
+          '/api/auth/login',
+          { username: 'admin', password: 'x' },
+          { origin: 'https://evil.example' },
+        )
+      ).status,
       403,
     );
-    assert.equal((await browser.request('GET', '/api/settings', undefined, { origin: 'https://evil.example' })).status, 200);
-    assert.notEqual((await browser.request('POST', '/api/check-all', undefined, { origin: baseUrl.origin })).status, 403);
+    assert.equal(
+      (await browser.request('GET', '/api/settings', undefined, { origin: 'https://evil.example' })).status,
+      200,
+    );
+    assert.notEqual(
+      (await browser.request('POST', '/api/check-all', undefined, { origin: baseUrl.origin })).status,
+      403,
+    );
   });
 
   it('changes the password and signs out the other sessions', async () => {
@@ -165,7 +204,10 @@ describe('login', () => {
     await second.request('POST', '/api/auth/login', { username: 'admin', password: 'correct horse battery' });
     assert.equal((await first.request('GET', '/api/auth/sessions')).json().length, 2);
 
-    const wrong = await first.request('PUT', '/api/auth/account', { currentPassword: 'nope', newPassword: 'another long password' });
+    const wrong = await first.request('PUT', '/api/auth/account', {
+      currentPassword: 'nope',
+      newPassword: 'another long password',
+    });
     assert.ok(wrong.json().errors.currentPassword);
     const ok = await first.request('PUT', '/api/auth/account', {
       currentPassword: 'correct horse battery',
@@ -176,7 +218,11 @@ describe('login', () => {
     assert.equal(ok.json().username, 'szymon');
     assert.equal((await second.request('GET', '/api/settings')).status, 401);
     assert.equal((await first.request('GET', '/api/settings')).status, 200);
-    assert.equal((await client().request('POST', '/api/auth/login', { username: 'szymon', password: 'another long password' })).status, 200);
+    assert.equal(
+      (await client().request('POST', '/api/auth/login', { username: 'szymon', password: 'another long password' }))
+        .status,
+      200,
+    );
   });
 
   it('expires sessions', async () => {
@@ -190,7 +236,10 @@ describe('login', () => {
     await start({ bootstrap: { username: 'admin', password: 'from the env file' } });
     const browser = client();
     assert.equal((await browser.request('GET', '/api/auth/state')).json().setupRequired, false);
-    assert.equal((await browser.request('POST', '/api/auth/login', { username: 'admin', password: 'from the env file' })).status, 200);
+    assert.equal(
+      (await browser.request('POST', '/api/auth/login', { username: 'admin', password: 'from the env file' })).status,
+      200,
+    );
   });
 
   it('resets the login (account, passkeys, sessions) for --reset-login', async () => {
@@ -233,7 +282,10 @@ describe('login', () => {
     assert.equal(login.status, 200);
     assert.equal(login.json().authenticated, true);
     assert.equal((await other.request('GET', '/api/settings')).status, 200);
-    assert.equal((await other.request('GET', '/api/auth/sessions')).json().find((s: { current: boolean }) => s.current).method, 'passkey');
+    assert.equal(
+      (await other.request('GET', '/api/auth/sessions')).json().find((s: { current: boolean }) => s.current).method,
+      'passkey',
+    );
 
     // A challenge can be used once; an assertion for another origin is rejected.
     const replay = await client().request('POST', '/api/auth/passkey/login', {
@@ -273,7 +325,9 @@ describe('login', () => {
 
     const passkey = await new SoftwarePasskey().init();
     const creation = (await browser.request('POST', '/api/auth/passkeys/options')).json();
-    const id = (await browser.request('POST', '/api/auth/passkeys', { response: await passkey.register(creation, PUBLIC_URL) })).json()[0].id;
+    const id = (
+      await browser.request('POST', '/api/auth/passkeys', { response: await passkey.register(creation, PUBLIC_URL) })
+    ).json()[0].id;
     const passkeySession = client();
     const first = (await passkeySession.request('POST', '/api/auth/passkey/options')).json();
     await passkeySession.request('POST', '/api/auth/passkey/login', {
@@ -282,7 +336,10 @@ describe('login', () => {
     });
 
     // The current password is still required.
-    assert.equal((await browser.request('PUT', '/api/auth/account', { ...off, currentPassword: 'wrong password!' })).status, 400);
+    assert.equal(
+      (await browser.request('PUT', '/api/auth/account', { ...off, currentPassword: 'wrong password!' })).status,
+      400,
+    );
     const turnedOff = await browser.request('PUT', '/api/auth/account', off);
     assert.equal(turnedOff.status, 200);
     assert.equal(turnedOff.json().passwordLogin, false);
@@ -294,7 +351,10 @@ describe('login', () => {
     assert.equal((await browser.request('GET', '/api/settings')).status, 200);
 
     // The password no longer signs in – even the right one.
-    const login = await client().request('POST', '/api/auth/login', { username: 'admin', password: 'correct horse battery' });
+    const login = await client().request('POST', '/api/auth/login', {
+      username: 'admin',
+      password: 'correct horse battery',
+    });
     assert.equal(login.status, 409);
     assert.match(login.json().title, /Password sign-in is turned off/);
 
@@ -302,7 +362,10 @@ describe('login', () => {
     const second = (await client().request('POST', '/api/auth/passkey/options')).json();
     assert.equal(second.options.userVerification, 'required');
     assert.equal((await client().request('POST', '/api/auth/passkeys/options')).status, 401);
-    assert.equal((await browser.request('POST', '/api/auth/passkeys/options')).json().authenticatorSelection.userVerification, 'required');
+    assert.equal(
+      (await browser.request('POST', '/api/auth/passkeys/options')).json().authenticatorSelection.userVerification,
+      'required',
+    );
 
     // The last passkey cannot be removed while the password is off.
     const removeLast = await browser.request('DELETE', `/api/auth/passkeys/${encodeURIComponent(id)}`);
@@ -310,9 +373,24 @@ describe('login', () => {
     assert.equal((await browser.request('DELETE', '/api/auth/passkeys/unknown')).status, 404);
 
     // Turned back on: the password signs in again and the passkey can be removed.
-    assert.equal((await browser.request('PUT', '/api/auth/account', { currentPassword: 'correct horse battery', passwordLogin: true })).json().passwordLogin, true);
-    assert.equal((await client().request('POST', '/api/auth/login', { username: 'admin', password: 'correct horse battery' })).status, 200);
-    assert.equal((await client().request('POST', '/api/auth/passkey/options')).json().options.userVerification, 'preferred');
+    assert.equal(
+      (
+        await browser.request('PUT', '/api/auth/account', {
+          currentPassword: 'correct horse battery',
+          passwordLogin: true,
+        })
+      ).json().passwordLogin,
+      true,
+    );
+    assert.equal(
+      (await client().request('POST', '/api/auth/login', { username: 'admin', password: 'correct horse battery' }))
+        .status,
+      200,
+    );
+    assert.equal(
+      (await client().request('POST', '/api/auth/passkey/options')).json().options.userVerification,
+      'preferred',
+    );
     assert.equal((await browser.request('DELETE', `/api/auth/passkeys/${encodeURIComponent(id)}`)).status, 204);
   });
 
@@ -323,7 +401,11 @@ describe('login', () => {
     new AuthStore(store.database).resetAll();
     await setupAccount();
     assert.equal((await client().request('GET', '/api/auth/state')).json().passwordLogin, true);
-    assert.equal((await client().request('POST', '/api/auth/login', { username: 'admin', password: 'correct horse battery' })).status, 200);
+    assert.equal(
+      (await client().request('POST', '/api/auth/login', { username: 'admin', password: 'correct horse battery' }))
+        .status,
+      200,
+    );
   });
 
   it('needs a session to add a passkey', async () => {
@@ -406,7 +488,10 @@ describe('login', () => {
       assert.ok(Date.parse(expiring.expiresAt!) > Date.now() + 29 * 86_400_000);
 
       assert.equal((await withHeaders({ authorization: 'Bearer rw_wrong' })('GET', '/api/status')).status, 401);
-      assert.equal((await withHeaders({ authorization: `Basic ${btoa('admin:x')}` })('GET', '/api/status')).status, 401);
+      assert.equal(
+        (await withHeaders({ authorization: `Basic ${btoa('admin:x')}` })('GET', '/api/status')).status,
+        401,
+      );
       assert.equal((await withHeaders({ 'x-api-key': '' })('GET', '/api/status')).status, 401);
 
       assert.equal((await browser.request('DELETE', `/api/auth/api-tokens/${revoked.id}`)).status, 204);
@@ -414,7 +499,9 @@ describe('login', () => {
       assert.equal((await withHeaders({ 'x-api-key': revoked.token })('GET', '/api/status')).status, 401);
 
       assert.equal((await withHeaders({ 'x-api-key': expiring.token })('GET', '/api/status')).status, 200);
-      store.database.query('UPDATE api_tokens SET expires_at = ? WHERE id = ?').run('2000-01-01T00:00:00.000Z', expiring.id);
+      store.database
+        .query('UPDATE api_tokens SET expires_at = ? WHERE id = ?')
+        .run('2000-01-01T00:00:00.000Z', expiring.id);
       const expired = await withHeaders({ 'x-api-key': expiring.token })('GET', '/api/status');
       assert.equal(expired.status, 401);
       assert.match(expired.json().title, /invalid, expired or revoked/);
@@ -424,12 +511,20 @@ describe('login', () => {
     it('validates new tokens and needs a session to manage them', async () => {
       await start();
       const browser = await setupAccount();
-      assert.ok((await browser.request('POST', '/api/auth/api-tokens', { name: ' ', scope: 'read' })).json().errors.name);
-      assert.ok((await browser.request('POST', '/api/auth/api-tokens', { name: 'X', scope: 'admin' })).json().errors.scope);
-      assert.equal((await browser.request('POST', '/api/auth/api-tokens', { name: 'X', scope: 'read', expiresInDays: 0 })).status, 400);
       assert.ok(
-        (await browser.request('POST', '/api/auth/api-tokens', { name: 'X', scope: 'read', expiresInDays: 5000 })).json().errors
-          .expiresInDays,
+        (await browser.request('POST', '/api/auth/api-tokens', { name: ' ', scope: 'read' })).json().errors.name,
+      );
+      assert.ok(
+        (await browser.request('POST', '/api/auth/api-tokens', { name: 'X', scope: 'admin' })).json().errors.scope,
+      );
+      assert.equal(
+        (await browser.request('POST', '/api/auth/api-tokens', { name: 'X', scope: 'read', expiresInDays: 0 })).status,
+        400,
+      );
+      assert.ok(
+        (
+          await browser.request('POST', '/api/auth/api-tokens', { name: 'X', scope: 'read', expiresInDays: 5000 })
+        ).json().errors.expiresInDays,
       );
       assert.equal((await client().request('GET', '/api/auth/api-tokens')).status, 401);
     });

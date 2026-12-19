@@ -86,7 +86,10 @@ export class ApiService {
             light: yes(e.Light),
             dark: yes(e.Dark),
             category: e.Category ?? '',
-            tags: (e.Tags ?? '').split(',').map((t) => t.trim()).filter(Boolean),
+            tags: (e.Tags ?? '')
+              .split(',')
+              .map((t) => t.trim())
+              .filter(Boolean),
           })),
       ),
     );
@@ -116,7 +119,10 @@ export class ApiService {
 
   /** Sets the installed version (entered by hand) to the latest release. */
   markRepositoryInstalled(id: number): Observable<WatchedRepository> {
-    return this.http.post<WatchedRepository>(`${this.baseUrl}/repositories/${id}/mark-installed`, {});
+    return this.http.post<WatchedRepository>(
+      `${this.baseUrl}/repositories/${id}/mark-installed`,
+      {},
+    );
   }
 
   deleteRepository(id: number): Observable<void> {
@@ -127,7 +133,10 @@ export class ApiService {
     return this.http.get<RepositoryGroup[]>(`${this.baseUrl}/repository-groups`);
   }
 
-  updateRepositoryGroup(id: number, request: UpdateRepositoryGroupRequest): Observable<RepositoryGroup> {
+  updateRepositoryGroup(
+    id: number,
+    request: UpdateRepositoryGroupRequest,
+  ): Observable<RepositoryGroup> {
     return this.http.put<RepositoryGroup>(`${this.baseUrl}/repository-groups/${id}`, request);
   }
 
@@ -168,7 +177,10 @@ export class ApiService {
 
   /** Sends a sample release to every enabled channel, or only to `notifier` (e.g. "email"). */
   sendTestNotification(notifier?: string): Observable<TestNotificationResult> {
-    return this.http.post<TestNotificationResult>(`${this.baseUrl}/notifiers/test`, notifier ? { notifier } : {});
+    return this.http.post<TestNotificationResult>(
+      `${this.baseUrl}/notifiers/test`,
+      notifier ? { notifier } : {},
+    );
   }
 
   getSettings(): Observable<AppSettings> {
@@ -203,7 +215,9 @@ export class ApiService {
     return this.http.get<GitHostToken[]>(`${this.baseUrl}/git-host-tokens`);
   }
 
-  addGitHostToken(input: Required<Pick<GitHostTokenInput, 'provider' | 'host'>> & { token: string }): Observable<GitHostToken> {
+  addGitHostToken(
+    input: Required<Pick<GitHostTokenInput, 'provider' | 'host'>> & { token: string },
+  ): Observable<GitHostToken> {
     return this.http.post<GitHostToken>(`${this.baseUrl}/git-host-tokens`, input);
   }
 
@@ -281,7 +295,11 @@ export class ApiService {
 
   /** Imports a backup file; `dryRun` only returns the preview. */
   importBackup(backup: unknown, mode: ImportMode, dryRun: boolean): Observable<ImportResponse> {
-    return this.http.post<ImportResponse>(`${this.baseUrl}/backup/import`, { backup, mode, dryRun });
+    return this.http.post<ImportResponse>(`${this.baseUrl}/backup/import`, {
+      backup,
+      mode,
+      dryRun,
+    });
   }
 
   getDockerEndpoints(): Observable<DockerEndpoint[]> {
@@ -302,7 +320,10 @@ export class ApiService {
 
   /** Reads the endpoint once without saving it. */
   testDockerEndpoint(url: string): Observable<{ engine: string; containers: number }> {
-    return this.http.post<{ engine: string; containers: number }>(`${this.baseUrl}/docker/endpoints/test`, { url });
+    return this.http.post<{ engine: string; containers: number }>(
+      `${this.baseUrl}/docker/endpoints/test`,
+      { url },
+    );
   }
 
   checkDockerEndpoint(id: number): Observable<DockerEndpoint> {
@@ -329,12 +350,23 @@ export class ApiService {
     return this.http.get<HomeAssistantConnection[]>(`${this.baseUrl}/home-assistant/connections`);
   }
 
-  addHomeAssistantConnection(request: HomeAssistantConnectionRequest): Observable<HomeAssistantConnection> {
-    return this.http.post<HomeAssistantConnection>(`${this.baseUrl}/home-assistant/connections`, request);
+  addHomeAssistantConnection(
+    request: HomeAssistantConnectionRequest,
+  ): Observable<HomeAssistantConnection> {
+    return this.http.post<HomeAssistantConnection>(
+      `${this.baseUrl}/home-assistant/connections`,
+      request,
+    );
   }
 
-  updateHomeAssistantConnection(id: number, request: HomeAssistantConnectionRequest): Observable<HomeAssistantConnection> {
-    return this.http.put<HomeAssistantConnection>(`${this.baseUrl}/home-assistant/connections/${id}`, request);
+  updateHomeAssistantConnection(
+    id: number,
+    request: HomeAssistantConnectionRequest,
+  ): Observable<HomeAssistantConnection> {
+    return this.http.put<HomeAssistantConnection>(
+      `${this.baseUrl}/home-assistant/connections/${id}`,
+      request,
+    );
   }
 
   deleteHomeAssistantConnection(id: number): Observable<void> {
@@ -342,39 +374,67 @@ export class ApiService {
   }
 
   /** Reads a Home Assistant without saving anything; `id` = use the saved token of that connection when none is given. */
-  testHomeAssistantConnection(request: { url: string; token?: string | null; id?: number | null }): Observable<{ components: number }> {
-    return this.http.post<{ components: number }>(`${this.baseUrl}/home-assistant/connections/test`, request);
+  testHomeAssistantConnection(request: {
+    url: string;
+    token?: string | null;
+    id?: number | null;
+  }): Observable<{ components: number }> {
+    return this.http.post<{ components: number }>(
+      `${this.baseUrl}/home-assistant/connections/test`,
+      request,
+    );
   }
 
   /** Installs the update Home Assistant offers for a component (`backup` = ask for a backup first). */
   installHomeAssistantComponent(id: number, backup: boolean): Observable<HomeAssistantComponent> {
-    return this.http.post<HomeAssistantComponent>(`${this.baseUrl}/home-assistant/components/${id}/install`, { backup });
+    return this.http.post<HomeAssistantComponent>(
+      `${this.baseUrl}/home-assistant/components/${id}/install`,
+      { backup },
+    );
   }
 
   /** Asks Home Assistant to look for a new version of a component now; returns the component as read afterwards. */
   refreshHomeAssistantComponent(id: number): Observable<HomeAssistantComponent> {
-    return this.http.post<HomeAssistantComponent>(`${this.baseUrl}/home-assistant/components/${id}/refresh`, {});
+    return this.http.post<HomeAssistantComponent>(
+      `${this.baseUrl}/home-assistant/components/${id}/refresh`,
+      {},
+    );
   }
 
   /** Restarts Home Assistant (only with installing switched on for the connection). */
   /** Installs several updates of a connection one after another (all that can be installed, or `ids`). */
-  installHomeAssistantUpdates(connectionId: number, ids: number[], backup: boolean): Observable<HomeAssistantConnection> {
-    return this.http.post<HomeAssistantConnection>(`${this.baseUrl}/home-assistant/connections/${connectionId}/update`, { ids, backup });
+  installHomeAssistantUpdates(
+    connectionId: number,
+    ids: number[],
+    backup: boolean,
+  ): Observable<HomeAssistantConnection> {
+    return this.http.post<HomeAssistantConnection>(
+      `${this.baseUrl}/home-assistant/connections/${connectionId}/update`,
+      { ids, backup },
+    );
   }
 
   restartHomeAssistant(id: number): Observable<HomeAssistantConnection> {
-    return this.http.post<HomeAssistantConnection>(`${this.baseUrl}/home-assistant/connections/${id}/restart`, {});
+    return this.http.post<HomeAssistantConnection>(
+      `${this.baseUrl}/home-assistant/connections/${id}/restart`,
+      {},
+    );
   }
 
   checkHomeAssistantConnection(id: number): Observable<HomeAssistantConnection> {
-    return this.http.post<HomeAssistantConnection>(`${this.baseUrl}/home-assistant/connections/${id}/check`, {});
+    return this.http.post<HomeAssistantConnection>(
+      `${this.baseUrl}/home-assistant/connections/${id}/check`,
+      {},
+    );
   }
 
   /* ---------- Proxmox containers ---------- */
 
   /** Guests of a Proxmox node (null = the default node). */
   discoverContainers(hostId: number | null = null): Observable<DiscoveredContainer[]> {
-    return this.http.get<DiscoveredContainer[]>(`${this.baseUrl}/proxmox/guests${hostQuery(hostId)}`);
+    return this.http.get<DiscoveredContainer[]>(
+      `${this.baseUrl}/proxmox/guests${hostQuery(hostId)}`,
+    );
   }
 
   /** Storages of a Proxmox node that accept backups (null = the default node). */
@@ -390,8 +450,15 @@ export class ApiService {
     return this.http.get<Container>(`${this.baseUrl}/targets/${id}`);
   }
 
-  addContainer(vmid: number, name: string | null = null, hostId: number | null = null): Observable<Container> {
-    return this.http.post<Container>(`${this.baseUrl}/targets`, hostId === null ? { vmid, name } : { vmid, name, hostId });
+  addContainer(
+    vmid: number,
+    name: string | null = null,
+    hostId: number | null = null,
+  ): Observable<Container> {
+    return this.http.post<Container>(
+      `${this.baseUrl}/targets`,
+      hostId === null ? { vmid, name } : { vmid, name, hostId },
+    );
   }
 
   updateContainer(id: number, request: UpdateContainerRequest): Observable<Container> {
@@ -421,7 +488,10 @@ export class ApiService {
    * `backup: false` skips backups; `true` backs up the containers set to back up before updates.
    */
   /** Updates the containers in `ids` (omitted = every container with pending updates) one after another. */
-  updateAllContainers(backup: boolean, ids?: number[]): Observable<{ targets: number; updates: number }> {
+  updateAllContainers(
+    backup: boolean,
+    ids?: number[],
+  ): Observable<{ targets: number; updates: number }> {
     return this.http.post<{ targets: number; updates: number }>(
       `${this.baseUrl}/targets/update-all`,
       ids ? { backup, ids } : { backup },
@@ -531,7 +601,11 @@ const hostQuery = (hostId: number | null): string => (hostId === null ? '' : `?h
 
 export function describeError(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
-    const problem = error.error as { title?: string; detail?: string; errors?: Record<string, string[]> } | null;
+    const problem = error.error as {
+      title?: string;
+      detail?: string;
+      errors?: Record<string, string[]>;
+    } | null;
     const validation = problem?.errors ? Object.values(problem.errors).flat().join(' ') : null;
     return validation || problem?.detail || problem?.title || error.message;
   }
@@ -541,5 +615,7 @@ export function describeError(error: unknown): string {
 /** Field validation errors of a problem-details response (`errors`), one message per field; null when none. */
 export function fieldErrors(error: unknown): Record<string, string> | null {
   const errors = (error as { error?: { errors?: Record<string, string[]> } } | null)?.error?.errors;
-  return errors ? Object.fromEntries(Object.entries(errors).map(([k, v]) => [k, v.join(' ')])) : null;
+  return errors
+    ? Object.fromEntries(Object.entries(errors).map(([k, v]) => [k, v.join(' ')]))
+    : null;
 }

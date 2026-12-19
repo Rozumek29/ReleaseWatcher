@@ -11,7 +11,13 @@ import {
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
-import { AdvisoryOverview, AdvisoryQuery, AdvisorySeverity, AdvisorySource, RepositoryAdvisory } from '../../core/models';
+import {
+  AdvisoryOverview,
+  AdvisoryQuery,
+  AdvisorySeverity,
+  AdvisorySource,
+  RepositoryAdvisory,
+} from '../../core/models';
 import { StatusService } from '../../core/status.service';
 import { ToastService } from '../../core/toast.service';
 import { Avatar } from '../../shared/avatar';
@@ -63,7 +69,13 @@ export class VulnerabilitiesPage {
   protected readonly sources = computed(() => this.overview()?.sources ?? []);
 
   protected readonly severityLabels = SEVERITY_LABELS;
-  protected readonly severities: AdvisorySeverity[] = ['critical', 'high', 'medium', 'low', 'unknown'];
+  protected readonly severities: AdvisorySeverity[] = [
+    'critical',
+    'high',
+    'medium',
+    'low',
+    'unknown',
+  ];
 
   protected readonly impacts: { value: Impact; label: string }[] = [
     { value: 'all', label: 'All' },
@@ -75,20 +87,32 @@ export class VulnerabilitiesPage {
   /** Tab counters over all advisories (the other filters do not change them). */
   protected readonly counts = computed(() => {
     const o = this.overview();
-    return { all: o?.total ?? 0, affecting: o?.affecting ?? 0, unknown: o?.unknown ?? 0, unaffected: o?.unaffected ?? 0 };
+    return {
+      all: o?.total ?? 0,
+      affecting: o?.affecting ?? 0,
+      unknown: o?.unknown ?? 0,
+      unaffected: o?.unaffected ?? 0,
+    };
   });
 
   /** Headline numbers: what needs attention first. */
   protected readonly stats = computed(() => {
     const o = this.overview();
-    return { affecting: o?.affecting ?? 0, critical: o?.critical ?? 0, repositories: o?.repositories ?? 0, noFix: o?.noFix ?? 0 };
+    return {
+      affecting: o?.affecting ?? 0,
+      critical: o?.critical ?? 0,
+      repositories: o?.repositories ?? 0,
+      noFix: o?.noFix ?? 0,
+    };
   });
 
   /** Whether any advisory is stored at all (otherwise the empty state is shown instead of "nothing matches"). */
   protected readonly hasAny = computed(() => (this.overview()?.total ?? 0) > 0);
   protected readonly hasMore = computed(() => this.nextCursor() !== null);
   protected readonly pageSize = PAGE_SIZE;
-  protected readonly remaining = computed(() => Math.max(0, this.total() - this.advisories().length));
+  protected readonly remaining = computed(() =>
+    Math.max(0, this.total() - this.advisories().length),
+  );
 
   /** Filters of the loaded pages (following pages must use the same). */
   private filter: Filter = { impact: 'affecting', severity: 'all', source: 'all', q: '' };
@@ -104,7 +128,12 @@ export class VulnerabilitiesPage {
 
     // The first page again whenever a filter changes or "Check all now" finished in the sidebar.
     effect(() => {
-      const filter: Filter = { impact: this.impact(), severity: this.severity(), source: this.source(), q: this.query() };
+      const filter: Filter = {
+        impact: this.impact(),
+        severity: this.severity(),
+        source: this.source(),
+        q: this.query(),
+      };
       this.statusService.revision();
       untracked(() => void this.load(filter));
     });
@@ -117,7 +146,13 @@ export class VulnerabilitiesPage {
       if (generation !== this.generation) {
         return;
       }
-      if (this.firstLoad && filter.impact === 'affecting' && page.overview && page.overview.affecting === 0 && page.overview.total > 0) {
+      if (
+        this.firstLoad &&
+        filter.impact === 'affecting' &&
+        page.overview &&
+        page.overview.affecting === 0 &&
+        page.overview.total > 0
+      ) {
         // Nothing affects an installed version: show all instead (the effect loads them).
         this.firstLoad = false;
         this.impact.set('all');
@@ -147,7 +182,9 @@ export class VulnerabilitiesPage {
     const generation = this.generation;
     this.loadingMore.set(true);
     try {
-      const page = await firstValueFrom(this.api.getAdvisoryPage({ ...this.filter, cursor, limit: PAGE_SIZE }));
+      const page = await firstValueFrom(
+        this.api.getAdvisoryPage({ ...this.filter, cursor, limit: PAGE_SIZE }),
+      );
       if (generation === this.generation) {
         this.advisories.update((list) => [...list, ...page.items]);
         this.nextCursor.set(page.nextCursor);

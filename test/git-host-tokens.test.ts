@@ -32,7 +32,8 @@ describe('git host tokens: domain', () => {
   });
 
   it('prefers the repository token and uses the host token only on Gitea/Forgejo and GitLab', () => {
-    const hostToken = (provider: string, host: string) => (provider === 'gitea' && host === 'git.example.com' ? 'host-token' : null);
+    const hostToken = (provider: string, host: string) =>
+      provider === 'gitea' && host === 'git.example.com' ? 'host-token' : null;
     const gitea = { provider: 'gitea', host: 'git.example.com' } as const;
     assert.equal(effectiveToken(gitea, null, hostToken), 'host-token');
     assert.equal(effectiveToken(gitea, 'own', hostToken), 'own');
@@ -60,7 +61,9 @@ describe('git host tokens: API', () => {
   const request = async (method: string, url: string, payload?: unknown) => {
     const response = await fetch(new URL(url, baseUrl), {
       method,
-      ...(payload === undefined ? {} : { body: JSON.stringify(payload), headers: { 'content-type': 'application/json' } }),
+      ...(payload === undefined
+        ? {}
+        : { body: JSON.stringify(payload), headers: { 'content-type': 'application/json' } }),
     });
     const text = await response.text();
     return { status: response.status, body: text ? JSON.parse(text) : null };
@@ -105,7 +108,10 @@ describe('git host tokens: API', () => {
     assert.notEqual(raw.token, 'host-secret-token', 'encrypted at rest');
 
     const list = await request('GET', '/api/git-host-tokens');
-    assert.deepEqual(list.body.map((t: { host: string }) => t.host), ['git.example.com']);
+    assert.deepEqual(
+      list.body.map((t: { host: string }) => t.host),
+      ['git.example.com'],
+    );
 
     const kept = await request('PUT', `/api/git-host-tokens/${added.body.id}`, { host: 'git.example.com:3000' });
     assert.equal(kept.status, 200);
@@ -141,13 +147,19 @@ describe('git host tokens: API', () => {
     await addToken('gitea', 'git.example.com', 'gitea-host-token');
     await addToken('gitlab', 'gitlab.example.com', 'gitlab-host-token');
 
-    const added = await request('POST', '/api/repositories', { repository: 'https://git.example.com/team/app', provider: 'gitea' });
+    const added = await request('POST', '/api/repositories', {
+      repository: 'https://git.example.com/team/app',
+      provider: 'gitea',
+    });
     assert.equal(added.status, 201);
     const giteaCalls = requests.filter((r) => r.url.startsWith('https://git.example.com/'));
     assert.ok(giteaCalls.length >= 2, 'existence check and first release check');
     for (const r of giteaCalls) assert.equal(r.headers.get('authorization'), 'token gitea-host-token');
 
-    await request('POST', '/api/repositories', { repository: 'https://gitlab.example.com/group/project', provider: 'gitlab' });
+    await request('POST', '/api/repositories', {
+      repository: 'https://gitlab.example.com/group/project',
+      provider: 'gitlab',
+    });
     const gitlabCalls = requests.filter((r) => r.url.startsWith('https://gitlab.example.com/'));
     assert.ok(gitlabCalls.length > 0);
     for (const r of gitlabCalls) assert.equal(r.headers.get('private-token'), 'gitlab-host-token');

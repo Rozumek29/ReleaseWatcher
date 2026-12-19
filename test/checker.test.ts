@@ -51,7 +51,15 @@ describe('ReleaseChecker', () => {
   describe('tags', () => {
     // Like the providers: undated, a pre-release when the tag says so.
     const tag = (name: string) => ({ ...release(name, 1, isPrereleaseTag(name)), publishedAt: '' });
-    const truenas = ['TrueNAS-9.10.2-U5', 'TrueNAS-9.10.2-U2', 'TrueNAS-9.10-RELEASE', 'TS-27.0.0-RC.1', 'TS-26.0.0-BETA.3', 'TS-25.10.8', 'TS-25.10.7'];
+    const truenas = [
+      'TrueNAS-9.10.2-U5',
+      'TrueNAS-9.10.2-U2',
+      'TrueNAS-9.10-RELEASE',
+      'TS-27.0.0-RC.1',
+      'TS-26.0.0-BETA.3',
+      'TS-25.10.8',
+      'TS-25.10.7',
+    ];
 
     it('picks the newest version through the pattern and notifies about higher ones', async () => {
       installed = new Error('no version');
@@ -67,7 +75,10 @@ describe('ReleaseChecker', () => {
       source.releases = ['TS-25.10.10', 'TS-25.10.9', ...truenas].map(tag);
       const result = await checker.check(repo);
       assert.equal(result.notifiedCount, 2);
-      assert.deepEqual(notifier.sent.map((n) => n.release.tag), ['25.10.9', '25.10.10']);
+      assert.deepEqual(
+        notifier.sent.map((n) => n.release.tag),
+        ['25.10.9', '25.10.10'],
+      );
       const saved = store.get(repo.id)!;
       assert.equal(saved.lastSeenTag, '25.10.10');
       assert.ok(saved.lastSeenPublishedAt);
@@ -91,7 +102,10 @@ describe('ReleaseChecker', () => {
       await checker.check(store.get(repo.id)!);
       source.releases = ['v2.0.0', 'v2.0.0-rc1', 'v1.0.0'].map(tag);
       await checker.check(store.get(repo.id)!);
-      assert.deepEqual(notifier.sent.map((n) => n.release.tag), ['2.0.0-rc1', '2.0.0']);
+      assert.deepEqual(
+        notifier.sent.map((n) => n.release.tag),
+        ['2.0.0-rc1', '2.0.0'],
+      );
       assert.equal(store.get(repo.id)?.lastSeenTag, '2.0.0');
     });
 
@@ -104,7 +118,10 @@ describe('ReleaseChecker', () => {
       await checker.check(repo);
       source.releases = ['v2.5.0', 'v2.5.0p21', 'v2.5.0p21+security', 'v2.5.0p21-rc1+security', 'v2.5.0p20'].map(tag);
       await checker.check(repo);
-      assert.deepEqual(notifier.sent.map((n) => n.release.tag), ['v2.5.0p21']);
+      assert.deepEqual(
+        notifier.sent.map((n) => n.release.tag),
+        ['v2.5.0p21'],
+      );
     });
 
     it('records an unusable pattern as the check error', async () => {
@@ -257,7 +274,10 @@ describe('ReleaseChecker', () => {
       source.advisories = [advisory('GHSA-a', 1)];
       await checker.check(repo);
       assert.equal(notifier.vulnerabilitiesSent.length, 0);
-      assert.deepEqual(store.listAdvisories(repo.id).map((a) => a.id), ['GHSA-a']);
+      assert.deepEqual(
+        store.listAdvisories(repo.id).map((a) => a.id),
+        ['GHSA-a'],
+      );
       assert.equal(store.get(repo.id)?.advisoriesEtag, '"advisories-etag"');
 
       installed = '1.5.0';
@@ -273,7 +293,10 @@ describe('ReleaseChecker', () => {
       assert.equal(result.advisoryCount, 2);
       assert.deepEqual(
         notifier.vulnerabilitiesSent.map((n) => [n.advisory.id, n.affectsInstalled, n.installedVersion]),
-        [['GHSA-affects', true, '1.5.0'], ['GHSA-unknown', null, '1.5.0']],
+        [
+          ['GHSA-affects', true, '1.5.0'],
+          ['GHSA-unknown', null, '1.5.0'],
+        ],
       );
       assert.equal(store.listAdvisories(repo.id).length, 4);
     });
@@ -324,7 +347,10 @@ describe('ReleaseChecker', () => {
       await checker.check(repo);
       source.advisories = [advisory('GHSA-b', 2)];
       await checker.check(repo, { forceAdvisories: true });
-      assert.deepEqual(store.listAdvisories(repo.id).map((a) => a.id), ['GHSA-b']);
+      assert.deepEqual(
+        store.listAdvisories(repo.id).map((a) => a.id),
+        ['GHSA-b'],
+      );
 
       source.advisoryError = new Error('GitHub API returned 404');
       await checker.check(repo, { forceAdvisories: true });
@@ -357,7 +383,7 @@ describe('ReleaseChecker', () => {
       assert.equal(notifier.vulnerabilitiesSent.length, 0);
       assert.equal(store.listAdvisories(repo.id).length, 1);
     });
-      describe('OSV.dev', () => {
+    describe('OSV.dev', () => {
       const osvAdvisory = (id: string, day: number, extra: Partial<SecurityAdvisory> = {}) =>
         advisory(id, day, '< 2.0.0', { source: 'osv', htmlUrl: `https://osv.dev/vulnerability/${id}`, ...extra });
       let osvResults: SecurityAdvisory[];
@@ -391,16 +417,26 @@ describe('ReleaseChecker', () => {
         source.advisories = [advisory('GHSA-gh', 1)];
         await osvChecker.check(repo);
         assert.equal(source.advisoryCalls, 1);
-        assert.deepEqual(store.listAdvisories(repo.id).map((a) => a.id), ['GHSA-gh']);
+        assert.deepEqual(
+          store.listAdvisories(repo.id).map((a) => a.id),
+          ['GHSA-gh'],
+        );
 
         // Setting a package later: its first read is a baseline too – no flood of old vulnerabilities.
         repo.osvEcosystem = 'npm';
         repo.osvPackage = 'widget';
-        osvResults = [osvAdvisory('GHSA-gh', 1), osvAdvisory('GO-old', 2), osvAdvisory('PYSEC-dup', 3, { aliases: ['ghsa-gh'] })];
+        osvResults = [
+          osvAdvisory('GHSA-gh', 1),
+          osvAdvisory('GO-old', 2),
+          osvAdvisory('PYSEC-dup', 3, { aliases: ['ghsa-gh'] }),
+        ];
         await osvChecker.check(repo, { forceAdvisories: true });
         assert.equal(notifier.vulnerabilitiesSent.length, 0);
         assert.deepEqual(
-          store.listAdvisories(repo.id).map((a) => `${a.source}:${a.id}`).sort(),
+          store
+            .listAdvisories(repo.id)
+            .map((a) => `${a.source}:${a.id}`)
+            .sort(),
           ['github:GHSA-gh', 'osv:GO-old'],
         );
         assert.deepEqual(store.get(repo.id)?.advisoryBaselines, ['github', 'osv:npm/widget']);
@@ -423,7 +459,10 @@ describe('ReleaseChecker', () => {
 
         sources = { github: false, osv: true };
         await osvChecker.check(repo, { forceAdvisories: true });
-        assert.deepEqual(store.listAdvisories(repo.id).map((a) => a.id), ['GO-1']);
+        assert.deepEqual(
+          store.listAdvisories(repo.id).map((a) => a.id),
+          ['GO-1'],
+        );
         assert.deepEqual(store.get(repo.id)?.advisoryBaselines, ['osv:npm/widget']);
 
         sources = { github: true, osv: true };
@@ -443,7 +482,10 @@ describe('ReleaseChecker', () => {
         await osvChecker.check(repo, { forceAdvisories: true });
         const saved = store.get(repo.id)!;
         assert.equal(saved.advisoriesError, 'OSV.dev: OSV.dev returned 500: down');
-        assert.deepEqual(store.listAdvisories(repo.id).map((a) => a.id), ['GO-1']);
+        assert.deepEqual(
+          store.listAdvisories(repo.id).map((a) => a.id),
+          ['GO-1'],
+        );
         assert.ok(saved.advisoryBaselines.includes('osv:npm/widget'));
       });
     });

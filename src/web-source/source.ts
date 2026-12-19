@@ -34,26 +34,33 @@ export class WebReleaseSource implements ReleaseSource {
     const order = webReleaseOrder(config);
     const releases = await readWebReleases(fetched.body, config, query.versionPattern ?? null);
     // Newest by date: entries without a (readable) date are left out until they get one.
-    return { releases: order === 'date' ? releases.filter((r) => r.publishedAt !== '') : releases, etag: fetched.validator, notModified: false, order };
+    return {
+      releases: order === 'date' ? releases.filter((r) => r.publishedAt !== '') : releases,
+      etag: fetched.validator,
+      notModified: false,
+      order,
+    };
   }
 }
 
 /** Versions of a fetched web document as releases, in document order. */
-export async function readWebReleases(body: string, config: WebSourceConfig, pattern: string | null): Promise<ReleaseInfo[]> {
+export async function readWebReleases(
+  body: string,
+  config: WebSourceConfig,
+  pattern: string | null,
+): Promise<ReleaseInfo[]> {
   const extracted = await extractReleases(body, config, pattern);
-  return extracted.map(
-    (r): ReleaseInfo => ({
-      tag: r.version,
-      name: r.title && r.title !== r.version ? r.title : null,
-      htmlUrl: r.url ?? config.url,
-      body: null,
-      isPrerelease: isPrereleaseTag(r.version),
-      // Undated versions are dated by the check that finds them (`selectNewVersions`).
-      publishedAt: r.publishedAt ?? '',
-      authorLogin: null,
-      authorAvatarUrl: null,
-    }),
-  );
+  return extracted.map((r): ReleaseInfo => ({
+    tag: r.version,
+    name: r.title && r.title !== r.version ? r.title : null,
+    htmlUrl: r.url ?? config.url,
+    body: null,
+    isPrerelease: isPrereleaseTag(r.version),
+    // Undated versions are dated by the check that finds them (`selectNewVersions`).
+    publishedAt: r.publishedAt ?? '',
+    authorLogin: null,
+    authorAvatarUrl: null,
+  }));
 }
 
 /**

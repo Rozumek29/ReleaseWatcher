@@ -17,9 +17,17 @@ const repo = (id: number, owner: string, name: string, extra: Partial<WatchedRep
 
 /** Entries as short strings: `[label: ids]` for groups, the id for repositories in no group. */
 const shape = (entries: ListEntry[]) =>
-  entries.map((e) => (e.kind === 'group' ? `${e.group.label}: ${e.group.repositories.map((r) => r.id).join(',')}` : e.repository.id));
+  entries.map((e) =>
+    e.kind === 'group'
+      ? `${e.group.label}: ${e.group.repositories.map((r) => r.id).join(',')}`
+      : e.repository.id,
+  );
 
-const group = (id: number, name: string, extra: Partial<RepositoryGroup> = {}): RepositoryGroup => ({
+const group = (
+  id: number,
+  name: string,
+  extra: Partial<RepositoryGroup> = {},
+): RepositoryGroup => ({
   id,
   name,
   icon: null,
@@ -29,7 +37,10 @@ const group = (id: number, name: string, extra: Partial<RepositoryGroup> = {}): 
 });
 
 describe('groupRepositories', () => {
-  const groups = [group(10, 'Media', { iconUrls: ['https://example.com/media.svg'] }), group(11, 'home lab')];
+  const groups = [
+    group(10, 'Media', { iconUrls: ['https://example.com/media.svg'] }),
+    group(11, 'home lab'),
+  ];
   const all = [
     repo(1, 'immich-app', 'immich', { groupId: 10 }),
     repo(2, 'home-assistant', 'supervisor', { updateAvailable: true }),
@@ -46,16 +57,31 @@ describe('groupRepositories', () => {
     const entries = groupRepositories(all, all, 'owner');
     expect(shape(entries)).toEqual(['home-assistant: 2,4', 1, 3, 5]);
     const group = entries[0]!.kind === 'group' ? entries[0].group : null;
-    expect(group).toMatchObject({ key: 'owner:home-assistant', updates: 2, avatarUrl: 'https://avatars.githubusercontent.com/home-assistant' });
+    expect(group).toMatchObject({
+      key: 'owner:home-assistant',
+      updates: 2,
+      avatarUrl: 'https://avatars.githubusercontent.com/home-assistant',
+    });
   });
 
   it('tells owners on other hosts apart', () => {
-    const repos = [repo(1, 'acme', 'a'), repo(2, 'acme', 'b'), repo(3, 'acme', 'c', { host: 'codeberg.org' }), repo(4, 'acme', 'd', { host: 'codeberg.org' })];
-    expect(shape(groupRepositories(repos, repos, 'owner'))).toEqual(['acme: 1,2', 'codeberg.org/acme: 3,4']);
+    const repos = [
+      repo(1, 'acme', 'a'),
+      repo(2, 'acme', 'b'),
+      repo(3, 'acme', 'c', { host: 'codeberg.org' }),
+      repo(4, 'acme', 'd', { host: 'codeberg.org' }),
+    ];
+    expect(shape(groupRepositories(repos, repos, 'owner'))).toEqual([
+      'acme: 1,2',
+      'codeberg.org/acme: 3,4',
+    ]);
   });
 
   it('keeps an owner group when a filter leaves only one of its repositories', () => {
-    expect(shape(groupRepositories(all, [all[1]!, all[2]!], 'owner'))).toEqual(['home-assistant: 2', 3]);
+    expect(shape(groupRepositories(all, [all[1]!, all[2]!], 'owner'))).toEqual([
+      'home-assistant: 2',
+      3,
+    ]);
   });
 
   it('groups by custom groups, sorted by name, even a group of one', () => {
@@ -63,12 +89,21 @@ describe('groupRepositories', () => {
     expect(shape(entries)).toEqual(['home lab: 4', 'Media: 1,5', 2, 3]);
     expect(entries.map((e) => e.key).slice(0, 2)).toEqual(['group:11', 'group:10']);
     const media = entries[1]!.kind === 'group' ? entries[1].group : null;
-    expect(media).toMatchObject({ avatarUrl: null, iconUrls: ['https://example.com/media.svg'], customGroup: groups[0] });
+    expect(media).toMatchObject({
+      avatarUrl: null,
+      iconUrls: ['https://example.com/media.svg'],
+      customGroup: groups[0],
+    });
   });
 
   it('leaves repositories of unknown groups and groups without a visible repository out', () => {
     expect(shape(groupRepositories(all, [all[2]!], 'custom', groups))).toEqual([3]);
-    expect(shape(groupRepositories(all, all, 'custom', [groups[0]!]))).toEqual(['Media: 1,5', 2, 3, 4]);
+    expect(shape(groupRepositories(all, all, 'custom', [groups[0]!]))).toEqual([
+      'Media: 1,5',
+      2,
+      3,
+      4,
+    ]);
   });
 
   it('lists the keys of every group', () => {
@@ -81,8 +116,17 @@ describe('groupRepositories', () => {
 describe('grouping web sources by owner', () => {
   it('groups the web pages of one host under the host, never under "web"', () => {
     const web = (id: number, host: string, name: string) =>
-      repo(id, 'web', name, { provider: 'web', host, fullName: `${host}/web/${name}`, avatarUrl: null });
-    const all = [web(1, 'ui.com', 'UniFi Network'), web(2, 'ui.com', 'UniFi Protect'), web(3, 'www.truenas.com', 'TrueNAS')];
+      repo(id, 'web', name, {
+        provider: 'web',
+        host,
+        fullName: `${host}/web/${name}`,
+        avatarUrl: null,
+      });
+    const all = [
+      web(1, 'ui.com', 'UniFi Network'),
+      web(2, 'ui.com', 'UniFi Protect'),
+      web(3, 'www.truenas.com', 'TrueNAS'),
+    ];
     expect(shape(groupRepositories(all, all, 'owner', []))).toEqual(['ui.com: 1,2', 3]);
   });
 });

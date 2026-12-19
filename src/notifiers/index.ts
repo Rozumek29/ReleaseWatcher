@@ -43,7 +43,12 @@ export function createNotifiers(config: Config, settings: SettingsService): Noti
     }),
     new NtfyNotifier(() => {
       const current = settings.current;
-      return { serverUrl: current.ntfyUrl ?? DEFAULT_NTFY_URL, topic: current.ntfyTopic, token: current.ntfyToken, publicUrl: config.publicUrl };
+      return {
+        serverUrl: current.ntfyUrl ?? DEFAULT_NTFY_URL,
+        topic: current.ntfyTopic,
+        token: current.ntfyToken,
+        publicUrl: config.publicUrl,
+      };
     }),
     new GotifyNotifier(() => {
       const current = settings.current;

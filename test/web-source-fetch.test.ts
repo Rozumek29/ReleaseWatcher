@@ -24,13 +24,23 @@ describe('fetchWebDocument', () => {
   it('keeps Last-Modified as the validator when there is no ETag and sends it back', async () => {
     const seen: Headers[] = [];
     const first = await fetchWebDocument(
-      respond(() => new Response('v1.2.3', { headers: { 'last-modified': 'Tue, 24 Nov 2026 06:47:09 GMT', 'content-type': 'text/plain' } }), seen),
+      respond(
+        () =>
+          new Response('v1.2.3', {
+            headers: { 'last-modified': 'Tue, 24 Nov 2026 06:47:09 GMT', 'content-type': 'text/plain' },
+          }),
+        seen,
+      ),
       'https://example.com/',
     );
     assert.equal(first.notModified, false);
     assert.equal(first.validator, 'last-modified:Tue, 24 Nov 2026 06:47:09 GMT');
 
-    const second = await fetchWebDocument(respond(() => new Response(null, { status: 304 }), seen), 'https://example.com/', { validator: first.validator });
+    const second = await fetchWebDocument(
+      respond(() => new Response(null, { status: 304 }), seen),
+      'https://example.com/',
+      { validator: first.validator },
+    );
     assert.deepEqual(second, { notModified: true, validator: first.validator });
     assert.equal(seen[1]?.get('if-modified-since'), 'Tue, 24 Nov 2026 06:47:09 GMT');
     assert.equal(seen[1]?.get('if-none-match'), null);
@@ -38,18 +48,33 @@ describe('fetchWebDocument', () => {
 
   it('decodes the charset of the page and leaves HTML error pages out of the message', async () => {
     const latin2 = new Uint8Array([0x5a, 0xb3, 0xf3, 0x74, 0x79, 0x20, 0x31, 0x2e, 0x32]); // "Złóty 1.2" in ISO-8859-2
-    const page = await fetchWebDocument(respond(() => new Response(latin2, { headers: { 'content-type': 'text/plain; charset=ISO-8859-2' } })), 'https://example.com/');
+    const page = await fetchWebDocument(
+      respond(() => new Response(latin2, { headers: { 'content-type': 'text/plain; charset=ISO-8859-2' } })),
+      'https://example.com/',
+    );
     assert.equal(page.notModified ? null : page.body, 'Złóty 1.2');
 
-    const cloudflare = respond(() => new Response('<!DOCTYPE html><html>Just a moment…</html>', { status: 403, headers: { 'content-type': 'text/html' } }));
+    const cloudflare = respond(
+      () =>
+        new Response('<!DOCTYPE html><html>Just a moment…</html>', {
+          status: 403,
+          headers: { 'content-type': 'text/html' },
+        }),
+    );
     await assert.rejects(fetchWebDocument(cloudflare, 'https://example.com/'), (error: unknown) => {
-      assert.equal((error as Error).message, 'https://example.com/ answered 403. The site may block automated requests.');
+      assert.equal(
+        (error as Error).message,
+        'https://example.com/ answered 403. The site may block automated requests.',
+      );
       return true;
     });
   });
 
   it('shows a plain-text error body in the message', async () => {
-    const fetcher = respond(() => new Response('Rate limit exceeded', { status: 429, headers: { 'content-type': 'text/plain; charset=utf-8' } }));
+    const fetcher = respond(
+      () =>
+        new Response('Rate limit exceeded', { status: 429, headers: { 'content-type': 'text/plain; charset=utf-8' } }),
+    );
     await assert.rejects(fetchWebDocument(fetcher, 'https://example.com/'), (error: unknown) => {
       assert.equal(
         (error as Error).message,
@@ -77,7 +102,15 @@ describe('fetchWebDocument', () => {
 });
 
 describe('web source domain', () => {
-  const config: WebSourceConfig = { url: 'https://www.ui.com/download', format: 'text', items: null, version: null, date: null, link: null, userAgent: null };
+  const config: WebSourceConfig = {
+    url: 'https://www.ui.com/download',
+    format: 'text',
+    items: null,
+    version: null,
+    date: null,
+    link: null,
+    userAgent: null,
+  };
   const source = (): WatchedRepository =>
     ({
       provider: 'web',
@@ -102,7 +135,10 @@ describe('web source domain', () => {
     assert.equal(webSourceHost('https://WWW.ui.com/download'), 'ui.com');
     assert.equal(webSourceHost('http://git.example.com:3000/x'), 'git.example.com:3000');
     assert.equal(displayName(source()), 'UniFi Network');
-    assert.equal(displayName({ provider: 'gitea', host: 'codeberg.org', owner: 'forgejo', name: 'forgejo' }), 'codeberg.org/forgejo/forgejo');
+    assert.equal(
+      displayName({ provider: 'gitea', host: 'codeberg.org', owner: 'forgejo', name: 'forgejo' }),
+      'codeberg.org/forgejo/forgejo',
+    );
   });
 
   it('sets a new baseline when what is read changes, but not for the User-Agent alone', () => {
@@ -139,14 +175,25 @@ describe('selectNewReleases with dates of a day', () => {
   const checked = { includePrereleases: false, lastCheckedAt: '2026-10-24T00:00:00.000Z' };
 
   it('takes the higher version of the same date as the newest', () => {
-    const { newest } = selectNewReleases({ ...checked, lastCheckedAt: null, lastSeenPublishedAt: null, lastSeenTag: null }, [day('10.6.109'), day('10.6.108')]);
+    const { newest } = selectNewReleases(
+      { ...checked, lastCheckedAt: null, lastSeenPublishedAt: null, lastSeenTag: null },
+      [day('10.6.109'), day('10.6.108')],
+    );
     assert.equal(newest?.tag, '10.6.109');
   });
 
   it('announces a hotfix of the same date as the baseline, but not the baseline or older ones', () => {
     const baseline = { ...checked, lastSeenTag: '10.6.109', lastSeenPublishedAt: new Date('2026-10-23').toISOString() };
-    const { newReleases, newest } = selectNewReleases(baseline, [day('10.6.110'), day('10.6.109'), day('10.6.108'), day('10.6.107', '2026-10-01')]);
-    assert.deepEqual(newReleases.map((r) => r.tag), ['10.6.110']);
+    const { newReleases, newest } = selectNewReleases(baseline, [
+      day('10.6.110'),
+      day('10.6.109'),
+      day('10.6.108'),
+      day('10.6.107', '2026-10-01'),
+    ]);
+    assert.deepEqual(
+      newReleases.map((r) => r.tag),
+      ['10.6.110'],
+    );
     assert.equal(newest?.tag, '10.6.110');
   });
 });

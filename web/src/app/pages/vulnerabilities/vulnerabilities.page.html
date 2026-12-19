@@ -27,7 +27,9 @@
     </div>
     <div class="card stat">
       <span class="stat-value">{{ stats().repositories }}</span>
-      <span class="stat-label">{{ stats().repositories === 1 ? 'repository' : 'repositories' }} affected</span>
+      <span class="stat-label"
+        >{{ stats().repositories === 1 ? 'repository' : 'repositories' }} affected</span
+      >
     </div>
     <div class="card stat">
       <span class="stat-value">{{ stats().noFix }}</span>
@@ -48,14 +50,23 @@
         (click)="impact.set(f.value)"
       >
         {{ f.label }}
-        <span class="tab-count" [class.danger]="f.value === 'affecting' && counts().affecting > 0">{{ counts()[f.value] }}</span>
+        <span
+          class="tab-count"
+          [class.danger]="f.value === 'affecting' && counts().affecting > 0"
+          >{{ counts()[f.value] }}</span
+        >
       </button>
     }
   </div>
   <div class="toolbar-right">
     @if (sources().length > 1) {
       <label for="source" class="visually-hidden">Source</label>
-      <select id="source" class="input filter-select" [value]="source()" (change)="onSource($any($event.target).value)">
+      <select
+        id="source"
+        class="input filter-select"
+        [value]="source()"
+        (change)="onSource($any($event.target).value)"
+      >
         <option value="all">All sources</option>
         @for (s of sources(); track s) {
           <option [value]="s">{{ sourceLabels[s] }}</option>
@@ -63,7 +74,12 @@
       </select>
     }
     <label for="severity" class="visually-hidden">Severity</label>
-    <select id="severity" class="input filter-select" [value]="severity()" (change)="onSeverity($any($event.target).value)">
+    <select
+      id="severity"
+      class="input filter-select"
+      [value]="severity()"
+      (change)="onSeverity($any($event.target).value)"
+    >
       <option value="all">All severities</option>
       @for (s of severities; track s) {
         <option [value]="s">{{ severityLabels[s] }}</option>
@@ -72,7 +88,14 @@
     <div class="search">
       <app-icon name="search" [size]="16" />
       <label for="search" class="visually-hidden">Search</label>
-      <input id="search" class="input" type="search" placeholder="Search" [value]="searchText()" (input)="searchText.set($any($event.target).value)" />
+      <input
+        id="search"
+        class="input"
+        type="search"
+        placeholder="Search"
+        [value]="searchText()"
+        (input)="searchText.set($any($event.target).value)"
+      />
     </div>
   </div>
 </div>
@@ -88,8 +111,8 @@
     <span class="empty-icon"><app-icon name="shield" [size]="22" /></span>
     <h2>No known vulnerabilities</h2>
     <p>
-      None of your <a routerLink="/repositories">watched repositories</a> has published a security advisory. They are read with every
-      check, at most every 6 hours.
+      None of your <a routerLink="/repositories">watched repositories</a> has published a security
+      advisory. They are read with every check, at most every 6 hours.
     </p>
   </div>
 } @else if (advisories().length === 0) {
@@ -100,32 +123,67 @@
 } @else {
   <ul class="list">
     @for (a of advisories(); track a.repository.id + a.id; let i = $index) {
-      <li class="card advisory enter" [style.--i]="i % pageSize < 12 ? i % pageSize : 12" [attr.data-severity]="a.severity" [class.affects]="a.affectsInstalled === true">
+      <li
+        class="card advisory enter"
+        [style.--i]="i % pageSize < 12 ? i % pageSize : 12"
+        [attr.data-severity]="a.severity"
+        [class.affects]="a.affectsInstalled === true"
+      >
         <div class="advisory-main">
           <div class="badges">
             <span class="badge" [attr.data-severity]="a.severity">
-              {{ severityLabels[a.severity] }}@if (a.cvssScore !== null) { · {{ a.cvssScore.toFixed(1) }} }
+              {{ severityLabels[a.severity] }}
+              @if (a.cvssScore !== null) {
+                · {{ a.cvssScore.toFixed(1) }}
+              }
             </span>
             @if (a.affectsInstalled === true) {
-              <span class="badge badge-danger"><app-icon name="alert" [size]="12" /> Affects {{ a.affectedVersions.join(', ') }}</span>
+              <span class="badge badge-danger"
+                ><app-icon name="alert" [size]="12" /> Affects
+                {{ a.affectedVersions.join(', ') }}</span
+              >
             } @else if (a.affectsInstalled === false) {
-              <span class="badge badge-success"><app-icon name="check" [size]="12" /> {{ a.repository.installedVersions.join(', ') }} not affected</span>
+              <span class="badge badge-success"
+                ><app-icon name="check" [size]="12" />
+                {{ a.repository.installedVersions.join(', ') }} not affected</span
+              >
             } @else {
-              <span class="badge" [title]="a.repository.installedVersions.length ? 'The version ranges could not be compared with ' + a.repository.installedVersions.join(', ') : 'Set an installed-version URL for this repository or link it to a container app'">
-                {{ a.repository.installedVersions.length ? 'Impact unknown' : 'Installed version unknown' }}
+              <span
+                class="badge"
+                [title]="
+                  a.repository.installedVersions.length
+                    ? 'The version ranges could not be compared with ' +
+                      a.repository.installedVersions.join(', ')
+                    : 'Set an installed-version URL for this repository or link it to a container app'
+                "
+              >
+                {{
+                  a.repository.installedVersions.length
+                    ? 'Impact unknown'
+                    : 'Installed version unknown'
+                }}
               </span>
             }
           </div>
           <a class="summary" [href]="a.htmlUrl" target="_blank" rel="noopener">{{ a.summary }}</a>
           <div class="repo-line">
-            <app-avatar [icons]="a.repository.iconUrls" [src]="a.repository.avatarUrl" [name]="a.repository.owner" [size]="20" />
-            <a [href]="a.repository.url" target="_blank" rel="noopener" class="repo-name">{{ a.repository.fullName }}</a>
+            <app-avatar
+              [icons]="a.repository.iconUrls"
+              [src]="a.repository.avatarUrl"
+              [name]="a.repository.owner"
+              [size]="20"
+            />
+            <a [href]="a.repository.url" target="_blank" rel="noopener" class="repo-name">{{
+              a.repository.fullName
+            }}</a>
             <span class="muted">·</span>
             <span class="mono muted">{{ a.id }}</span>
             @if (a.cveId) {
               <span class="mono muted">{{ a.cveId }}</span>
             }
-            <span class="muted" [title]="a.publishedAt | date: 'medium'">· published {{ a.publishedAt | relativeTime }}</span>
+            <span class="muted" [title]="a.publishedAt | date: 'medium'"
+              >· published {{ a.publishedAt | relativeTime }}</span
+            >
             <span class="muted">· via {{ sourceLabels[a.source] }}</span>
           </div>
         </div>
@@ -140,7 +198,9 @@
             </div>
             <div class="version-pair">
               <dt>Patched</dt>
-              <dd [class.mono]="!!v.patchedVersions" [class.no-fix]="!v.patchedVersions">{{ v.patchedVersions ?? 'No fix yet' }}</dd>
+              <dd [class.mono]="!!v.patchedVersions" [class.no-fix]="!v.patchedVersions">
+                {{ v.patchedVersions ?? 'No fix yet' }}
+              </dd>
             </div>
           }
         </dl>
@@ -150,7 +210,14 @@
   <div class="list-foot">
     <span class="muted">Showing {{ advisories().length }} of {{ total() }}</span>
     @if (hasMore()) {
-      <button type="button" class="btn btn-secondary btn-sm" [disabled]="loadingMore()" appInView (inView)="showMore()" (click)="showMore()">
+      <button
+        type="button"
+        class="btn btn-secondary btn-sm"
+        [disabled]="loadingMore()"
+        appInView
+        (inView)="showMore()"
+        (click)="showMore()"
+      >
         @if (loadingMore()) {
           <app-icon name="refresh" [size]="14" class="spin" /> Loading…
         } @else {

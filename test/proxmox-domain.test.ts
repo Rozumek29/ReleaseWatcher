@@ -131,14 +131,21 @@ describe('proxmox domain', () => {
       'a question waiting for an answer ("Remove old files? [Y/n]")',
     );
     assert.match(detectInteractivePrompt('Continue (y/N)?\n') ?? '', /question/);
-    assert.match(detectInteractivePrompt("Configuration file '/etc/x.conf'\n*** x.conf (Y/I/N/O/D/Z) [default=N] ?") ?? '', /question/);
+    assert.match(
+      detectInteractivePrompt("Configuration file '/etc/x.conf'\n*** x.conf (Y/I/N/O/D/Z) [default=N] ?") ?? '',
+      /question/,
+    );
     assert.match(detectInteractivePrompt('Press Enter to continue') ?? '', /key press/);
   });
 
   it('does not take ordinary output for a prompt', () => {
     assert.equal(detectInteractivePrompt(''), null);
     assert.equal(detectInteractivePrompt('Compiling vaultwarden v1.32.0\n   Building [=====>   ] 120/300\n'), null);
-    assert.equal(detectInteractivePrompt('Do you want to continue? [Y/n] y\nUnpacking curl (8.1) ...\n'), null, 'answered question');
+    assert.equal(
+      detectInteractivePrompt('Do you want to continue? [Y/n] y\nUnpacking curl (8.1) ...\n'),
+      null,
+      'answered question',
+    );
     assert.equal(detectInteractivePrompt('  ⠋ Updating Vaultwarden\r  ✔️ Updated Vaultwarden\n'), null);
   });
 
@@ -203,7 +210,10 @@ describe('proxmox domain', () => {
         { name: 'a-very-long-package-name-that-wraps', newVersion: '1:2.0-1.fc40', currentVersion: '1:1.9-1.fc40' },
       ],
     });
-    assert.deepEqual(parsePackageCheck(`${PACKAGE_LIST_MARKER} yum\n\n${PACKAGE_LIST_MARKER} installed\n`), { manager: 'yum', packages: [] });
+    assert.deepEqual(parsePackageCheck(`${PACKAGE_LIST_MARKER} yum\n\n${PACKAGE_LIST_MARKER} installed\n`), {
+      manager: 'yum',
+      packages: [],
+    });
   });
 
   it('parses the zypper list-updates table (openSUSE)', () => {
@@ -223,7 +233,10 @@ describe('proxmox domain', () => {
         { name: 'bash', newVersion: '4.4-150400.27.3.2', currentVersion: '4.4-150400.25.22' },
       ],
     });
-    assert.deepEqual(parsePackageCheck(`${PACKAGE_LIST_MARKER} zypper\nNo updates found.\n`), { manager: 'zypper', packages: [] });
+    assert.deepEqual(parsePackageCheck(`${PACKAGE_LIST_MARKER} zypper\nNo updates found.\n`), {
+      manager: 'zypper',
+      packages: [],
+    });
   });
 
   it('parses apk version (Alpine), splitting names that contain digits correctly', () => {
@@ -245,7 +258,11 @@ describe('proxmox domain', () => {
   });
 
   it('parses pacman -Qu (Arch, CachyOS)', () => {
-    const output = [`${PACKAGE_LIST_MARKER} pacman`, 'acl 2.3.1-3 -> 2.4.0-1', 'linux 6.11.1.arch1-1 -> 6.11.2.arch1-1 [ignored]'].join('\n');
+    const output = [
+      `${PACKAGE_LIST_MARKER} pacman`,
+      'acl 2.3.1-3 -> 2.4.0-1',
+      'linux 6.11.1.arch1-1 -> 6.11.2.arch1-1 [ignored]',
+    ].join('\n');
     assert.deepEqual(parsePackageCheck(output), {
       manager: 'pacman',
       packages: [
@@ -281,11 +298,19 @@ describe('proxmox domain', () => {
           { name: 'org.gnome.Calculator', currentVersion: '51.0', newVersion: '51.1' },
           // Runtimes without a version are shown by their commits, equal versions with the commit next to them.
           { name: 'org.gnome.Platform//51', currentVersion: '8aba85f0de52', newVersion: '9b1f00c0ffee' },
-          { name: 'org.freedesktop.Platform.GL.default//26.08', currentVersion: '26.2.5 (5aec1b8281d5)', newVersion: '26.2.5 (77aa11bb22cc)' },
+          {
+            name: 'org.freedesktop.Platform.GL.default//26.08',
+            currentVersion: '26.2.5 (5aec1b8281d5)',
+            newVersion: '26.2.5 (77aa11bb22cc)',
+          },
         ],
         snap: [
           { name: 'yq', currentVersion: 'v4.49.2', newVersion: 'v4.54.3' },
-          { name: 'core', currentVersion: '16-2.61.4-20260225 (rev 17292)', newVersion: '16-2.61.4-20260225 (rev 17300)' },
+          {
+            name: 'core',
+            currentVersion: '16-2.61.4-20260225 (rev 17292)',
+            newVersion: '16-2.61.4-20260225 (rev 17300)',
+          },
         ],
       },
       failed: {},
@@ -294,7 +319,12 @@ describe('proxmox domain', () => {
 
   it('finds no store where neither is installed and reports a failed listing', () => {
     assert.deepEqual(parseAppStoreCheck(''), { stores: {}, failed: {} });
-    const upToDate = [`${APP_STORE_MARKER} snap`, 'All snaps up to date.', `${APP_STORE_MARKER} snap-installed`, 'Name Version Rev'].join('\n');
+    const upToDate = [
+      `${APP_STORE_MARKER} snap`,
+      'All snaps up to date.',
+      `${APP_STORE_MARKER} snap-installed`,
+      'Name Version Rev',
+    ].join('\n');
     assert.deepEqual(parseAppStoreCheck(upToDate), { stores: { snap: [] }, failed: {} });
     const failed = [
       `${APP_STORE_MARKER} flatpak`,
@@ -340,7 +370,10 @@ describe('proxmox domain', () => {
   it('sets HOME for commands in containers even when pct exec cleared the environment', async () => {
     // Run the script part of pct exec locally with an empty environment, like lxc-attach --clear-env does.
     const script = pctExec(101, 'echo "home=$HOME user=$USER"').replace(/^pct exec 101 -- sh -c /, '');
-    const proc = Bun.spawn(['sh', '-c', `exec env -i PATH="$PATH" sh -c ${script}`], { stdout: 'pipe', stderr: 'pipe' });
+    const proc = Bun.spawn(['sh', '-c', `exec env -i PATH="$PATH" sh -c ${script}`], {
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
     const output = (await new Response(proc.stdout).text()).trim();
     assert.equal(await proc.exited, 0);
     const match = /^home=(\S+) user=(\S+)$/.exec(output);
@@ -360,17 +393,25 @@ describe('proxmox domain', () => {
     const unit = detachedUnit(42, 'update');
     assert.equal(unit, 'releasewatcher-run-42-update');
     const decode = (script: string) =>
-      [...script.matchAll(/printf %s '([A-Za-z0-9+/=]+)' \| base64 -d/g)].map((m) => Buffer.from(m[1]!, 'base64').toString());
+      [...script.matchAll(/printf %s '([A-Za-z0-9+/=]+)' \| base64 -d/g)].map((m) =>
+        Buffer.from(m[1]!, 'base64').toString(),
+      );
 
     const plain = detachedStartCommand(unit, "pct exec 101 -- sh -lc 'update'", { tty: false, timeoutSeconds: 1800 });
     assert.match(plain, /systemd-run --quiet --collect --unit=releasewatcher-run-42-update -p RuntimeMaxSec=1800 /);
     const [command, wrapper] = decode(plain);
     assert.equal(command, "pct exec 101 -- sh -lc 'update'"); // travels base64-encoded – no extra quoting
-    assert.match(wrapper!, /^sh \/var\/tmp\/releasewatcher\/releasewatcher-run-42-update\/command <\/dev\/null >.*\/log 2>&1$/m);
+    assert.match(
+      wrapper!,
+      /^sh \/var\/tmp\/releasewatcher\/releasewatcher-run-42-update\/command <\/dev\/null >.*\/log 2>&1$/m,
+    );
     assert.match(wrapper!, /echo \$\? >.*\/rc\.tmp && mv .*\/rc\.tmp .*\/rc$/m);
 
     const tty = detachedStartCommand(unit, 'update', { tty: true, timeoutSeconds: 60 });
-    assert.match(decode(tty)[1]!, /^script -qefc 'sh \/var\/tmp\/releasewatcher\/releasewatcher-run-42-update\/command' \/dev\/null /);
+    assert.match(
+      decode(tty)[1]!,
+      /^script -qefc 'sh \/var\/tmp\/releasewatcher\/releasewatcher-run-42-update\/command' \/dev\/null /,
+    );
 
     const follow = detachedFollowCommand(unit, '@@RW-1@@');
     assert.match(follow, /tail -c \+1 -f --pid="\$pid"/);
@@ -383,10 +424,24 @@ describe('proxmox domain', () => {
     const start = detachedStartCommand(unit, 'apk upgrade', { tty: false, timeoutSeconds: 90 });
     // systemd must run the machine, not only be installed (e.g. Fedora in a container has systemd-run).
     assert.match(start, /^if \[ -d \/run\/systemd\/system \]; then$/m);
-    assert.ok(start.includes(`setsid /bin/sh ${dir}/supervise </dev/null >/dev/null 2>&1 &\n  echo $! >${dir}/pid`), start);
-    const supervisor = [...start.matchAll(/printf %s '([A-Za-z0-9+/=]+)' \| base64 -d/g)].map((m) => Buffer.from(m[1]!, 'base64').toString())[2]!;
+    assert.ok(
+      start.includes(`setsid /bin/sh ${dir}/supervise </dev/null >/dev/null 2>&1 &\n  echo $! >${dir}/pid`),
+      start,
+    );
+    const supervisor = [...start.matchAll(/printf %s '([A-Za-z0-9+/=]+)' \| base64 -d/g)].map((m) =>
+      Buffer.from(m[1]!, 'base64').toString(),
+    )[2]!;
     // Stops the whole process group at the timeout and after the command, like systemd.
-    assert.equal(supervisor, [`/bin/sh ${dir}/run &`, 'r=$!', '(sleep 90; kill -TERM -$$) 2>/dev/null &', 'wait "$r"', 'kill -TERM -$$ 2>/dev/null'].join('\n'));
+    assert.equal(
+      supervisor,
+      [
+        `/bin/sh ${dir}/run &`,
+        'r=$!',
+        '(sleep 90; kill -TERM -$$) 2>/dev/null &',
+        'wait "$r"',
+        'kill -TERM -$$ 2>/dev/null',
+      ].join('\n'),
+    );
 
     const follow = detachedFollowCommand(unit, '@@T@@');
     assert.ok(follow.includes(`pid=$(cat ${dir}/pid); kill -0 "$pid"`), follow);
@@ -402,14 +457,21 @@ describe('proxmox domain', () => {
       output: 'line 1\nline 2\n',
     });
     assert.equal(parseDetachedOutput('partial out', '@@T@@').state, 'incomplete');
-    assert.deepEqual(parseDetachedOutput('killed\n\n@@T@@ exit lost\n', '@@T@@'), { state: 'lost', exitCode: null, output: 'killed\n' });
+    assert.deepEqual(parseDetachedOutput('killed\n\n@@T@@ exit lost\n', '@@T@@'), {
+      state: 'lost',
+      exitCode: null,
+      output: 'killed\n',
+    });
     assert.equal(parseDetachedOutput('\n@@T@@ missing\n', '@@T@@').state, 'missing');
     // Output that merely contains the token text in the middle of a line is not the end marker.
     assert.equal(parseDetachedOutput('echo @@T@@ exit 0', '@@T@@').state, 'incomplete');
   });
 
   it('plans raising container resources for an update and undoing it', () => {
-    assert.deepEqual(parsePctResources('arch: amd64\ncores: 2\nmemory: 1024\nswap: 512\n'), { cores: 2, memoryMb: 1024 });
+    assert.deepEqual(parsePctResources('arch: amd64\ncores: 2\nmemory: 1024\nswap: 512\n'), {
+      cores: 2,
+      memoryMb: 1024,
+    });
     assert.deepEqual(parsePctResources('arch: amd64\n'), { cores: null, memoryMb: null });
 
     assert.deepEqual(planResourceRaise({ cores: 2, memoryMb: 1024 }, { cores: 4, memoryMb: 4096 }), {
@@ -510,10 +572,24 @@ describe('proxmox domain', () => {
 
   it('lists the updates "update all" runs: system packages, Flatpak and Snap, then applications with an update command', () => {
     const container = {
-      id: 1, kind: 'lxc', vmid: 101, name: 'ct', isEnabled: true, packagesEnabled: true, backupBeforeUpdate: null,
-      startWhenStopped: false, checkCron: null, updateCores: null, updateMemoryMb: null, resourcesToRestore: null,
-      status: 'running', packageUpdates: [{ name: 'curl', newVersion: '8.1', currentVersion: '8.0' }],
-      lastCheckedAt: null, lastError: null, notifiedSignature: null, appStores: {},
+      id: 1,
+      kind: 'lxc',
+      vmid: 101,
+      name: 'ct',
+      isEnabled: true,
+      packagesEnabled: true,
+      backupBeforeUpdate: null,
+      startWhenStopped: false,
+      checkCron: null,
+      updateCores: null,
+      updateMemoryMb: null,
+      resourcesToRestore: null,
+      status: 'running',
+      packageUpdates: [{ name: 'curl', newVersion: '8.1', currentVersion: '8.0' }],
+      lastCheckedAt: null,
+      lastError: null,
+      notifiedSignature: null,
+      appStores: {},
     } as unknown as Container;
     const app = (id: number, extra: Partial<ContainerApp>) =>
       ({ id, installedVersion: '1.0.0', latestVersion: '1.1.0', updateCommand: 'update', ...extra }) as ContainerApp;
@@ -537,7 +613,9 @@ describe('proxmox domain', () => {
       { kind: 'app-update', appId: 1 },
     ]);
     // Flatpak and Snap do not depend on the system packages switch.
-    assert.deepEqual(pendingUpdates({ ...container, packagesEnabled: false, appStores: { snap: [pkg] } }, []), [{ kind: 'snap-update', store: 'snap' }]);
+    assert.deepEqual(pendingUpdates({ ...container, packagesEnabled: false, appStores: { snap: [pkg] } }, []), [
+      { kind: 'snap-update', store: 'snap' },
+    ]);
   });
 
   it('turns the restart check output into readable reasons', () => {
@@ -586,7 +664,9 @@ describe('proxmox domain', () => {
     assert.equal(osLabel(ubuntu), 'Ubuntu 24.04.1 LTS');
 
     // Debian testing has no VERSION_ID; quotes and escapes are removed.
-    const testing = parseOsRelease(`PRETTY_NAME='Debian GNU/Linux forky/sid'\nNAME="Debian \\"GNU\\"/Linux"\nID=debian\nRW_DEBIAN_VERSION=forky/sid\n`);
+    const testing = parseOsRelease(
+      `PRETTY_NAME='Debian GNU/Linux forky/sid'\nNAME="Debian \\"GNU\\"/Linux"\nID=debian\nRW_DEBIAN_VERSION=forky/sid\n`,
+    );
     assert.equal(testing?.name, 'Debian "GNU"/Linux');
     assert.equal(osLabel(testing), 'Debian GNU/Linux forky/sid');
 

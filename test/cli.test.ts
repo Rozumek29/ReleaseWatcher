@@ -68,7 +68,12 @@ describe('service setup (--install / --uninstall)', () => {
 
   it('runs the embedded install.sh with the unit, the env template and the running executable', async () => {
     const { calls, run } = recorder();
-    const code = await setUpService('install', { executable: '/root/rw/releasewatcher-1.0.0-linux-x64', compiled: true, platform: 'linux', run });
+    const code = await setUpService('install', {
+      executable: '/root/rw/releasewatcher-1.0.0-linux-x64',
+      compiled: true,
+      platform: 'linux',
+      run,
+    });
     assert.equal(code, 0);
     assert.equal(calls.length, 1);
     const call = calls[0]!;
@@ -92,7 +97,10 @@ describe('service setup (--install / --uninstall)', () => {
     const { calls, run } = recorder();
     await setUpService('uninstall', { executable: '/x', compiled: true, platform: 'linux', run });
     await setUpService('uninstall', { executable: '/x', compiled: false, platform: 'linux', purge: true, run });
-    assert.deepEqual(calls.map((call) => call.env), [{ PURGE: '0' }, { PURGE: '1' }]);
+    assert.deepEqual(
+      calls.map((call) => call.env),
+      [{ PURGE: '0' }, { PURGE: '1' }],
+    );
     assert.deepEqual(calls[0]!.files, { 'uninstall.sh': read('deploy/uninstall.sh') });
   });
 
@@ -100,8 +108,14 @@ describe('service setup (--install / --uninstall)', () => {
     const { calls, run } = recorder();
     const errors: string[] = [];
     const stderr = (line: string) => errors.push(line);
-    assert.equal(await setUpService('install', { executable: '/x', compiled: true, platform: 'win32', run, stderr }), 1);
-    assert.equal(await setUpService('install', { executable: '/x', compiled: false, platform: 'linux', run, stderr }), 1);
+    assert.equal(
+      await setUpService('install', { executable: '/x', compiled: true, platform: 'win32', run, stderr }),
+      1,
+    );
+    assert.equal(
+      await setUpService('install', { executable: '/x', compiled: false, platform: 'linux', run, stderr }),
+      1,
+    );
     assert.equal(calls.length, 0);
     assert.match(errors[0]!, /only on Linux/);
     assert.match(errors[1]!, /release executable/);

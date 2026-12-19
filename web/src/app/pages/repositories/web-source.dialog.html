@@ -1,11 +1,22 @@
-<dialog #dialog class="dialog" (close)="close()" appBackdropClose [keepOpen]="changed()" (backdropClose)="close()" aria-labelledby="web-source-title">
+<dialog
+  #dialog
+  class="dialog"
+  (close)="close()"
+  appBackdropClose
+  [keepOpen]="changed()"
+  (backdropClose)="close()"
+  aria-labelledby="web-source-title"
+>
   @if (open()) {
     <form class="dialog-card" (ngSubmit)="save()">
       <header class="dialog-head">
         <app-icon name="globe" [size]="22" />
         <div class="head-text">
           <h2 id="web-source-title">Watch a web page</h2>
-          <p>Versions published on a page, in a feed or by a JSON API – for software without releases on GitHub, Gitea or GitLab.</p>
+          <p>
+            Versions published on a page, in a feed or by a JSON API – for software without releases
+            on GitHub, Gitea or GitLab.
+          </p>
         </div>
         <button type="button" class="icon-btn" (click)="close()" aria-label="Close" title="Close">
           <app-icon name="close" />
@@ -13,7 +24,11 @@
       </header>
 
       <div class="dialog-body">
-        <app-web-source-form [draft]="draft()" [includePrereleases]="includePrereleases()" idPrefix="new-web" />
+        <app-web-source-form
+          [draft]="draft()"
+          [includePrereleases]="includePrereleases()"
+          idPrefix="new-web"
+        />
 
         <app-switch
           label="Include pre-releases"

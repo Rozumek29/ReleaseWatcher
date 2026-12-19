@@ -11,8 +11,17 @@
       <button type="button" class="btn btn-sm btn-ghost" (click)="togglePickAll()">
         {{ pickedUpdatable().length === updatable().length ? 'Select none' : 'Select all' }}
       </button>
-      <label class="backup-check" [class.disabled]="!headerStorage()" title="Backs up the containers set to back up before updates">
-        <input type="checkbox" [checked]="backupFirst()" (change)="backupFirst.set($any($event.target).checked)" [disabled]="!headerStorage()" />
+      <label
+        class="backup-check"
+        [class.disabled]="!headerStorage()"
+        title="Backs up the containers set to back up before updates"
+      >
+        <input
+          type="checkbox"
+          [checked]="backupFirst()"
+          (change)="backupFirst.set($any($event.target).checked)"
+          [disabled]="!headerStorage()"
+        />
         Backup first
         @if (headerStorage(); as storage) {
           <span class="muted mono">→ {{ storage }}</span>
@@ -31,7 +40,12 @@
         <app-icon name="arrowUp" [size]="14" /> Update {{ pickedUpdatable().length }}
       </button>
     } @else {
-      <button type="button" class="btn btn-secondary" (click)="checkAll()" [disabled]="checkingAll() || !anyConfigured()">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="checkAll()"
+        [disabled]="checkingAll() || !anyConfigured()"
+      >
         <app-icon name="refresh" [size]="16" [class.spin]="checkingAll()" />
         Check all
       </button>
@@ -40,12 +54,24 @@
         class="btn btn-secondary"
         (click)="startPicking()"
         [disabled]="updatingAll() || !anyConfigured() || updatable().length === 0"
-        [title]="updatable().length === 0 ? 'No container has pending updates' : 'Choose containers for package upgrades and application updates (not the Proxmox host)'"
+        [title]="
+          updatable().length === 0
+            ? 'No container has pending updates'
+            : 'Choose containers for package upgrades and application updates (not the Proxmox host)'
+        "
       >
-        <app-icon [name]="updatingAll() ? 'refresh' : 'arrowUp'" [size]="16" [class.spin]="updatingAll()" />
+        <app-icon
+          [name]="updatingAll() ? 'refresh' : 'arrowUp'"
+          [size]="16"
+          [class.spin]="updatingAll()"
+        />
         {{ updatingAll() ? 'Updating…' : 'Update' }}
       </button>
-      <button type="button" class="btn btn-secondary" (click)="addingServer.set({ type: 'server', host: null })">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="addingServer.set({ type: 'server', host: null })"
+      >
         <app-icon name="plus" [size]="16" />
         Add server
       </button>
@@ -63,7 +89,9 @@
     <div>
       <strong>No Proxmox node is configured.</strong>
       Containers cannot be checked or updated until the node is added with an SSH key.
-      <a routerLink="/settings" [queryParams]="{ tab: 'connections' }">Add it under Settings → Connections</a>.
+      <a routerLink="/settings" [queryParams]="{ tab: 'connections' }"
+        >Add it under Settings → Connections</a
+      >.
     </div>
   </div>
 }
@@ -74,9 +102,16 @@
       <h2 id="add-title">Add a container or virtual machine</h2>
       @if (nodes().length > 1) {
         <label for="add-node" class="visually-hidden">Proxmox node</label>
-        <select id="add-node" class="input node-select" [ngModel]="addHostId()" (ngModelChange)="pickNode($event)">
+        <select
+          id="add-node"
+          class="input node-select"
+          [ngModel]="addHostId()"
+          (ngModelChange)="pickNode($event)"
+        >
           @for (n of nodes(); track n.id) {
-            <option [ngValue]="n.id" [disabled]="!n.configured">{{ n.name }}{{ n.configured ? '' : ' (no SSH key)' }}</option>
+            <option [ngValue]="n.id" [disabled]="!n.configured">
+              {{ n.name }}{{ n.configured ? '' : ' (no SSH key)' }}
+            </option>
           }
         </select>
       }
@@ -87,7 +122,9 @@
     @if (discovering()) {
       <p class="muted">Reading <code>pct list</code> and <code>qm list</code> from the node…</p>
     } @else if (discoverError(); as e) {
-      <p class="error-line"><app-icon name="alert" [size]="14" /> <span>{{ e }}</span></p>
+      <p class="error-line">
+        <app-icon name="alert" [size]="14" /> <span>{{ e }}</span>
+      </p>
     } @else if (available().length === 0) {
       <p class="muted">All containers and virtual machines of the node have been added already.</p>
     } @else {
@@ -95,23 +132,32 @@
         <label for="vmid" class="visually-hidden">Container or virtual machine</label>
         <select id="vmid" class="input" name="vmid" [(ngModel)]="selectedVmid">
           @for (c of available(); track c.vmid) {
-            <option [ngValue]="c.vmid">{{ c.kind === 'vm' ? 'VM' : 'CT' }} {{ c.vmid }} · {{ c.name }} ({{ c.status }})</option>
+            <option [ngValue]="c.vmid">
+              {{ c.kind === 'vm' ? 'VM' : 'CT' }} {{ c.vmid }} · {{ c.name }} ({{ c.status }})
+            </option>
           }
         </select>
         <button type="submit" class="btn" [disabled]="adding() || selectedVmid === null">
           {{ adding() ? 'Adding…' : 'Add' }}
         </button>
         @if (availableContainers().length > 1) {
-          <button type="button" class="btn btn-secondary" (click)="addAll()" [disabled]="adding()" title="Containers only – virtual machines are added one by one">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="addAll()"
+            [disabled]="adding()"
+            title="Containers only – virtual machines are added one by one"
+          >
             Add all containers ({{ availableContainers().length }})
           </button>
         }
       </form>
       @if (selectedKind() === 'vm') {
         <p class="muted small vm-hint">
-          Virtual machines are reached through the QEMU guest agent: install <code>qemu-guest-agent</code> in the VM and
-          enable “QEMU Guest Agent” in its Proxmox options. Appliances without a package manager (e.g. Home Assistant OS) only get
-          restarts and your own application commands.
+          Virtual machines are reached through the QEMU guest agent: install
+          <code>qemu-guest-agent</code> in the VM and enable “QEMU Guest Agent” in its Proxmox
+          options. Appliances without a package manager (e.g. Home Assistant OS) only get restarts
+          and your own application commands.
         </p>
       }
     }
@@ -122,7 +168,9 @@
           <strong>Proxmox host</strong>
           <span class="muted">– package updates of the node itself (no applications)</span>
         </span>
-        <button type="button" class="btn btn-secondary" (click)="addNode()" [disabled]="adding()">Add host</button>
+        <button type="button" class="btn btn-secondary" (click)="addNode()" [disabled]="adding()">
+          Add host
+        </button>
       </div>
     }
   </section>
@@ -142,8 +190,8 @@
     <span class="empty-icon"><app-icon name="box" [size]="22" /></span>
     <h2>No containers yet</h2>
     <p>
-      Add the Proxmox node under Settings → Connections and then its containers, or add a server to watch its system
-      packages and applications.
+      Add the Proxmox node under Settings → Connections and then its containers, or add a server to
+      watch its system packages and applications.
     </p>
   </div>
 } @else {
@@ -178,7 +226,9 @@
         title="Sort"
       >
         @for (s of sorts; track s.value) {
-          <option [value]="s.value" [selected]="preferences.containerSort() === s.value">{{ s.label }}</option>
+          <option [value]="s.value" [selected]="preferences.containerSort() === s.value">
+            {{ s.label }}
+          </option>
         }
       </select>
       <div class="search">
@@ -249,7 +299,9 @@
                     } @else if (c.kind === 'vm') {
                       <span class="ct-id mono" title="Virtual machine">VM {{ c.vmid }}</span>
                     } @else if (c.kind === 'server') {
-                      <span class="ct-id ct-host"><app-icon name="server" [size]="12" /> Server</span>
+                      <span class="ct-id ct-host"
+                        ><app-icon name="server" [size]="12" /> Server</span
+                      >
                     } @else {
                       <span class="ct-id mono">{{ c.vmid }}</span>
                     }
@@ -257,13 +309,27 @@
                   </span>
                   <span class="ct-meta">
                     @switch (state) {
-                      @case ('working') { Working… }
-                      @case ('queued') { Queued }
-                      @case ('error') { Error }
-                      @case ('paused') { Paused }
-                      @case ('stopped') { Stopped }
-                      @case ('unchecked') { Not checked yet }
-                      @default { checked {{ c.lastCheckedAt | relativeTime: now() }} }
+                      @case ('working') {
+                        Working…
+                      }
+                      @case ('queued') {
+                        Queued
+                      }
+                      @case ('error') {
+                        Error
+                      }
+                      @case ('paused') {
+                        Paused
+                      }
+                      @case ('stopped') {
+                        Stopped
+                      }
+                      @case ('unchecked') {
+                        Not checked yet
+                      }
+                      @default {
+                        checked {{ c.lastCheckedAt | relativeTime: now() }}
+                      }
                     }
                     @if (c.apps.length > 0) {
                       · {{ c.apps.length }} app{{ c.apps.length === 1 ? '' : 's' }}
@@ -286,7 +352,9 @@
                     </span>
                   }
                   @case ('restart') {
-                    <span class="ct-state warning" title="Restart needed"><app-icon name="power" [size]="14" /></span>
+                    <span class="ct-state warning" title="Restart needed"
+                      ><app-icon name="power" [size]="14"
+                    /></span>
                   }
                   @case ('ok') {
                     <app-icon class="ct-state success" name="check" [size]="14" />
@@ -299,7 +367,12 @@
       </div>
 
       @for (c of selectedList(); track c.id) {
-        <section class="card detail fade-in" [class.paused]="!c.isEnabled" [class.has-error]="!!c.lastError" [attr.aria-label]="label(c)">
+        <section
+          class="card detail fade-in"
+          [class.paused]="!c.isEnabled"
+          [class.has-error]="!!c.lastError"
+          [attr.aria-label]="label(c)"
+        >
           <button type="button" class="btn btn-ghost btn-sm back" (click)="backToList()">
             <app-icon name="arrowUp" [size]="14" class="back-icon" /> All containers
           </button>
@@ -307,15 +380,23 @@
             <div class="main">
               <div class="title-line">
                 @if (c.kind === 'node') {
-                  <span class="badge badge-accent"><app-icon name="server" [size]="12" /> Host</span>
+                  <span class="badge badge-accent"
+                    ><app-icon name="server" [size]="12" /> Host</span
+                  >
                 } @else if (c.kind === 'server') {
-                  <span class="badge badge-accent" [title]="c.hostName ?? ''"><app-icon name="server" [size]="12" /> Server</span>
+                  <span class="badge badge-accent" [title]="c.hostName ?? ''"
+                    ><app-icon name="server" [size]="12" /> Server</span
+                  >
                 } @else {
                   <span class="vmid mono">{{ c.vmid }}</span>
                 }
                 <span class="name">{{ c.name }}</span>
                 @if (c.kind === 'vm') {
-                  <span class="badge" title="Virtual machine – commands run through the QEMU guest agent">VM</span>
+                  <span
+                    class="badge"
+                    title="Virtual machine – commands run through the QEMU guest agent"
+                    >VM</span
+                  >
                 }
                 @if (c.status) {
                   <span [class]="'badge ' + statusClass(c)">{{ c.status }}</span>
@@ -324,24 +405,46 @@
                   <span class="badge">Paused</span>
                 }
                 @if (c.activeRunId !== null) {
-                  <button type="button" class="badge badge-accent badge-btn" (click)="showActiveRun(c)" title="Show the live log">
-                    <app-icon name="refresh" [size]="12" class="spin" /> Working… <app-icon name="terminal" [size]="12" />
+                  <button
+                    type="button"
+                    class="badge badge-accent badge-btn"
+                    (click)="showActiveRun(c)"
+                    title="Show the live log"
+                  >
+                    <app-icon name="refresh" [size]="12" class="spin" /> Working…
+                    <app-icon name="terminal" [size]="12" />
                   </button>
                 } @else if (c.isBusy && !busyIds().has(c.id)) {
-                  <span class="badge badge-accent" title="Waits for its turn in “Update all”"><app-icon name="clock" [size]="12" /> Queued</span>
+                  <span class="badge badge-accent" title="Waits for its turn in “Update all”"
+                    ><app-icon name="clock" [size]="12" /> Queued</span
+                  >
                 } @else if (isBusy(c)) {
-                  <span class="badge badge-accent"><app-icon name="refresh" [size]="12" class="spin" /> Working…</span>
+                  <span class="badge badge-accent"
+                    ><app-icon name="refresh" [size]="12" class="spin" /> Working…</span
+                  >
                 } @else if (c.updatesAvailable > 0) {
-                  <span class="badge badge-warning"><app-icon name="arrowUp" [size]="12" /> {{ c.updatesAvailable }} update(s)</span>
-                } @else if (c.lastCheckedAt && !c.lastError && !blockedWhileStopped(c) && !needsRestart(c)) {
-                  <span class="badge badge-success"><app-icon name="check" [size]="12" /> Up to date</span>
+                  <span class="badge badge-warning"
+                    ><app-icon name="arrowUp" [size]="12" />
+                    {{ c.updatesAvailable }} update(s)</span
+                  >
+                } @else if (
+                  c.lastCheckedAt && !c.lastError && !blockedWhileStopped(c) && !needsRestart(c)
+                ) {
+                  <span class="badge badge-success"
+                    ><app-icon name="check" [size]="12" /> Up to date</span
+                  >
                 }
                 @if (needsRestart(c) && !isBusy(c)) {
-                  <span class="badge badge-warning"><app-icon name="power" [size]="12" /> Restart needed</span>
+                  <span class="badge badge-warning"
+                    ><app-icon name="power" [size]="12" /> Restart needed</span
+                  >
                 }
               </div>
               <div class="meta">
-                <span class="meta-item" [title]="c.lastCheckedAt ? (c.lastCheckedAt | date: 'medium') : 'Never checked'">
+                <span
+                  class="meta-item"
+                  [title]="c.lastCheckedAt ? (c.lastCheckedAt | date: 'medium') : 'Never checked'"
+                >
                   <app-icon name="clock" [size]="14" />
                   checked {{ c.lastCheckedAt ? (c.lastCheckedAt | relativeTime: now()) : 'never' }}
                 </span>
@@ -358,22 +461,40 @@
                   </span>
                 }
                 @if (c.effectiveBackupBeforeUpdate && c.backupStorage) {
-                  <span class="meta-item" title="A vzdump backup is made before updates (can be changed per update)">
+                  <span
+                    class="meta-item"
+                    title="A vzdump backup is made before updates (can be changed per update)"
+                  >
                     backup before updates
                   </span>
                 }
               </div>
             </div>
-  
+
             <div class="actions">
               @if (confirming() === 'delete-' + c.id) {
                 <span class="confirm-text">Remove {{ label(c) }}?</span>
-                <button type="button" class="btn btn-sm btn-danger-ghost" (click)="remove(c)">Yes</button>
-                <button type="button" class="btn btn-sm btn-ghost" (click)="confirming.set(null)">No</button>
+                <button type="button" class="btn btn-sm btn-danger-ghost" (click)="remove(c)">
+                  Yes
+                </button>
+                <button type="button" class="btn btn-sm btn-ghost" (click)="confirming.set(null)">
+                  No
+                </button>
               } @else if (confirming() === 'update-' + c.id) {
-                <span class="confirm-text warn">Run {{ pendingCount(c) }} update(s) one after another?</span>
-                <label class="backup-check" [class.disabled]="!c.backupStorage" title="One backup before the first update">
-                  <input type="checkbox" [checked]="backupFirst()" (change)="backupFirst.set($any($event.target).checked)" [disabled]="!c.backupStorage" />
+                <span class="confirm-text warn"
+                  >Run {{ pendingCount(c) }} update(s) one after another?</span
+                >
+                <label
+                  class="backup-check"
+                  [class.disabled]="!c.backupStorage"
+                  title="One backup before the first update"
+                >
+                  <input
+                    type="checkbox"
+                    [checked]="backupFirst()"
+                    (change)="backupFirst.set($any($event.target).checked)"
+                    [disabled]="!c.backupStorage"
+                  />
                   Backup first
                   @if (c.backupStorage; as storage) {
                     <span class="muted mono">→ {{ storage }}</span>
@@ -382,7 +503,9 @@
                   }
                 </label>
                 <button type="button" class="btn btn-sm" (click)="updateContainer(c)">Yes</button>
-                <button type="button" class="btn btn-sm btn-ghost" (click)="confirming.set(null)">No</button>
+                <button type="button" class="btn btn-sm btn-ghost" (click)="confirming.set(null)">
+                  No
+                </button>
               } @else {
                 @if (pendingCount(c) > 1) {
                   <button
@@ -396,23 +519,47 @@
                     Update all ({{ pendingCount(c) }})
                   </button>
                 }
-                <button type="button" class="btn btn-sm btn-secondary" (click)="check(c)" [disabled]="isBusy(c) || !c.configured">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-secondary"
+                  (click)="check(c)"
+                  [disabled]="isBusy(c) || !c.configured"
+                >
                   <app-icon name="refresh" [size]="14" />
                   Check
                 </button>
-                <button type="button" class="icon-btn" (click)="showHistory(c)" [attr.aria-label]="'History of ' + label(c)" title="History">
+                <button
+                  type="button"
+                  class="icon-btn"
+                  (click)="showHistory(c)"
+                  [attr.aria-label]="'History of ' + label(c)"
+                  title="History"
+                >
                   <app-icon name="history" [size]="16" />
                 </button>
-                <button type="button" class="icon-btn" (click)="editing.set(c)" [attr.aria-label]="'Settings of ' + label(c)" title="Settings">
+                <button
+                  type="button"
+                  class="icon-btn"
+                  (click)="editing.set(c)"
+                  [attr.aria-label]="'Settings of ' + label(c)"
+                  title="Settings"
+                >
                   <app-icon name="sliders" [size]="16" />
                 </button>
-                <button type="button" class="icon-btn" (click)="confirming.set('delete-' + c.id)" [disabled]="isBusy(c)" [attr.aria-label]="'Remove ' + label(c)" title="Remove">
+                <button
+                  type="button"
+                  class="icon-btn"
+                  (click)="confirming.set('delete-' + c.id)"
+                  [disabled]="isBusy(c)"
+                  [attr.aria-label]="'Remove ' + label(c)"
+                  title="Remove"
+                >
                   <app-icon name="trash" [size]="16" />
                 </button>
               }
             </div>
           </div>
-  
+
           @if (c.lastError) {
             <div class="error-line">
               <app-icon name="alert" [size]="14" />
@@ -424,13 +571,17 @@
               <app-icon name="power" [size]="14" />
               @if (c.startWhenStopped) {
                 <span>
-                  The container is stopped. Checks and updates start it temporarily and shut it down again afterwards.
+                  The container is stopped. Checks and updates start it temporarily and shut it down
+                  again afterwards.
                 </span>
               } @else {
                 <span>
-                  The container is stopped, so packages and applications are not checked and updates cannot run – it is not
-                  started automatically. Results below are from the last check while it was running.
-                  <button type="button" class="link-btn" (click)="editing.set(c)">Allow a temporary start</button>
+                  The container is stopped, so packages and applications are not checked and updates
+                  cannot run – it is not started automatically. Results below are from the last
+                  check while it was running.
+                  <button type="button" class="link-btn" (click)="editing.set(c)">
+                    Allow a temporary start
+                  </button>
                 </span>
               }
             </p>
@@ -448,24 +599,41 @@
                 @if (confirming() === 'restart-' + c.id) {
                   <span class="confirm-text warn">
                     @if (c.kind === 'node') {
-                      Restart the Proxmox host? All its guests stop for a few minutes – ReleaseWatcher too, if it runs there.
+                      Restart the Proxmox host? All its guests stop for a few minutes –
+                      ReleaseWatcher too, if it runs there.
                     } @else if (c.kind === 'server') {
-                      Restart {{ c.name }}? It is unavailable for a few minutes – ReleaseWatcher too, if it runs there.
+                      Restart {{ c.name }}? It is unavailable for a few minutes – ReleaseWatcher
+                      too, if it runs there.
                     } @else {
                       Restart {{ label(c) }}? Its services are unavailable for a moment.
                     }
                   </span>
                   <button type="button" class="btn btn-sm" (click)="restart(c)">Yes</button>
-                  <button type="button" class="btn btn-sm btn-ghost" (click)="confirming.set(null)">No</button>
+                  <button type="button" class="btn btn-sm btn-ghost" (click)="confirming.set(null)">
+                    No
+                  </button>
                 } @else {
                   <button
                     type="button"
                     class="btn btn-sm btn-secondary"
                     (click)="confirming.set('restart-' + c.id)"
                     [disabled]="isBusy(c) || !c.configured"
-                    [title]="c.kind === 'node' ? 'Reboot the Proxmox host' : c.kind === 'server' ? 'Reboot the server (systemctl reboot)' : (c.kind === 'vm' ? 'qm' : 'pct') + ' reboot – clean shutdown and start'"
+                    [title]="
+                      c.kind === 'node'
+                        ? 'Reboot the Proxmox host'
+                        : c.kind === 'server'
+                          ? 'Reboot the server (systemctl reboot)'
+                          : (c.kind === 'vm' ? 'qm' : 'pct') + ' reboot – clean shutdown and start'
+                    "
                   >
-                    <app-icon name="power" [size]="14" /> {{ c.kind === 'node' ? 'Restart host' : c.kind === 'server' ? 'Restart server' : 'Restart' }}
+                    <app-icon name="power" [size]="14" />
+                    {{
+                      c.kind === 'node'
+                        ? 'Restart host'
+                        : c.kind === 'server'
+                          ? 'Restart server'
+                          : 'Restart'
+                    }}
                   </button>
                 }
               </div>
@@ -476,36 +644,71 @@
             @if (c.packagesEnabled) {
               <div class="item">
                 <div class="item-main">
-                  <span class="item-name"><app-icon name="download" [size]="14" /> {{ packagesLabel(c) }}</span>
+                  <span class="item-name"
+                    ><app-icon name="download" [size]="14" /> {{ packagesLabel(c) }}</span
+                  >
                   @if (c.packageUpdates.length > 0) {
-                    <button type="button" class="link-btn" (click)="toggleExpanded(c.id)" [attr.aria-expanded]="expanded().has(c.id)">
+                    <button
+                      type="button"
+                      class="link-btn"
+                      (click)="toggleExpanded(c.id)"
+                      [attr.aria-expanded]="expanded().has(c.id)"
+                    >
                       {{ c.packageUpdates.length }} upgradable package(s)
                     </button>
                   } @else {
-                    <span class="muted">{{ c.lastCheckedAt ? 'no pending packages' : 'not checked yet' }}</span>
+                    <span class="muted">{{
+                      c.lastCheckedAt ? 'no pending packages' : 'not checked yet'
+                    }}</span>
                   }
                 </div>
                 @if (c.packageUpdates.length > 0) {
                   <div class="item-actions">
                     @if (confirming() === 'packages-' + c.id) {
-                      <span class="confirm-text warn">Upgrade {{ c.packageUpdates.length }} package(s)?</span>
+                      <span class="confirm-text warn"
+                        >Upgrade {{ c.packageUpdates.length }} package(s)?</span
+                      >
                       @if (!c.capabilities.backup) {
-                        <span class="muted small mono">{{ upgradeCommand(c) }}</span><span class="muted small">, no backup</span>
+                        <span class="muted small mono">{{ upgradeCommand(c) }}</span
+                        ><span class="muted small">, no backup</span>
                       } @else {
-                      <label class="backup-check" [class.disabled]="!c.backupStorage">
-                      <input type="checkbox" [checked]="backupFirst()" (change)="backupFirst.set($any($event.target).checked)" [disabled]="!c.backupStorage" />
-                      Backup first
-                      @if (c.backupStorage; as storage) {
-                        <span class="muted mono">→ {{ storage }}</span>
-                      } @else {
-                        <span class="muted">(choose a storage in Settings)</span>
+                        <label class="backup-check" [class.disabled]="!c.backupStorage">
+                          <input
+                            type="checkbox"
+                            [checked]="backupFirst()"
+                            (change)="backupFirst.set($any($event.target).checked)"
+                            [disabled]="!c.backupStorage"
+                          />
+                          Backup first
+                          @if (c.backupStorage; as storage) {
+                            <span class="muted mono">→ {{ storage }}</span>
+                          } @else {
+                            <span class="muted">(choose a storage in Settings)</span>
+                          }
+                        </label>
                       }
-                    </label>
-                      }
-                    <button type="button" class="btn btn-sm" (click)="upgradePackages(c)">Yes</button>
-                      <button type="button" class="btn btn-sm btn-ghost" (click)="confirming.set(null)">No</button>
+                      <button type="button" class="btn btn-sm" (click)="upgradePackages(c)">
+                        Yes
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-ghost"
+                        (click)="confirming.set(null)"
+                      >
+                        No
+                      </button>
                     } @else {
-                      <button type="button" class="btn btn-sm btn-secondary" (click)="ask('packages-' + c.id, c)" [disabled]="isBusy(c) || !c.configured || blockedWhileStopped(c)" [title]="blockedWhileStopped(c) ? 'Start the container to upgrade it' : upgradeCommand(c)">
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-secondary"
+                        (click)="ask('packages-' + c.id, c)"
+                        [disabled]="isBusy(c) || !c.configured || blockedWhileStopped(c)"
+                        [title]="
+                          blockedWhileStopped(c)
+                            ? 'Start the container to upgrade it'
+                            : upgradeCommand(c)
+                        "
+                      >
                         <app-icon name="arrowUp" [size]="14" /> Upgrade
                       </button>
                     }
@@ -522,7 +725,12 @@
                 <div class="item-main">
                   <span class="item-name"><app-icon name="box" [size]="14" /> {{ s.label }}</span>
                   @if (s.packages.length > 0) {
-                    <button type="button" class="link-btn" (click)="toggleStore(key)" [attr.aria-expanded]="expandedStores().has(key)">
+                    <button
+                      type="button"
+                      class="link-btn"
+                      (click)="toggleStore(key)"
+                      [attr.aria-expanded]="expandedStores().has(key)"
+                    >
                       {{ s.packages.length }} update(s)
                     </button>
                   } @else {
@@ -532,12 +740,22 @@
                 @if (s.packages.length > 0) {
                   <div class="item-actions">
                     @if (confirming() === key) {
-                      <span class="confirm-text warn">Update {{ s.packages.length }} {{ s.label }} application(s)?</span>
+                      <span class="confirm-text warn"
+                        >Update {{ s.packages.length }} {{ s.label }} application(s)?</span
+                      >
                       @if (!c.capabilities.backup) {
-                        <span class="muted small mono">{{ s.store === 'snap' ? 'snap refresh' : 'flatpak update' }}</span><span class="muted small">, no backup</span>
+                        <span class="muted small mono">{{
+                          s.store === 'snap' ? 'snap refresh' : 'flatpak update'
+                        }}</span
+                        ><span class="muted small">, no backup</span>
                       } @else {
                         <label class="backup-check" [class.disabled]="!c.backupStorage">
-                          <input type="checkbox" [checked]="backupFirst()" (change)="backupFirst.set($any($event.target).checked)" [disabled]="!c.backupStorage" />
+                          <input
+                            type="checkbox"
+                            [checked]="backupFirst()"
+                            (change)="backupFirst.set($any($event.target).checked)"
+                            [disabled]="!c.backupStorage"
+                          />
                           Backup first
                           @if (c.backupStorage; as storage) {
                             <span class="muted mono">→ {{ storage }}</span>
@@ -546,10 +764,30 @@
                           }
                         </label>
                       }
-                      <button type="button" class="btn btn-sm" (click)="updateAppStore(c, s.store)">Yes</button>
-                      <button type="button" class="btn btn-sm btn-ghost" (click)="confirming.set(null)">No</button>
+                      <button type="button" class="btn btn-sm" (click)="updateAppStore(c, s.store)">
+                        Yes
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-ghost"
+                        (click)="confirming.set(null)"
+                      >
+                        No
+                      </button>
                     } @else {
-                      <button type="button" class="btn btn-sm btn-secondary" (click)="ask(key, c)" [disabled]="isBusy(c) || !c.configured || blockedWhileStopped(c)" [title]="blockedWhileStopped(c) ? 'Start the container to update it' : s.store === 'snap' ? 'snap refresh' : 'flatpak update'">
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-secondary"
+                        (click)="ask(key, c)"
+                        [disabled]="isBusy(c) || !c.configured || blockedWhileStopped(c)"
+                        [title]="
+                          blockedWhileStopped(c)
+                            ? 'Start the container to update it'
+                            : s.store === 'snap'
+                              ? 'snap refresh'
+                              : 'flatpak update'
+                        "
+                      >
                         <app-icon name="arrowUp" [size]="14" /> Update
                       </button>
                     }
@@ -560,17 +798,22 @@
                 }
               </div>
             }
-              @if (c.homeAssistant?.detected) {
+            @if (c.homeAssistant?.detected) {
               @let ha = c.homeAssistant!;
               <div class="item ha-item">
                 <div class="item-main">
                   <span class="item-name"><app-icon name="home" [size]="14" /> Home Assistant</span>
-                  <span class="versions mono">Core {{ ha.coreVersion ?? '?' }} · OS {{ ha.osVersion ?? '?' }}</span>
+                  <span class="versions mono"
+                    >Core {{ ha.coreVersion ?? '?' }} · OS {{ ha.osVersion ?? '?' }}</span
+                  >
                   @if (ha.updates.length === 0) {
                     <span class="badge badge-success">Up to date</span>
                   }
                   @if (ha.entitiesSavedAt) {
-                    <span class="muted small" title="Without an access token, integration updates come from the states Home Assistant saves every 15 minutes">
+                    <span
+                      class="muted small"
+                      title="Without an access token, integration updates come from the states Home Assistant saves every 15 minutes"
+                    >
                       integrations as of {{ ha.entitiesSavedAt | relativeTime: now() }}
                     </span>
                   } @else if (ha.hasToken) {
@@ -580,7 +823,10 @@
                     <span class="muted small">
                       install in Home Assistant
                       @if (ha.url) {
-                        – <a [href]="ha.url + '/config/updates'" target="_blank" rel="noopener">open updates</a>
+                        –
+                        <a [href]="ha.url + '/config/updates'" target="_blank" rel="noopener"
+                          >open updates</a
+                        >
                       }
                     </span>
                   }
@@ -588,9 +834,16 @@
                 @if (installableHa(c).length > 1) {
                   <div class="item-actions">
                     @if (confirming() === 'ha-' + c.id) {
-                      <span class="confirm-text warn">Install {{ installableHa(c).length }} Home Assistant update(s)?</span>
+                      <span class="confirm-text warn"
+                        >Install {{ installableHa(c).length }} Home Assistant update(s)?</span
+                      >
                       <label class="backup-check" [class.disabled]="!c.backupStorage">
-                        <input type="checkbox" [checked]="backupFirst()" (change)="backupFirst.set($any($event.target).checked)" [disabled]="!c.backupStorage" />
+                        <input
+                          type="checkbox"
+                          [checked]="backupFirst()"
+                          (change)="backupFirst.set($any($event.target).checked)"
+                          [disabled]="!c.backupStorage"
+                        />
                         Backup first
                         @if (c.backupStorage; as storage) {
                           <span class="muted mono">→ {{ storage }}</span>
@@ -598,10 +851,28 @@
                           <span class="muted">(choose a storage in Settings)</span>
                         }
                       </label>
-                      <button type="button" class="btn btn-sm" (click)="updateHomeAssistant(c, null)">Yes</button>
-                      <button type="button" class="btn btn-sm btn-ghost" (click)="confirming.set(null)">No</button>
+                      <button
+                        type="button"
+                        class="btn btn-sm"
+                        (click)="updateHomeAssistant(c, null)"
+                      >
+                        Yes
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-ghost"
+                        (click)="confirming.set(null)"
+                      >
+                        No
+                      </button>
                     } @else {
-                      <button type="button" class="btn btn-sm" (click)="ask('ha-' + c.id, c)" [disabled]="isBusy(c) || !c.configured || blockedWhileStopped(c)" title="Integrations and apps first, Home Assistant Core last">
+                      <button
+                        type="button"
+                        class="btn btn-sm"
+                        (click)="ask('ha-' + c.id, c)"
+                        [disabled]="isBusy(c) || !c.configured || blockedWhileStopped(c)"
+                        title="Integrations and apps first, Home Assistant Core last"
+                      >
                         <app-icon name="arrowUp" [size]="14" /> Update all
                       </button>
                     }
@@ -610,7 +881,9 @@
                 @if (ha.installEnabled && !ha.hasToken && hasBlockedEntity(c)) {
                   <p class="muted small ha-hint">
                     Integration updates can be installed after you add an access token.
-                    <button type="button" class="link-btn" (click)="editing.set(c)">Add a token</button>
+                    <button type="button" class="link-btn" (click)="editing.set(c)">
+                      Add a token
+                    </button>
                   </p>
                 }
               </div>
@@ -618,18 +891,28 @@
                 <div class="item">
                   <div class="item-main">
                     <span class="item-name"><app-icon name="home" [size]="14" /> {{ u.name }}</span>
-                    <span class="versions mono">{{ u.installedVersion ?? '?' }} <span class="arrow">→</span> {{ u.latestVersion }}</span>
+                    <span class="versions mono"
+                      >{{ u.installedVersion ?? '?' }} <span class="arrow">→</span>
+                      {{ u.latestVersion }}</span
+                    >
                     <span class="badge badge-warning">Update available</span>
                     <span class="muted small">{{ haSourceLabel(u) }}</span>
                     @if (u.releaseUrl) {
-                      <a class="muted small" [href]="u.releaseUrl" target="_blank" rel="noopener">Release notes</a>
+                      <a class="muted small" [href]="u.releaseUrl" target="_blank" rel="noopener"
+                        >Release notes</a
+                      >
                     }
                   </div>
                   <div class="item-actions">
                     @if (confirming() === 'ha-' + c.id + '-' + u.id) {
                       <span class="confirm-text warn">Update {{ u.name }}?</span>
                       <label class="backup-check" [class.disabled]="!c.backupStorage">
-                        <input type="checkbox" [checked]="backupFirst()" (change)="backupFirst.set($any($event.target).checked)" [disabled]="!c.backupStorage" />
+                        <input
+                          type="checkbox"
+                          [checked]="backupFirst()"
+                          (change)="backupFirst.set($any($event.target).checked)"
+                          [disabled]="!c.backupStorage"
+                        />
                         Backup first
                         @if (c.backupStorage; as storage) {
                           <span class="muted mono">→ {{ storage }}</span>
@@ -637,15 +920,27 @@
                           <span class="muted">(choose a storage in Settings)</span>
                         }
                       </label>
-                      <button type="button" class="btn btn-sm" (click)="updateHomeAssistant(c, u)">Yes</button>
-                      <button type="button" class="btn btn-sm btn-ghost" (click)="confirming.set(null)">No</button>
+                      <button type="button" class="btn btn-sm" (click)="updateHomeAssistant(c, u)">
+                        Yes
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-ghost"
+                        (click)="confirming.set(null)"
+                      >
+                        No
+                      </button>
                     } @else if (!u.installBlocker) {
                       <button
                         type="button"
                         class="btn btn-sm"
                         (click)="ask('ha-' + c.id + '-' + u.id, c)"
                         [disabled]="isBusy(c) || !c.configured || blockedWhileStopped(c)"
-                        [title]="u.source === 'entity' ? 'update.install through the Home Assistant API' : 'ha CLI on the Home Assistant OS host'"
+                        [title]="
+                          u.source === 'entity'
+                            ? 'update.install through the Home Assistant API'
+                            : 'ha CLI on the Home Assistant OS host'
+                        "
                       >
                         <app-icon name="arrowUp" [size]="14" /> Update
                       </button>
@@ -688,9 +983,17 @@
                 </div>
                 <div class="item-actions">
                   @if (confirming() === 'app-' + c.id + '-' + a.id) {
-                    <span class="confirm-text warn">Run <code>{{ a.updateCommand }}</code>?</span>
+                    <span class="confirm-text warn"
+                      >Run <code>{{ a.updateCommand }}</code
+                      >?</span
+                    >
                     <label class="backup-check" [class.disabled]="!c.backupStorage">
-                      <input type="checkbox" [checked]="backupFirst()" (change)="backupFirst.set($any($event.target).checked)" [disabled]="!c.backupStorage" />
+                      <input
+                        type="checkbox"
+                        [checked]="backupFirst()"
+                        (change)="backupFirst.set($any($event.target).checked)"
+                        [disabled]="!c.backupStorage"
+                      />
                       Backup first
                       @if (c.backupStorage; as storage) {
                         <span class="muted mono">→ {{ storage }}</span>
@@ -699,7 +1002,13 @@
                       }
                     </label>
                     <button type="button" class="btn btn-sm" (click)="updateApp(c, a)">Yes</button>
-                    <button type="button" class="btn btn-sm btn-ghost" (click)="confirming.set(null)">No</button>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-ghost"
+                      (click)="confirming.set(null)"
+                    >
+                      No
+                    </button>
                   } @else {
                     @if (canMarkInstalled(a)) {
                       <button
@@ -720,7 +1029,11 @@
                         [class.btn-secondary]="!a.updateAvailable"
                         (click)="ask('app-' + c.id + '-' + a.id, c)"
                         [disabled]="isBusy(c) || !c.configured || blockedWhileStopped(c)"
-                        [title]="blockedWhileStopped(c) ? 'Start the container to update it' : 'Run: ' + a.updateCommand"
+                        [title]="
+                          blockedWhileStopped(c)
+                            ? 'Start the container to update it'
+                            : 'Run: ' + a.updateCommand
+                        "
                       >
                         <app-icon name="arrowUp" [size]="14" /> Update
                       </button>
@@ -728,16 +1041,19 @@
                   }
                 </div>
                 @if (a.error) {
-                  <div class="error-line warn"><app-icon name="alert" [size]="14" /> <span>{{ a.error }}</span></div>
+                  <div class="error-line warn">
+                    <app-icon name="alert" [size]="14" /> <span>{{ a.error }}</span>
+                  </div>
                 }
               </div>
             } @empty {
               @if (c.capabilities.apps && !c.homeAssistant?.detected) {
-              <div class="item muted small">
-                No applications configured.
-                <button type="button" class="link-btn" (click)="editing.set(c)">Add one</button>
-                to track its version and update it (e.g. <code>update</code> from community-scripts or <code>./pull.sh</code>).
-              </div>
+                <div class="item muted small">
+                  No applications configured.
+                  <button type="button" class="link-btn" (click)="editing.set(c)">Add one</button>
+                  to track its version and update it (e.g. <code>update</code> from
+                  community-scripts or <code>./pull.sh</code>).
+                </div>
               }
             }
           </div>
@@ -752,9 +1068,14 @@
                 <a class="muted small" routerLink="/docker">All Docker containers</a>
               </h3>
               @if (c.docker.error) {
-                <div class="error-line warn"><app-icon name="alert" [size]="14" /> <span>{{ c.docker.error }}</span></div>
+                <div class="error-line warn">
+                  <app-icon name="alert" [size]="14" /> <span>{{ c.docker.error }}</span>
+                </div>
               }
-              <app-docker-containers [containers]="dockerByTarget().get(c.id) ?? noDockerContainers" (changed)="onDockerChanged($event)" />
+              <app-docker-containers
+                [containers]="dockerByTarget().get(c.id) ?? noDockerContainers"
+                (changed)="onDockerChanged($event)"
+              />
             </div>
           }
         </section>
@@ -772,6 +1093,14 @@
   (closed)="onSettingsClosed()"
 />
 
-<app-run-log-dialog [target]="runTarget()" (finished)="onRunFinished($event)" (closed)="runTarget.set(null)" />
+<app-run-log-dialog
+  [target]="runTarget()"
+  (finished)="onRunFinished($event)"
+  (closed)="runTarget.set(null)"
+/>
 
-<app-host-dialog [data]="addingServer()" (saved)="serverAdded($event)" (closed)="addingServer.set(null)" />
+<app-host-dialog
+  [data]="addingServer()"
+  (saved)="serverAdded($event)"
+  (closed)="addingServer.set(null)"
+/>

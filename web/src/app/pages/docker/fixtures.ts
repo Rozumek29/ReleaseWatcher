@@ -19,7 +19,13 @@ export const dockerContainer = (overrides: Partial<DockerContainer> = {}): Docke
   repository: null,
   suggestedRepository: 'searxng/searxng',
   updateAvailable: null,
-  registry: { state: 'update-available', latestVersion: '2026.11.20-f1e2d3c4b', checkedAt: '2026-01-01T00:00:00Z', error: null, note: null },
+  registry: {
+    state: 'update-available',
+    latestVersion: '2026.11.20-f1e2d3c4b',
+    checkedAt: '2026-01-01T00:00:00Z',
+    error: null,
+    note: null,
+  },
   ...overrides,
 });
 
@@ -49,7 +55,13 @@ export const dockerOverview = (overrides: Partial<DockerOverview> = {}): DockerO
       installedVersion: '7.4.1',
       installedVersionSource: 'tag',
       suggestedRepository: null,
-      registry: { state: 'up-to-date', latestVersion: null, checkedAt: '2026-01-01T00:00:00Z', error: null, note: null },
+      registry: {
+        state: 'up-to-date',
+        latestVersion: null,
+        checkedAt: '2026-01-01T00:00:00Z',
+        error: null,
+        note: null,
+      },
     }),
     dockerContainer({
       id: 3,
@@ -65,6 +77,12 @@ export const dockerOverview = (overrides: Partial<DockerOverview> = {}): DockerO
       registry: { state: 'unknown', latestVersion: null, checkedAt: null, error: null, note: null },
     }),
   ],
-  check: { cron: '0 */6 * * *', isRunning: false, lastRunStartedAt: null, lastRunFinishedAt: null, nextRunAt: null },
+  check: {
+    cron: '0 */6 * * *',
+    isRunning: false,
+    lastRunStartedAt: null,
+    lastRunFinishedAt: null,
+    nextRunAt: null,
+  },
   ...overrides,
 });

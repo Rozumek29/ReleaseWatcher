@@ -26,12 +26,14 @@ export class RunSequencer {
   private readonly batch: <T>(task: () => Promise<T>) => Promise<T>;
   private readonly now: () => number;
 
-  constructor(deps: {
-    settleMs?: number;
-    /** Wraps a whole group (e.g. `dispatcher.batch`, so a digest covers all of its runs). */
-    batch?: <T>(task: () => Promise<T>) => Promise<T>;
-    now?: () => number;
-  } = {}) {
+  constructor(
+    deps: {
+      settleMs?: number;
+      /** Wraps a whole group (e.g. `dispatcher.batch`, so a digest covers all of its runs). */
+      batch?: <T>(task: () => Promise<T>) => Promise<T>;
+      now?: () => number;
+    } = {},
+  ) {
     this.settleMs = deps.settleMs ?? DEFAULT_SETTLE_MS;
     this.batch = deps.batch ?? ((task) => task());
     this.now = deps.now ?? Date.now;

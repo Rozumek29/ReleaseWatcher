@@ -35,7 +35,11 @@ export function gitHostTokenRoutes(deps: GitHostTokenRoutesDeps) {
   const { tokens } = deps;
 
   /** Validates provider + host; returns the normalized host or a 400/409 response. */
-  const checkHost = (provider: GitHostToken['provider'], rawHost: string, exceptId: number | null): string | Response => {
+  const checkHost = (
+    provider: GitHostToken['provider'],
+    rawHost: string,
+    exceptId: number | null,
+  ): string | Response => {
     const host = parseGitHost(rawHost);
     if (!host) return validationProblem('host', HOST_HINT);
     const mismatch = providerMismatch(provider, host);
@@ -57,7 +61,10 @@ export function gitHostTokenRoutes(deps: GitHostTokenRoutesDeps) {
         if (host instanceof Response) return host;
         const saved = tokens.add(body.provider, host, token);
         deps.log.info({ host, provider: body.provider }, 'Host token added');
-        return Response.json(tokenDto(saved), { status: 201, headers: { location: `/api/git-host-tokens/${saved.id}` } });
+        return Response.json(tokenDto(saved), {
+          status: 201,
+          headers: { location: `/api/git-host-tokens/${saved.id}` },
+        });
       },
     },
     '/api/git-host-tokens/:id': {

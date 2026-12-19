@@ -82,7 +82,9 @@ export function describeSmtpFailure(error: unknown): string {
   switch (code) {
     case 'EAUTH':
     case 'ENOAUTH':
-      return reply ? `The mail server rejected the login: ${reply}` : `The login to the mail server failed: ${errorMessage(error)}`;
+      return reply
+        ? `The mail server rejected the login: ${reply}`
+        : `The login to the mail server failed: ${errorMessage(error)}`;
     case 'ETLS':
       // A reply means the server refused the STARTTLS command; without one the TLS handshake failed.
       return command === 'STARTTLS' && reply

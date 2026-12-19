@@ -317,7 +317,10 @@ export function containerRoutes(deps: ContainerRoutesDeps) {
     }
     const version = blankToNull(body.installedVersion);
     if (version && input.versionCommand) {
-      return validationProblem('installedVersion', 'Remove the version command to enter the installed version by hand.');
+      return validationProblem(
+        'installedVersion',
+        'Remove the version command to enter the installed version by hand.',
+      );
     }
     return input.versionCommand ? undefined : version;
   };
@@ -372,7 +375,10 @@ export function containerRoutes(deps: ContainerRoutesDeps) {
     }
     return (
       defaults.storage ??
-      problem(409, 'Choose a backup storage (Settings → Containers, or the node under Connections), or update without a backup.')
+      problem(
+        409,
+        'Choose a backup storage (Settings → Containers, or the node under Connections), or update without a backup.',
+      )
     );
   };
 
@@ -397,7 +403,8 @@ export function containerRoutes(deps: ContainerRoutesDeps) {
     return raw === null || raw === '' ? null : parseId(raw, 'query/hostId');
   };
 
-  const accepted = (run: Run) => Response.json(runDto(run), { status: 202, headers: { location: `/api/runs/${run.id}` } });
+  const accepted = (run: Run) =>
+    Response.json(runDto(run), { status: 202, headers: { location: `/api/runs/${run.id}` } });
 
   /**
    * Queues the planned containers for "update all" with their backup storage; answers 202 with the counts
@@ -453,7 +460,9 @@ export function containerRoutes(deps: ContainerRoutesDeps) {
       GET: (req: Request) =>
         guard(async () => {
           const hostId = requireNode(queryHostId(req));
-          return nodeRequest('Listing storages failed.', async () => Response.json(await service.backupStorages(hostId)));
+          return nodeRequest('Listing storages failed.', async () =>
+            Response.json(await service.backupStorages(hostId)),
+          );
         }),
     },
 
@@ -560,7 +569,9 @@ export function containerRoutes(deps: ContainerRoutesDeps) {
             throw new UpdateAllRunningError();
           }
           // false = no backups; true/omitted = each container's own default (backupBeforeUpdate or the global one).
-          return startUpdates(plan, (container) => resolveBackup(container, options.backup === false ? false : undefined));
+          return startUpdates(plan, (container) =>
+            resolveBackup(container, options.backup === false ? false : undefined),
+          );
         }),
     },
     '/api/targets/:id': {
@@ -585,17 +596,24 @@ export function containerRoutes(deps: ContainerRoutesDeps) {
         }
         const updateCores = body.updateCores === undefined ? container.updateCores : body.updateCores;
         if (updateCores !== null && (updateCores < MIN_UPDATE_CORES || updateCores > MAX_UPDATE_CORES)) {
-          return validationProblem('updateCores', `CPU cores must be between ${MIN_UPDATE_CORES} and ${MAX_UPDATE_CORES}.`);
+          return validationProblem(
+            'updateCores',
+            `CPU cores must be between ${MIN_UPDATE_CORES} and ${MAX_UPDATE_CORES}.`,
+          );
         }
         const updateMemoryMb = body.updateMemoryMb === undefined ? container.updateMemoryMb : body.updateMemoryMb;
-        if (updateMemoryMb !== null && (updateMemoryMb < MIN_UPDATE_MEMORY_MB || updateMemoryMb > MAX_UPDATE_MEMORY_MB)) {
+        if (
+          updateMemoryMb !== null &&
+          (updateMemoryMb < MIN_UPDATE_MEMORY_MB || updateMemoryMb > MAX_UPDATE_MEMORY_MB)
+        ) {
           return validationProblem(
             'updateMemoryMb',
             `Memory must be between ${MIN_UPDATE_MEMORY_MB} and ${MAX_UPDATE_MEMORY_MB} MiB.`,
           );
         }
         // Omitted = keep, null/empty = remove, value = set (the UI never sends the saved token back).
-        let homeAssistantUrl = body.homeAssistantUrl === undefined ? container.homeAssistantUrl : blankToNull(body.homeAssistantUrl);
+        let homeAssistantUrl =
+          body.homeAssistantUrl === undefined ? container.homeAssistantUrl : blankToNull(body.homeAssistantUrl);
         if (homeAssistantUrl !== null) {
           const normalized = normalizeHomeAssistantUrl(homeAssistantUrl);
           if ('error' in normalized) {
@@ -615,7 +633,11 @@ export function containerRoutes(deps: ContainerRoutesDeps) {
           isEnabled: body.isEnabled,
           packagesEnabled: !can.packagesOptional || body.packagesEnabled,
           backupBeforeUpdate:
-            can.backup === null ? null : body.backupBeforeUpdate === undefined ? container.backupBeforeUpdate : body.backupBeforeUpdate,
+            can.backup === null
+              ? null
+              : body.backupBeforeUpdate === undefined
+                ? container.backupBeforeUpdate
+                : body.backupBeforeUpdate,
           startWhenStopped: can.power && (body.startWhenStopped ?? container.startWhenStopped),
           checkCron,
           updateCores: can.updateResources ? updateCores : null,
@@ -682,10 +704,15 @@ export function containerRoutes(deps: ContainerRoutesDeps) {
                 return problem(404, 'Container not found.');
               }
               if (!container.appStores[store]) {
-                return problem(409, `${APP_STORE_LABELS[store]} was not found on ${targetLabel(container)} by its last check.`);
+                return problem(
+                  409,
+                  `${APP_STORE_LABELS[store]} was not found on ${targetLabel(container)} by its last check.`,
+                );
               }
               const backup = resolveBackup(container, options.backup);
-              return backup instanceof Response ? backup : accepted(service.startAppStoreUpdate(container, store, backup));
+              return backup instanceof Response
+                ? backup
+                : accepted(service.startAppStoreUpdate(container, store, backup));
             }),
         },
       ]),
@@ -703,7 +730,9 @@ export function containerRoutes(deps: ContainerRoutesDeps) {
             throw new ShellNotConfiguredError();
           }
           if (updater.isQueued(container.id)) {
-            throw new UpdateAllRunningError(`Updates of ${targetLabel(container)} are already running – wait for them to finish.`);
+            throw new UpdateAllRunningError(
+              `Updates of ${targetLabel(container)} are already running – wait for them to finish.`,
+            );
           }
           const backup = resolveBackup(container, options.backup);
           return backup instanceof Response
@@ -723,13 +752,19 @@ export function containerRoutes(deps: ContainerRoutesDeps) {
             throw new ShellNotConfiguredError();
           }
           if (updater.isQueued(container.id)) {
-            return problem(409, `Updates of ${targetLabel(container)} are running – restart it when they have finished.`);
+            return problem(
+              409,
+              `Updates of ${targetLabel(container)} are running – restart it when they have finished.`,
+            );
           }
           if (capabilities(container.kind).restart === 'machine') {
             // Everything reached through this machine stops with it (a node's guests too).
             const onHost = containers.idsOnHost(container.hostId);
             if (service.hasActiveTasksOn(container.hostId) || onHost.some((id) => updater.isQueued(id))) {
-              return problem(409, `Checks or updates are running – restart ${targetLabel(container)} when they have finished.`);
+              return problem(
+                409,
+                `Checks or updates are running – restart ${targetLabel(container)} when they have finished.`,
+              );
             }
           } else if (container.status === 'stopped') {
             return problem(409, `${targetLabel(container)} is stopped – it does not need a restart.`);
@@ -750,7 +785,9 @@ export function containerRoutes(deps: ContainerRoutesDeps) {
             throw new ShellNotConfiguredError();
           }
           if (updater.isQueued(container.id)) {
-            throw new UpdateAllRunningError(`Updates of ${targetLabel(container)} are already running – wait for them to finish.`);
+            throw new UpdateAllRunningError(
+              `Updates of ${targetLabel(container)} are already running – wait for them to finish.`,
+            );
           }
           return startUpdates(updater.plan([container]), (c) => resolveBackup(c, options.backup));
         }),

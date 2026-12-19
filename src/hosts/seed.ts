@@ -60,7 +60,8 @@ export async function seedProxmoxHost(deps: SeedDeps): Promise<Host | null> {
   const node = hosts.firstProxmoxHost();
   if (node) {
     const adopted = hosts.adoptUnassignedTargets(node.id);
-    if (adopted > 0) log.info({ host: node.name, targets: adopted }, 'Assigned existing containers to the Proxmox host');
+    if (adopted > 0)
+      log.info({ host: node.name, targets: adopted }, 'Assigned existing containers to the Proxmox host');
   }
   deps.clearLegacy();
   hosts.writeMeta(PROXMOX_SEEDED_META, new Date().toISOString());
@@ -97,7 +98,8 @@ export function seedNodeBackupStorage(deps: BackupStorageSeedDeps): number {
         updated++;
       }
     }
-    if (updated > 0) log.info({ storage: legacy, nodes: updated }, 'Moved the global backup storage to the Proxmox nodes');
+    if (updated > 0)
+      log.info({ storage: legacy, nodes: updated }, 'Moved the global backup storage to the Proxmox nodes');
   }
   deps.clearLegacy();
   hosts.writeMeta(BACKUP_STORAGE_SEEDED_META, new Date().toISOString());

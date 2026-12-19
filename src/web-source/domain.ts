@@ -89,7 +89,10 @@ export function detectFormat(contentType: string, body: string): WebSourceFormat
   if (/\b(rss|atom|xml)\b/.test(type)) return 'xml';
   if (type === 'text/html') return 'html';
 
-  const start = body.replace(/^\uFEFF/, '').trimStart().slice(0, 1024);
+  const start = body
+    .replace(/^\uFEFF/, '')
+    .trimStart()
+    .slice(0, 1024);
   if (/^[[{]/.test(start)) {
     try {
       JSON.parse(body);
@@ -153,15 +156,54 @@ export function selectJsonPath(value: unknown, steps: readonly JsonPathStep[]): 
 // Element names that an HTML parser treats specially (void, raw text, foreign content). In XML they are ordinary
 // elements (RSS `<link>https://…</link>`), so `prepareXml()` renames them and `xmlSelector()` follows.
 const SPECIAL_ELEMENTS = new Set([
-  'area', 'base', 'basefont', 'bgsound', 'br', 'col', 'embed', 'frame', 'hr', 'image', 'img', 'input', 'keygen',
-  'link', 'meta', 'param', 'source', 'track', 'wbr',
-  'iframe', 'noembed', 'noframes', 'noscript', 'plaintext', 'script', 'style', 'template', 'textarea', 'title', 'xmp',
-  'svg', 'math',
+  'area',
+  'base',
+  'basefont',
+  'bgsound',
+  'br',
+  'col',
+  'embed',
+  'frame',
+  'hr',
+  'image',
+  'img',
+  'input',
+  'keygen',
+  'link',
+  'meta',
+  'param',
+  'source',
+  'track',
+  'wbr',
+  'iframe',
+  'noembed',
+  'noframes',
+  'noscript',
+  'plaintext',
+  'script',
+  'style',
+  'template',
+  'textarea',
+  'title',
+  'xmp',
+  'svg',
+  'math',
 ]);
 
 const PSEUDO_CLASSES = new Set([
-  'first-child', 'last-child', 'only-child', 'first-of-type', 'last-of-type', 'only-of-type', 'nth-child',
-  'nth-last-child', 'nth-of-type', 'nth-last-of-type', 'not', 'empty', 'root',
+  'first-child',
+  'last-child',
+  'only-child',
+  'first-of-type',
+  'last-of-type',
+  'only-of-type',
+  'nth-child',
+  'nth-last-child',
+  'nth-of-type',
+  'nth-last-of-type',
+  'not',
+  'empty',
+  'root',
 ]);
 
 /** The element name an XML element is parsed under (`link` → `rw-link`, `media:title` → `media-title`). */

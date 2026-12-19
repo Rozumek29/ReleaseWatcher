@@ -9,7 +9,8 @@ import { SettingsService } from '../src/settings.ts';
 import { FakeKeyTool, FakeShell, FakeSource, RecordingNotifier, TEST_PRIVATE_KEY } from './helpers.ts';
 
 const APT_OUTPUT = `${PACKAGE_LIST_MARKER} apt\nListing...\ncurl/stable 8.1 amd64 [upgradable from: 8.0]\n`;
-const pctList = (name: string) => `VMID       Status     Lock         Name\n100        running                 ${name}\n`;
+const pctList = (name: string) =>
+  `VMID       Status     Lock         Name\n100        running                 ${name}\n`;
 
 /** A fake Proxmox node: `pct list` with CT 100, its own hostname. */
 const fakeNode = (hostname: string, guest: string) =>
@@ -66,8 +67,12 @@ describe('several Proxmox nodes', () => {
 
   const addNodes = async () => {
     const key = (await request('POST', '/api/ssh-keys', { name: 'Cluster', privateKey: TEST_PRIVATE_KEY })).json();
-    const pve1 = (await request('POST', '/api/hosts', { type: 'proxmox', address: 'pve1.lan', sshKeyId: key.id })).json();
-    const pve2 = (await request('POST', '/api/hosts', { type: 'proxmox', address: 'pve2.lan', sshKeyId: key.id })).json();
+    const pve1 = (
+      await request('POST', '/api/hosts', { type: 'proxmox', address: 'pve1.lan', sshKeyId: key.id })
+    ).json();
+    const pve2 = (
+      await request('POST', '/api/hosts', { type: 'proxmox', address: 'pve2.lan', sshKeyId: key.id })
+    ).json();
     return { pve1, pve2 };
   };
 
@@ -114,8 +119,14 @@ describe('several Proxmox nodes', () => {
   it('backs up to the storage of the guest’s own node', async () => {
     const { pve1, pve2 } = await addNodes();
     await request('PUT', '/api/settings', { backupBeforeUpdate: true });
-    assert.equal((await request('PUT', `/api/hosts/${pve1.id}`, { backupStorage: 'local' })).json().backupStorage, 'local');
-    assert.equal((await request('PUT', `/api/hosts/${pve2.id}`, { backupStorage: 'pbs2' })).json().backupStorage, 'pbs2');
+    assert.equal(
+      (await request('PUT', `/api/hosts/${pve1.id}`, { backupStorage: 'local' })).json().backupStorage,
+      'local',
+    );
+    assert.equal(
+      (await request('PUT', `/api/hosts/${pve2.id}`, { backupStorage: 'pbs2' })).json().backupStorage,
+      'pbs2',
+    );
     const ct1 = (await request('POST', '/api/targets', { vmid: 100, hostId: pve1.id })).json();
     const ct2 = (await request('POST', '/api/targets', { vmid: 100, hostId: pve2.id })).json();
     await app.containers.wait(ct1.id);
@@ -127,7 +138,11 @@ describe('several Proxmox nodes', () => {
     assert.equal((await request('POST', `/api/targets/${ct2.id}/packages-upgrade`, { backup: true })).status, 202);
     const run = await app.containers.wait(ct2.id);
     assert.equal(run?.status, 'succeeded', run?.output ?? '');
-    assert.ok(shells['pve2.lan']!.detached.some((d) => d.command.includes('vzdump 100') && d.command.includes("--storage 'pbs2'")));
+    assert.ok(
+      shells['pve2.lan']!.detached.some(
+        (d) => d.command.includes('vzdump 100') && d.command.includes("--storage 'pbs2'"),
+      ),
+    );
     assert.equal(shells['pve1.lan']!.detached.length, 0);
 
     // A node without its own storage makes no backups (there is no global storage to fall back to).

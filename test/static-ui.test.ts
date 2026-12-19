@@ -4,13 +4,26 @@ import { acceptsZstd, isHashedAsset, matchesEtag } from '../src/static-ui.ts';
 
 describe('isHashedAsset', () => {
   it('recognises file names with an Angular build hash', () => {
-    for (const path of ['/main-QT5IUOY2.js', '/chunk-B-Wp3YLy.js', '/chunk-gXZXB6Wp.js', '/styles-LKQPNTTF.css', '/media/inter-ABCD1234.woff2']) {
+    for (const path of [
+      '/main-QT5IUOY2.js',
+      '/chunk-B-Wp3YLy.js',
+      '/chunk-gXZXB6Wp.js',
+      '/styles-LKQPNTTF.css',
+      '/media/inter-ABCD1234.woff2',
+    ]) {
       assert.ok(isHashedAsset(path), path);
     }
   });
 
   it('does not treat plain names as hashed', () => {
-    for (const path of ['/index.html', '/favicon.ico', '/apple-touch-icon.png', '/bell.svg', '/3rdpartylicenses.txt', '/some-longname.js']) {
+    for (const path of [
+      '/index.html',
+      '/favicon.ico',
+      '/apple-touch-icon.png',
+      '/bell.svg',
+      '/3rdpartylicenses.txt',
+      '/some-longname.js',
+    ]) {
       assert.ok(!isHashedAsset(path), path);
     }
   });

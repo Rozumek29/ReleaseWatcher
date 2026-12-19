@@ -58,7 +58,11 @@ export interface SecurityAdvisory {
  * vulnerability check schedule has passed since the last fetch (so a missed run, e.g. during a restart, is caught
  * up). An invalid schedule (null) never makes them due.
  */
-export function advisoriesDue(checkedAt: string | null, schedule: Pick<CronSchedule, 'next'> | null, now: Date): boolean {
+export function advisoriesDue(
+  checkedAt: string | null,
+  schedule: Pick<CronSchedule, 'next'> | null,
+  now: Date,
+): boolean {
   if (checkedAt === null) {
     return true;
   }
@@ -81,14 +85,17 @@ export const normalizeSeverity = (value: string | null | undefined): AdvisorySev
 const SEVERITY_RANK: Record<AdvisorySeverity, number> = { critical: 4, high: 3, medium: 2, low: 1, unknown: 0 };
 
 /** Positive when `a` is more severe than `b`. */
-export const compareSeverity = (a: AdvisorySeverity, b: AdvisorySeverity): number => SEVERITY_RANK[a] - SEVERITY_RANK[b];
+export const compareSeverity = (a: AdvisorySeverity, b: AdvisorySeverity): number =>
+  SEVERITY_RANK[a] - SEVERITY_RANK[b];
 
 /** Sort key of a severity (stored as `severity_rank`): critical 4 … unknown 0. */
 export const severityRank = (severity: AdvisorySeverity): number => SEVERITY_RANK[severity];
 
 /** Severity of a stored rank (inverse of {@link severityRank}). */
 export const severityOfRank = (rank: number | null): AdvisorySeverity | null =>
-  rank === null ? null : ((Object.keys(SEVERITY_RANK) as AdvisorySeverity[]).find((s) => SEVERITY_RANK[s] === rank) ?? 'unknown');
+  rank === null
+    ? null
+    : ((Object.keys(SEVERITY_RANK) as AdvisorySeverity[]).find((s) => SEVERITY_RANK[s] === rank) ?? 'unknown');
 
 /** Sort key of "affects an installed version" (stored as `impact`): yes 2, unknown 1, no 0. */
 export const impactRank = (affects: boolean | null): number => (affects === true ? 2 : affects === null ? 1 : 0);
@@ -116,12 +123,17 @@ export function normalizeRange(range: string): string {
       if (hyphen) {
         return `>= ${hyphen[1]}, <= ${hyphen[2]}`;
       }
-      const parts = text.split(',').map((part) => part.trim()).filter(Boolean);
+      const parts = text
+        .split(',')
+        .map((part) => part.trim())
+        .filter(Boolean);
       if (parts.length > 1 && parts.every((part) => !/^[<>=]/.test(part))) {
         return parts.map((part) => `= ${part}`).join(' || ');
       }
       return parts
-        .flatMap((part) => [...part.matchAll(CONSTRAINT_TOKENS)].map((m) => `${m[1] === '==' ? '=' : (m[1] ?? '=')} ${m[2]}`))
+        .flatMap((part) =>
+          [...part.matchAll(CONSTRAINT_TOKENS)].map((m) => `${m[1] === '==' ? '=' : (m[1] ?? '=')} ${m[2]}`),
+        )
         .join(', ');
     })
     .filter(Boolean)
@@ -133,7 +145,10 @@ export function normalizeRange(range: string): string {
  * must all match; "||" separates alternatives. Returns null when the version or the range can't be compared.
  */
 export function versionInRange(version: string, range: string): boolean | null {
-  const alternatives = normalizeRange(range).split('||').map((part) => part.trim()).filter(Boolean);
+  const alternatives = normalizeRange(range)
+    .split('||')
+    .map((part) => part.trim())
+    .filter(Boolean);
   if (alternatives.length === 0) {
     return null;
   }
@@ -151,7 +166,10 @@ export function versionInRange(version: string, range: string): boolean | null {
 }
 
 function matchesAll(version: string, constraints: string): boolean | null {
-  for (const constraint of constraints.split(',').map((c) => c.trim()).filter(Boolean)) {
+  for (const constraint of constraints
+    .split(',')
+    .map((c) => c.trim())
+    .filter(Boolean)) {
     const match = constraint.match(CONSTRAINT_PATTERN);
     const operator = match?.[1] ?? '=';
     const diff = compareVersions(version, match?.[2]?.trim());
@@ -159,11 +177,15 @@ function matchesAll(version: string, constraints: string): boolean | null {
       return null;
     }
     const ok =
-      operator === '<' ? diff < 0 :
-      operator === '<=' ? diff <= 0 :
-      operator === '>' ? diff > 0 :
-      operator === '>=' ? diff >= 0 :
-      diff === 0;
+      operator === '<'
+        ? diff < 0
+        : operator === '<='
+          ? diff <= 0
+          : operator === '>'
+            ? diff > 0
+            : operator === '>='
+              ? diff >= 0
+              : diff === 0;
     if (!ok) {
       return false;
     }
@@ -198,7 +220,9 @@ export function effectiveRange(vulnerableRange: string, patchedVersions: string 
   }
   return normalizeRange(vulnerableRange)
     .split('||')
-    .map((alternative) => (alternative.includes('<') ? alternative.trim() : [alternative.trim(), bound].filter(Boolean).join(', ')))
+    .map((alternative) =>
+      alternative.includes('<') ? alternative.trim() : [alternative.trim(), bound].filter(Boolean).join(', '),
+    )
     .join(' || ');
 }
 
@@ -213,7 +237,9 @@ function patchedList(patchedVersions: string | null): string[] {
 
 const sameLine = (a: string, b: string): boolean => {
   const [left, right] = [parseVersion(a), parseVersion(b)];
-  return !!left && !!right && left.numbers[0] === right.numbers[0] && (left.numbers[1] ?? 0) === (right.numbers[1] ?? 0);
+  return (
+    !!left && !!right && left.numbers[0] === right.numbers[0] && (left.numbers[1] ?? 0) === (right.numbers[1] ?? 0)
+  );
 };
 
 /**
@@ -244,7 +270,10 @@ function fixedByPatchList(version: string, vulnerableRange: string, patchedVersi
  * Does the advisory affect `version`? True/false when at least one vulnerable range could be compared, null when the
  * version is unknown or no range is usable.
  */
-export function advisoryAffects(advisory: Pick<SecurityAdvisory, 'vulnerabilities'>, version: string | null): boolean | null {
+export function advisoryAffects(
+  advisory: Pick<SecurityAdvisory, 'vulnerabilities'>,
+  version: string | null,
+): boolean | null {
   if (!version) {
     return null;
   }
@@ -259,7 +288,10 @@ export function advisoryAffects(advisory: Pick<SecurityAdvisory, 'vulnerabilitie
       compared = true;
       continue;
     }
-    const result = versionInRange(version, effectiveRange(vulnerability.vulnerableRange, vulnerability.patchedVersions));
+    const result = versionInRange(
+      version,
+      effectiveRange(vulnerability.vulnerableRange, vulnerability.patchedVersions),
+    );
     if (result === true) {
       return true;
     }
@@ -294,7 +326,10 @@ export interface AdvisoryImpact {
   affectedVersions: string[];
 }
 
-export function advisoryImpact(advisory: Pick<SecurityAdvisory, 'vulnerabilities'>, versions: readonly string[]): AdvisoryImpact {
+export function advisoryImpact(
+  advisory: Pick<SecurityAdvisory, 'vulnerabilities'>,
+  versions: readonly string[],
+): AdvisoryImpact {
   const results = versions.map((version) => ({ version, affects: advisoryAffects(advisory, version) }));
   const affectedVersions = results.filter((r) => r.affects === true).map((r) => r.version);
   const affects =
@@ -334,4 +369,6 @@ export const sourceKey = (source: AdvisorySource, osvPackage?: { ecosystem: stri
 
 /** Newest first, then most severe first. */
 export const sortAdvisories = (advisories: readonly SecurityAdvisory[]): SecurityAdvisory[] =>
-  advisories.toSorted((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt) || compareSeverity(b.severity, a.severity));
+  advisories.toSorted(
+    (a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt) || compareSeverity(b.severity, a.severity),
+  );

@@ -109,8 +109,10 @@ export function buildEmail(
   const single = events.length === 1 && only;
   const subject = single ? only.subject : `ReleaseWatcher: ${digestSummary(events)}`;
   const containersUrl = options.publicUrl ? `${options.publicUrl}/machines` : null;
-  const showContainersLink = containersUrl !== null && events.some((e) => e.type === 'container-updates' || e.type === 'update-result');
-  const dockerUrl = options.publicUrl && events.some((e) => e.type === 'docker-updates') ? `${options.publicUrl}/docker` : null;
+  const showContainersLink =
+    containersUrl !== null && events.some((e) => e.type === 'container-updates' || e.type === 'update-result');
+  const dockerUrl =
+    options.publicUrl && events.some((e) => e.type === 'docker-updates') ? `${options.publicUrl}/docker` : null;
 
   const text = [
     ...(single ? [] : [`${digestSummary(events)}\n`]),
@@ -161,9 +163,18 @@ function releaseSection(notification: ReleaseNotification, maxBodyLength: number
   const { release } = notification;
   const repo = notificationFullName(notification);
   const kind = release.isPrerelease ? 'Pre-release' : 'Release';
-  const title = !release.name || release.name === release.tag ? `${repo} ${release.tag}` : `${repo} ${release.tag} – ${release.name}`;
-  const meta = [kind, `published ${formatDate(release.publishedAt)}`, ...(release.authorLogin ? [`by ${release.authorLogin}`] : [])].join(' · ');
-  const installed = notification.installedVersion ? `Installed: ${notification.installedVersion} → ${release.tag}` : null;
+  const title =
+    !release.name || release.name === release.tag
+      ? `${repo} ${release.tag}`
+      : `${repo} ${release.tag} – ${release.name}`;
+  const meta = [
+    kind,
+    `published ${formatDate(release.publishedAt)}`,
+    ...(release.authorLogin ? [`by ${release.authorLogin}`] : []),
+  ].join(' · ');
+  const installed = notification.installedVersion
+    ? `Installed: ${notification.installedVersion} → ${release.tag}`
+    : null;
   const body = release.body?.trim() ? truncate(release.body.trim(), maxBodyLength) : null;
 
   return {
@@ -173,7 +184,9 @@ function releaseSection(notification: ReleaseNotification, maxBodyLength: number
       `<div style="font-size:13px;color:#6a737d"><a href="${Bun.escapeHTML(notificationRepoUrl(notification))}" style="color:#6a737d">${Bun.escapeHTML(repo)}</a></div>`,
       `<h2 style="margin:2px 0 6px;font-size:18px;font-weight:650"><a href="${Bun.escapeHTML(release.htmlUrl)}" style="color:#4752c4;text-decoration:none">${Bun.escapeHTML(title)}</a></h2>`,
       `<div style="font-size:13px;color:#6a737d">${Bun.escapeHTML(meta)}</div>`,
-      installed ? `<div style="margin-top:8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px">${Bun.escapeHTML(installed)}</div>` : '',
+      installed
+        ? `<div style="margin-top:8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px">${Bun.escapeHTML(installed)}</div>`
+        : '',
       body
         ? `<pre style="margin:12px 0 0;padding:12px;background:#f6f8fa;border-radius:8px;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px">${Bun.escapeHTML(body)}</pre>`
         : '',
@@ -192,19 +205,32 @@ const SEVERITY_COLORS: Record<string, string> = {
 function vulnerabilitySection(notification: VulnerabilityNotification): Section {
   const { advisory } = notification;
   const repo = notificationFullName(notification);
-  const severity = advisory.cvssScore !== null ? `${severityLabel(notification)} (CVSS ${advisory.cvssScore.toFixed(1)})` : severityLabel(notification);
+  const severity =
+    advisory.cvssScore !== null
+      ? `${severityLabel(notification)} (CVSS ${advisory.cvssScore.toFixed(1)})`
+      : severityLabel(notification);
   const meta = [severity, advisoryIds(notification), `published ${formatDate(advisory.publishedAt)}`].join(' · ');
   const impact = installedImpact(notification);
   const versions = affectedVersions(notification);
   const color = SEVERITY_COLORS[advisory.severity] ?? '#6a737d';
   return {
     subject: `${repo}: ${severityLabel(notification).toLowerCase()} vulnerability – ${advisory.summary}`,
-    text: [`${repo}: ${advisory.summary}`, meta, ...(impact ? [impact] : []), ...(versions ? [versions] : []), advisory.htmlUrl].join('\n'),
+    text: [
+      `${repo}: ${advisory.summary}`,
+      meta,
+      ...(impact ? [impact] : []),
+      ...(versions ? [versions] : []),
+      advisory.htmlUrl,
+    ].join('\n'),
     html: [
       `<div style="color:${color};font-size:13px;font-weight:600">${Bun.escapeHTML(meta)}</div>`,
       `<h2 style="margin:2px 0 6px;font-size:18px;font-weight:650"><a href="${Bun.escapeHTML(advisory.htmlUrl)}" style="color:#4752c4;text-decoration:none">${Bun.escapeHTML(`${repo}: ${advisory.summary}`)}</a></h2>`,
-      impact ? `<div style="font-weight:600${notification.affectsInstalled ? `;color:${SEVERITY_COLORS['high']}` : ''}">${Bun.escapeHTML(impact)}</div>` : '',
-      versions ? `<div style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;margin-top:4px">${Bun.escapeHTML(versions)}</div>` : '',
+      impact
+        ? `<div style="font-weight:600${notification.affectsInstalled ? `;color:${SEVERITY_COLORS['high']}` : ''}">${Bun.escapeHTML(impact)}</div>`
+        : '',
+      versions
+        ? `<div style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;margin-top:4px">${Bun.escapeHTML(versions)}</div>`
+        : '',
     ].join(''),
   };
 }
@@ -231,7 +257,10 @@ function containerSection(notification: ContainerUpdatesNotification): Section {
     html: [
       `<h2 style="margin:0 0 6px;font-size:18px;font-weight:650">${Bun.escapeHTML(target)}: updates available</h2>`,
       appLines.length > 0 ? `<div style="margin-top:10px;font-weight:600">Applications</div>${list(appLines)}` : '',
-      ...groups.map((g) => `<div style="margin-top:10px;font-weight:600">${Bun.escapeHTML(g.title)}</div>${list(g.more > 0 ? [...g.lines, `… and ${g.more} more`] : g.lines)}`),
+      ...groups.map(
+        (g) =>
+          `<div style="margin-top:10px;font-weight:600">${Bun.escapeHTML(g.title)}</div>${list(g.more > 0 ? [...g.lines, `… and ${g.more} more`] : g.lines)}`,
+      ),
     ].join(''),
   };
 }
@@ -247,14 +276,19 @@ function resultSection(notification: UpdateResultNotification): Section {
     text: [headline, ...(notification.detail ? [notification.detail] : [])].join('\n'),
     html: [
       `<h2 style="margin:0 0 6px;font-size:18px;font-weight:650;color:${color}">${Bun.escapeHTML(headline)}</h2>`,
-      notification.detail ? `<div style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px">${Bun.escapeHTML(notification.detail)}</div>` : '',
+      notification.detail
+        ? `<div style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px">${Bun.escapeHTML(notification.detail)}</div>`
+        : '',
     ].join(''),
   };
 }
 
 function dockerSection(notification: DockerUpdatesNotification): Section {
   const [only] = notification.images;
-  const headline = notification.images.length === 1 && only ? `New Docker image: ${only.image}` : `${notification.images.length} new Docker images`;
+  const headline =
+    notification.images.length === 1 && only
+      ? `New Docker image: ${only.image}`
+      : `${notification.images.length} new Docker images`;
   const lines = notification.images.map((i) => ({ image: dockerImageLine(i), containers: dockerContainersLine(i) }));
   return {
     subject: headline,
@@ -262,7 +296,10 @@ function dockerSection(notification: DockerUpdatesNotification): Section {
     html: [
       `<h2 style="margin:0 0 6px;font-size:18px;font-weight:650">${Bun.escapeHTML(headline)}</h2>`,
       `<ul style="margin:6px 0 0;padding-left:20px;font-size:13px">${lines
-        .map((l) => `<li><span style="font-family:ui-monospace,Menlo,Consolas,monospace">${Bun.escapeHTML(l.image)}</span> – ${Bun.escapeHTML(l.containers)}</li>`)
+        .map(
+          (l) =>
+            `<li><span style="font-family:ui-monospace,Menlo,Consolas,monospace">${Bun.escapeHTML(l.image)}</span> – ${Bun.escapeHTML(l.containers)}</li>`,
+        )
         .join('')}</ul>`,
     ].join(''),
   };
@@ -293,7 +330,6 @@ export function parseRecipients(value: string): string[] {
     return parsed.address;
   });
 }
-
 
 const formatDate = (iso: string): string => `${iso.slice(0, 16).replace('T', ' ')} UTC`;
 

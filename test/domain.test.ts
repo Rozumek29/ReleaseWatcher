@@ -31,7 +31,16 @@ describe('parseRepositoryName', () => {
     it(`parses "${input}"`, () => assert.deepEqual(parseRepositoryName(input), { owner, name }));
   }
 
-  for (const input of [null, '', 'just-owner', 'a/b/c', 'https://gitlab.com/owner/repo', 'owner/..', '-owner/repo', 'own er/repo']) {
+  for (const input of [
+    null,
+    '',
+    'just-owner',
+    'a/b/c',
+    'https://gitlab.com/owner/repo',
+    'owner/..',
+    '-owner/repo',
+    'own er/repo',
+  ]) {
     it(`rejects ${JSON.stringify(input)}`, () => assert.equal(parseRepositoryName(input), null));
   }
 });
@@ -72,11 +81,10 @@ describe('parseRepositoryReference', () => {
     const codeberg = { provider: 'gitea', host: 'codeberg.org', owner: 'forgejo', name: 'forgejo' } as const;
     const gitlab = { provider: 'gitlab', host: 'gitlab.com', owner: 'group/sub', name: 'project' } as const;
     const github = { provider: 'github', host: null, owner: 'acme', name: 'widget' } as const;
-    assert.deepEqual([fullName(github), fullName(codeberg), fullName(gitlab)], [
-      'acme/widget',
-      'codeberg.org/forgejo/forgejo',
-      'gitlab.com/group/sub/project',
-    ]);
+    assert.deepEqual(
+      [fullName(github), fullName(codeberg), fullName(gitlab)],
+      ['acme/widget', 'codeberg.org/forgejo/forgejo', 'gitlab.com/group/sub/project'],
+    );
     assert.equal(repositoryUrl(github), 'https://github.com/acme/widget');
     assert.equal(repositoryUrl(gitlab), 'https://gitlab.com/group/sub/project');
     assert.equal(repositoryAvatarUrl(github), 'https://avatars.githubusercontent.com/acme?s=64');
@@ -127,7 +135,11 @@ describe('custom icons', () => {
   const cdn = 'https://cdn.jsdelivr.net/gh/selfhst/icons';
 
   it('resolves the selfh.st shorthand to the CDN, SVG first', () => {
-    assert.deepEqual(iconUrls('sh:frigate'), [`${cdn}/svg/frigate.svg`, `${cdn}/png/frigate.png`, `${cdn}/webp/frigate.webp`]);
+    assert.deepEqual(iconUrls('sh:frigate'), [
+      `${cdn}/svg/frigate.svg`,
+      `${cdn}/png/frigate.png`,
+      `${cdn}/webp/frigate.webp`,
+    ]);
     assert.deepEqual(iconUrls('SH:Home-Assistant-Dark'), [
       `${cdn}/svg/home-assistant-dark.svg`,
       `${cdn}/png/home-assistant-dark.png`,
@@ -189,10 +201,10 @@ describe('selectNewVersions', () => {
     // The pattern picked the same version from `v3.0.0-rc1` (a pre-release) and `v3.0.0`.
     const same = selectNewVersions(repo, [tag('3.0.0', true), { ...tag('3.0.0'), htmlUrl: 'stable' }], now);
     assert.deepEqual([tags(same), same.newest?.htmlUrl], [['3.0.0'], 'stable']);
-    assert.deepEqual(tags(selectNewVersions({ ...repo, lastSeenTag: '1.0' }, [tag('2.0-beta', true), tag('2.0', false)], now)), [
-      '2.0-beta',
-      '2.0',
-    ]);
+    assert.deepEqual(
+      tags(selectNewVersions({ ...repo, lastSeenTag: '1.0' }, [tag('2.0-beta', true), tag('2.0', false)], now)),
+      ['2.0-beta', '2.0'],
+    );
   });
 
   it('reports only the newest version when the baseline is no version', () => {
@@ -211,34 +223,68 @@ describe('selectNewVersions', () => {
 describe('setReleaseSource', () => {
   it('resets the baseline only when the source or the pattern changes', () => {
     const repo = new RepositoryStore(':memory:').add('acme', 'widget', false);
-    Object.assign(repo, { lastSeenTag: 'v1', lastSeenPublishedAt: dayIso(1), releasesEtag: '"e"', lastCheckedAt: dayIso(1) });
+    Object.assign(repo, {
+      lastSeenTag: 'v1',
+      lastSeenPublishedAt: dayIso(1),
+      releasesEtag: '"e"',
+      lastCheckedAt: dayIso(1),
+    });
     assert.equal(setReleaseSource(repo, 'releases', null), false);
     assert.equal(repo.lastSeenTag, 'v1');
     assert.equal(setReleaseSource(repo, 'tags', '^v(.+)$'), true);
     assert.deepEqual(
-      [repo.releaseSource, repo.versionPattern, repo.lastSeenTag, repo.lastSeenPublishedAt, repo.releasesEtag, repo.lastCheckedAt],
+      [
+        repo.releaseSource,
+        repo.versionPattern,
+        repo.lastSeenTag,
+        repo.lastSeenPublishedAt,
+        repo.releasesEtag,
+        repo.lastCheckedAt,
+      ],
       ['tags', '^v(.+)$', null, null, null, null],
     );
   });
 });
 
 describe('releasePageUrl / lastSeenUrl', () => {
-  const ref = (provider: 'github' | 'gitea' | 'gitlab', host: string | null) => ({ provider, host, owner: 'o', name: 'r' });
+  const ref = (provider: 'github' | 'gitea' | 'gitlab', host: string | null) => ({
+    provider,
+    host,
+    owner: 'o',
+    name: 'r',
+  });
 
   it('links the page of a release or tag per provider, encoding the tag', () => {
     assert.equal(releasePageUrl(ref('github', null), 'v1.0#x'), 'https://github.com/o/r/releases/tag/v1.0%23x');
-    assert.equal(releasePageUrl({ ...ref('github', null), releaseSource: 'tags' }, 'a/b'), 'https://github.com/o/r/releases/tag/a/b');
+    assert.equal(
+      releasePageUrl({ ...ref('github', null), releaseSource: 'tags' }, 'a/b'),
+      'https://github.com/o/r/releases/tag/a/b',
+    );
     assert.equal(releasePageUrl(ref('gitea', 'codeberg.org'), 'v1'), 'https://codeberg.org/o/r/releases/tag/v1');
-    assert.equal(releasePageUrl({ ...ref('gitea', 'codeberg.org'), releaseSource: 'tags' }, 'v1'), 'https://codeberg.org/o/r/src/tag/v1');
+    assert.equal(
+      releasePageUrl({ ...ref('gitea', 'codeberg.org'), releaseSource: 'tags' }, 'v1'),
+      'https://codeberg.org/o/r/src/tag/v1',
+    );
     assert.equal(releasePageUrl(ref('gitlab', 'gitlab.com'), 'v1'), 'https://gitlab.com/o/r/-/releases/v1');
-    assert.equal(releasePageUrl({ ...ref('gitlab', 'gitlab.com'), releaseSource: 'tags' }, 'v1'), 'https://gitlab.com/o/r/-/tags/v1');
+    assert.equal(
+      releasePageUrl({ ...ref('gitlab', 'gitlab.com'), releaseSource: 'tags' }, 'v1'),
+      'https://gitlab.com/o/r/-/tags/v1',
+    );
   });
 
   it('has no link without a release or for a version picked by a pattern from tags', () => {
-    const repo = { ...ref('gitlab', 'gitlab.com'), releaseSource: 'tags' as const, versionPattern: null, lastSeenTag: 'v1' };
+    const repo = {
+      ...ref('gitlab', 'gitlab.com'),
+      releaseSource: 'tags' as const,
+      versionPattern: null,
+      lastSeenTag: 'v1',
+    };
     assert.equal(lastSeenUrl(repo), 'https://gitlab.com/o/r/-/tags/v1');
     assert.equal(lastSeenUrl({ ...repo, lastSeenTag: null }), null);
     assert.equal(lastSeenUrl({ ...repo, versionPattern: '^v(.+)$' }), null);
-    assert.equal(lastSeenUrl({ ...repo, releaseSource: 'releases', versionPattern: '^v' }), 'https://gitlab.com/o/r/-/releases/v1');
+    assert.equal(
+      lastSeenUrl({ ...repo, releaseSource: 'releases', versionPattern: '^v' }),
+      'https://gitlab.com/o/r/-/releases/v1',
+    );
   });
 });

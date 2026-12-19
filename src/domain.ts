@@ -265,7 +265,10 @@ export function releasePageUrl(
  * (not the name of a tag). For a web source, the page it reads.
  */
 export const lastSeenUrl = (
-  repo: Pick<WatchedRepository, 'provider' | 'host' | 'owner' | 'name' | 'releaseSource' | 'versionPattern' | 'lastSeenTag'> &
+  repo: Pick<
+    WatchedRepository,
+    'provider' | 'host' | 'owner' | 'name' | 'releaseSource' | 'versionPattern' | 'lastSeenTag'
+  > &
     Partial<Pick<WatchedRepository, 'webSource'>>,
 ): string | null => {
   if (!repo.lastSeenTag) {
@@ -278,18 +281,24 @@ export const lastSeenUrl = (
 };
 
 /** Name shown to the user: the given name of a web source, otherwise {@link fullName}. */
-export const displayName = (repo: { provider?: RepositoryProvider; host?: string | null; owner: string; name: string }): string =>
-  repo.provider === 'web' ? repo.name : fullName(repo);
+export const displayName = (repo: {
+  provider?: RepositoryProvider;
+  host?: string | null;
+  owner: string;
+  name: string;
+}): string => (repo.provider === 'web' ? repo.name : fullName(repo));
 
 /** Page a repository or web source is found at: the source URL of a web source, otherwise {@link repositoryUrl}. */
-export const sourcePageUrl = (repo: Pick<WatchedRepository, 'provider' | 'host' | 'owner' | 'name' | 'webSource'>): string =>
-  repo.provider === 'web' && repo.webSource ? repo.webSource.url : repositoryUrl(repo);
+export const sourcePageUrl = (
+  repo: Pick<WatchedRepository, 'provider' | 'host' | 'owner' | 'name' | 'webSource'>,
+): string => (repo.provider === 'web' && repo.webSource ? repo.webSource.url : repositoryUrl(repo));
 
 /** Host a web source is stored under: the host (with a non-default port) of its URL, lower-case without `www.`. */
 export const webSourceHost = (url: string): string => new URL(url).host.toLowerCase().replace(/^www\./, '');
 
 /** A web source name as stored: trimmed, inner whitespace collapsed; null when empty. */
-export const normalizeWebSourceName = (value: string | null | undefined): string | null => value?.trim().replace(/\s+/g, ' ') || null;
+export const normalizeWebSourceName = (value: string | null | undefined): string | null =>
+  value?.trim().replace(/\s+/g, ' ') || null;
 
 /** Checks the name of a web source; returns a message for the user, or null when it is valid. */
 export function webSourceNameError(name: string | null): string | null {
@@ -310,12 +319,18 @@ export function webSourceNameError(name: string | null): string | null {
  * Sets where a web source reads its versions. Like {@link setReleaseSource}, a change makes the next check establish
  * a new baseline silently (other page, other versions). Returns true when something changed.
  */
-export function setWebSource(repo: WatchedRepository, webSource: WebSourceConfig, versionPattern: string | null): boolean {
+export function setWebSource(
+  repo: WatchedRepository,
+  webSource: WebSourceConfig,
+  versionPattern: string | null,
+): boolean {
   if (sameWebSource(repo.webSource, webSource) && repo.versionPattern === versionPattern) {
     return false;
   }
   // The User-Agent alone does not change what is read.
-  const reset = !sameWebSource(repo.webSource, { ...webSource, userAgent: repo.webSource?.userAgent ?? null }) || repo.versionPattern !== versionPattern;
+  const reset =
+    !sameWebSource(repo.webSource, { ...webSource, userAgent: repo.webSource?.userAgent ?? null }) ||
+    repo.versionPattern !== versionPattern;
   repo.webSource = webSource;
   repo.versionPattern = versionPattern;
   if (reset) {
@@ -327,7 +342,15 @@ export function setWebSource(repo: WatchedRepository, webSource: WebSourceConfig
   return true;
 }
 
-const WEB_SOURCE_KEYS = ['url', 'format', 'items', 'version', 'date', 'link', 'userAgent'] as const satisfies readonly (keyof WebSourceConfig)[];
+const WEB_SOURCE_KEYS = [
+  'url',
+  'format',
+  'items',
+  'version',
+  'date',
+  'link',
+  'userAgent',
+] as const satisfies readonly (keyof WebSourceConfig)[];
 
 const sameWebSource = (a: WebSourceConfig | null, b: WebSourceConfig | null): boolean =>
   a === b || (a !== null && b !== null && WEB_SOURCE_KEYS.every((key) => a[key] === b[key]));
@@ -336,7 +359,10 @@ const sameWebSource = (a: WebSourceConfig | null, b: WebSourceConfig | null): bo
  * Avatar of the repository owner without an API call: GitHub's avatar service, the `/user/avatar/<name>/<size>` route
  * of Gitea/Forgejo; null for GitLab (no such URL – the UI shows a letter).
  */
-export function repositoryAvatarUrl(repo: Pick<RepositoryRef, 'provider' | 'host' | 'owner'>, size = 64): string | null {
+export function repositoryAvatarUrl(
+  repo: Pick<RepositoryRef, 'provider' | 'host' | 'owner'>,
+  size = 64,
+): string | null {
   switch (repo.provider) {
     case 'github':
       return ownerAvatarUrl(repo.owner, size);
@@ -376,7 +402,8 @@ export function parseRepositoryName(input: string | null | undefined): { owner: 
 }
 
 /** Host name with an optional port, e.g. `codeberg.org` or `git.example.com:3000`. */
-const HOST_PATTERN = /^(?=.{1,253}(?::|$))[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?)*(?::\d{1,5})?$/;
+const HOST_PATTERN =
+  /^(?=.{1,253}(?::|$))[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?)*(?::\d{1,5})?$/;
 const SEGMENT_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/;
 /** GitLab groups nest; deeper paths are not supported. */
 const MAX_PATH_SEGMENTS = 10;
@@ -417,7 +444,10 @@ export interface ParsedRepository {
  * accepted. Returns null for invalid input.
  */
 export function parseRepositoryReference(input: string | null | undefined): ParsedRepository | null {
-  const value = input?.trim().replace(/^git\+/, '').replace(/[#?].*$/, '');
+  const value = input
+    ?.trim()
+    .replace(/^git\+/, '')
+    .replace(/[#?].*$/, '');
   if (!value) {
     return null;
   }
@@ -516,7 +546,10 @@ export function selectNewReleases(
  * Order of releases by publication date; releases of the same moment (sources with dates only, e.g. `2026-10-23`)
  * by version, so the higher one counts as the newer.
  */
-export function compareReleases(a: Pick<ReleaseInfo, 'tag' | 'publishedAt'>, b: Pick<ReleaseInfo, 'tag' | 'publishedAt'>): number {
+export function compareReleases(
+  a: Pick<ReleaseInfo, 'tag' | 'publishedAt'>,
+  b: Pick<ReleaseInfo, 'tag' | 'publishedAt'>,
+): number {
   return Date.parse(a.publishedAt) - Date.parse(b.publishedAt) || (compareVersions(a.tag, b.tag) ?? 0);
 }
 

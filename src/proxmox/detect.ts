@@ -20,7 +20,7 @@ export const DETECT_SCRIPT = [
   '  [ -f "$f" ] || continue',
   '  s=$(wc -c < "$f")',
   '  [ $s -le 200 ] || continue',
-  "  printf 'file\\t%s\\t%s\\n' \"$f\" \"$(head -n 1 \"$f\" | tr -d '\\r')\"",
+  '  printf \'file\\t%s\\t%s\\n\' "$f" "$(head -n 1 "$f" | tr -d \'\\r\')"',
   'done',
   'exit 0',
 ].join('\n');
@@ -64,7 +64,9 @@ export function parseDetectOutput(output: string): DetectionProbe {
       const path = parts[1]!;
       const version = parts.slice(2).join('\t').trim();
       const fileName = path.slice(path.lastIndexOf('/') + 1);
-      const appName = fileName.endsWith('_version.txt') ? fileName.slice(0, -'_version.txt'.length) : fileName.replace(/^\./, '');
+      const appName = fileName.endsWith('_version.txt')
+        ? fileName.slice(0, -'_version.txt'.length)
+        : fileName.replace(/^\./, '');
       if (appName && VERSION_PATTERN.test(version)) {
         versionFiles.push({ path, appName, version });
       }

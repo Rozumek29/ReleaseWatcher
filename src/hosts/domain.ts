@@ -97,7 +97,8 @@ export function validateHost(input: HostInput): FieldErrors {
   if (user) errors['user'] = user;
   if (input.backupStorage !== null) {
     if (input.type !== 'proxmox') errors['backupStorage'] = 'Only Proxmox nodes have a backup storage.';
-    else if (!STORAGE_ID_PATTERN.test(input.backupStorage)) errors['backupStorage'] = 'Enter a Proxmox storage ID, e.g. "local" or "pbs".';
+    else if (!STORAGE_ID_PATTERN.test(input.backupStorage))
+      errors['backupStorage'] = 'Enter a Proxmox storage ID, e.g. "local" or "pbs".';
   }
   return errors;
 }

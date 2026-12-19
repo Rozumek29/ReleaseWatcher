@@ -23,7 +23,12 @@ import { digest } from './helpers.ts';
 
 describe('image references', () => {
   it('parses references like Docker does', () => {
-    assert.deepEqual(parseImageRef('nginx'), { registry: 'docker.io', repository: 'library/nginx', tag: 'latest', digest: null });
+    assert.deepEqual(parseImageRef('nginx'), {
+      registry: 'docker.io',
+      repository: 'library/nginx',
+      tag: 'latest',
+      digest: null,
+    });
     assert.deepEqual(parseImageRef('searxng/searxng:latest'), {
       registry: 'docker.io',
       repository: 'searxng/searxng',
@@ -68,7 +73,11 @@ describe('image references', () => {
 
   it('picks the digests of the same repository', () => {
     const ref = parseImageRef('nginx:latest')!;
-    const digests = [`nginx@${digest('a')}`, `docker.io/library/nginx@${digest('a')}`, `mirror.lan/library/nginx@${digest('b')}`];
+    const digests = [
+      `nginx@${digest('a')}`,
+      `docker.io/library/nginx@${digest('a')}`,
+      `mirror.lan/library/nginx@${digest('b')}`,
+    ];
     assert.deepEqual(localDigests(ref, digests), [digest('a')]);
   });
 });
@@ -86,13 +95,22 @@ describe('versions', () => {
   it('reads versions from labels, including linuxserver.io builds', () => {
     assert.equal(labelVersion({ 'org.opencontainers.image.version': '2.5.0' }), '2.5.0');
     assert.equal(labelVersion({ 'org.opencontainers.image.version': 'latest' }), null);
-    assert.equal(labelVersion({ build_version: 'Linuxserver.io version:- 4.0.11.2680-ls263 Build-date:- 2024-11-20' }), '4.0.11.2680-ls263');
+    assert.equal(
+      labelVersion({ build_version: 'Linuxserver.io version:- 4.0.11.2680-ls263 Build-date:- 2024-11-20' }),
+      '4.0.11.2680-ls263',
+    );
   });
 
   it('reads the repository from labels', () => {
-    assert.equal(labelRepository({ 'org.opencontainers.image.source': 'https://github.com/SearXNG/searxng' }), 'searxng/searxng');
     assert.equal(
-      labelRepository({ 'releasewatcher.repo': 'owner/own', 'org.opencontainers.image.source': 'https://github.com/a/b' }),
+      labelRepository({ 'org.opencontainers.image.source': 'https://github.com/SearXNG/searxng' }),
+      'searxng/searxng',
+    );
+    assert.equal(
+      labelRepository({
+        'releasewatcher.repo': 'owner/own',
+        'org.opencontainers.image.source': 'https://github.com/a/b',
+      }),
       'owner/own',
     );
     // Gitea/Forgejo and GitLab repositories are named with their host.
@@ -116,31 +134,51 @@ describe('versions', () => {
     assert.equal(labelRepository({ 'org.label-schema.vcs-url': 'https://github.com/owner/base-image' }), null);
     // The own label still names the repository, even a base image.
     assert.equal(labelRepository({ ...inherited, 'releasewatcher.repo': 'owner/app' }), 'owner/app');
-    assert.equal(labelRepository({ 'releasewatcher.repo': 'linuxserver/docker-baseimage-ubuntu' }), 'linuxserver/docker-baseimage-ubuntu');
+    assert.equal(
+      labelRepository({ 'releasewatcher.repo': 'linuxserver/docker-baseimage-ubuntu' }),
+      'linuxserver/docker-baseimage-ubuntu',
+    );
     // Only the whole word counts.
-    assert.equal(labelRepository({ 'org.opencontainers.image.source': 'https://github.com/owner/database-imager' }), 'owner/database-imager');
+    assert.equal(
+      labelRepository({ 'org.opencontainers.image.source': 'https://github.com/owner/database-imager' }),
+      'owner/database-imager',
+    );
   });
 
   it('keeps only the labels it uses', () => {
-    assert.deepEqual(keptLabels({ 'org.opencontainers.image.version': '1.0', SECRET: 'x', 'com.docker.compose.project': 'media' }), {
-      'org.opencontainers.image.version': '1.0',
-      'com.docker.compose.project': 'media',
-    });
+    assert.deepEqual(
+      keptLabels({ 'org.opencontainers.image.version': '1.0', SECRET: 'x', 'com.docker.compose.project': 'media' }),
+      {
+        'org.opencontainers.image.version': '1.0',
+        'com.docker.compose.project': 'media',
+      },
+    );
   });
 
   it('derives the installed version: tag, refining label, resolved digest, label', () => {
-    assert.deepEqual(installedVersion({ tag: '1.27', labels: {}, resolvedVersion: null }), { version: '1.27', source: 'tag' });
+    assert.deepEqual(installedVersion({ tag: '1.27', labels: {}, resolvedVersion: null }), {
+      version: '1.27',
+      source: 'tag',
+    });
     assert.deepEqual(
       installedVersion({ tag: '16', labels: { 'org.opencontainers.image.version': '16.4' }, resolvedVersion: null }),
       { version: '16.4', source: 'label' },
     );
     // A label inherited from the base image does not override the tag.
     assert.deepEqual(
-      installedVersion({ tag: '2.1.0', labels: { 'org.opencontainers.image.version': '24.04' }, resolvedVersion: null }),
+      installedVersion({
+        tag: '2.1.0',
+        labels: { 'org.opencontainers.image.version': '24.04' },
+        resolvedVersion: null,
+      }),
       { version: '2.1.0', source: 'tag' },
     );
     assert.deepEqual(
-      installedVersion({ tag: 'latest', labels: { 'org.opencontainers.image.version': '1.0' }, resolvedVersion: '1.1.0' }),
+      installedVersion({
+        tag: 'latest',
+        labels: { 'org.opencontainers.image.version': '1.0' },
+        resolvedVersion: '1.1.0',
+      }),
       { version: '1.1.0', source: 'digest' },
     );
     assert.deepEqual(
@@ -153,7 +191,10 @@ describe('versions', () => {
       version: '17.7-alpine3.22',
       source: 'digest',
     });
-    assert.deepEqual(installedVersion({ tag: '17-alpine', labels: {}, resolvedVersion: '16.4-alpine' }), { version: '17-alpine', source: 'tag' });
+    assert.deepEqual(installedVersion({ tag: '17-alpine', labels: {}, resolvedVersion: '16.4-alpine' }), {
+      version: '17-alpine',
+      source: 'tag',
+    });
   });
 
   it('resolves floating and moving version tags, not pinned ones', () => {
@@ -180,14 +221,39 @@ describe('versions', () => {
     const tags = ['latest', '1', '1.2', '1.2.3', '1.2.2', '1.2.3-alpine', 'alpine', '0.9', 'nightly-2024'];
     assert.deepEqual(resolveCandidates(tags, 'latest'), ['1.2.3', '1.2.2', '1.2', '1', '0.9']);
     assert.deepEqual(resolveCandidates(tags, 'alpine'), ['1.2.3-alpine']);
-    assert.deepEqual(resolveCandidates(['2026.9.5-242dc6e39', '2026.9.8-3fdc6d753', 'latest'], 'latest'), ['2026.9.8-3fdc6d753', '2026.9.5-242dc6e39']);
-    assert.equal(resolveCandidates(Array.from({ length: 100 }, (_, i) => `1.${i}`), 'latest', 5).length, 5);
+    assert.deepEqual(resolveCandidates(['2026.9.5-242dc6e39', '2026.9.8-3fdc6d753', 'latest'], 'latest'), [
+      '2026.9.8-3fdc6d753',
+      '2026.9.5-242dc6e39',
+    ]);
+    assert.equal(
+      resolveCandidates(
+        Array.from({ length: 100 }, (_, i) => `1.${i}`),
+        'latest',
+        5,
+      ).length,
+      5,
+    );
   });
 
   it('chooses more specific tags of the same line and variant for a moving version tag', () => {
-    const tags = ['17', '17-alpine', '17-alpine3.22', '17.7', '17.7-alpine', '17.7-alpine3.22', '17.6-alpine', '17.7-bookworm', '18.1-alpine', '17rc1-alpine', 'alpine'];
+    const tags = [
+      '17',
+      '17-alpine',
+      '17-alpine3.22',
+      '17.7',
+      '17.7-alpine',
+      '17.7-alpine3.22',
+      '17.6-alpine',
+      '17.7-bookworm',
+      '18.1-alpine',
+      '17rc1-alpine',
+      'alpine',
+    ];
     assert.deepEqual(resolveCandidates(tags, '17-alpine'), ['17.7-alpine3.22', '17.7-alpine', '17.6-alpine']);
-    assert.deepEqual(resolveCandidates(['1.25', '1.25.3', '1.25.2', '1.26.0', '1.25.3-alpine'], '1.25'), ['1.25.3', '1.25.2']);
+    assert.deepEqual(resolveCandidates(['1.25', '1.25.3', '1.25.2', '1.26.0', '1.25.3-alpine'], '1.25'), [
+      '1.25.3',
+      '1.25.2',
+    ]);
   });
 });
 
@@ -221,7 +287,9 @@ describe('docker endpoints', () => {
   it('parses the CLI listing of Docker and Podman', () => {
     const output = [
       'runtime podman 5.2.0',
-      'C {"id":"abc","name":"web","image":"docker.io/library/nginx:latest","imageId":"' + 'e'.repeat(64) + '","state":"running","labels":{"org.opencontainers.image.version":"1.27.3","other":"x"}}',
+      'C {"id":"abc","name":"web","image":"docker.io/library/nginx:latest","imageId":"' +
+        'e'.repeat(64) +
+        '","state":"running","labels":{"org.opencontainers.image.version":"1.27.3","other":"x"}}',
       `I {"id":"${'e'.repeat(64)}","repoDigests":["docker.io/library/nginx@${digest('a')}"]}`,
     ].join('\n');
     const listing = parseDockerListOutput(output)!;
@@ -240,7 +308,10 @@ describe('docker endpoints', () => {
     ]);
     assert.equal(parseDockerListOutput('runtime none\n'), null);
     assert.deepEqual(parseDockerListOutput('runtime docker 27.3.1\n')?.containers, []);
-    assert.throws(() => parseDockerListOutput('permission denied while trying to connect to the Docker daemon socket'), /permission denied/);
+    assert.throws(
+      () => parseDockerListOutput('permission denied while trying to connect to the Docker daemon socket'),
+      /permission denied/,
+    );
   });
 
   it('reads containers from the Engine API over a socket', async () => {
@@ -250,7 +321,14 @@ describe('docker endpoints', () => {
       if (url.endsWith('/version')) return Response.json({ Version: '27.3.1', Components: [{ Name: 'Engine' }] });
       if (url.endsWith('/containers/json')) {
         return Response.json([
-          { Id: 'abc', Names: ['/web'], Image: 'nginx:latest', ImageID: digest('e'), State: 'running', Labels: { 'com.docker.compose.project': 'site' } },
+          {
+            Id: 'abc',
+            Names: ['/web'],
+            Image: 'nginx:latest',
+            ImageID: digest('e'),
+            State: 'running',
+            Labels: { 'com.docker.compose.project': 'site' },
+          },
         ]);
       }
       return Response.json({ RepoDigests: [`nginx@${digest('a')}`] });
@@ -279,7 +357,8 @@ describe('docker endpoints', () => {
   it('keeps going when a socket proxy refuses images', async () => {
     const engine = new HttpDockerEngine('tcp://proxy:2375', async (url) => {
       if (url.endsWith('/version')) return Response.json({ Version: '27.3.1' });
-      if (url.endsWith('/containers/json')) return Response.json([{ Id: 'abc', Names: ['/web'], Image: 'nginx:1.27', ImageID: digest('e') }]);
+      if (url.endsWith('/containers/json'))
+        return Response.json([{ Id: 'abc', Names: ['/web'], Image: 'nginx:1.27', ImageID: digest('e') }]);
       return new Response('{"message":"forbidden"}', { status: 403 });
     });
     const listing = await engine.list();
@@ -296,10 +375,19 @@ describe('docker endpoints', () => {
 
 describe('registry client', () => {
   it('parses bearer challenges', () => {
-    assert.deepEqual(parseChallenge('Bearer realm="https://auth.docker.io/token",service="registry.docker.io",scope="repository:library/nginx:pull"'), {
-      scheme: 'bearer',
-      params: { realm: 'https://auth.docker.io/token', service: 'registry.docker.io', scope: 'repository:library/nginx:pull' },
-    });
+    assert.deepEqual(
+      parseChallenge(
+        'Bearer realm="https://auth.docker.io/token",service="registry.docker.io",scope="repository:library/nginx:pull"',
+      ),
+      {
+        scheme: 'bearer',
+        params: {
+          realm: 'https://auth.docker.io/token',
+          service: 'registry.docker.io',
+          scope: 'repository:library/nginx:pull',
+        },
+      },
+    );
   });
 
   it('gets an anonymous token, then the digest of a tag', async () => {
@@ -307,12 +395,20 @@ describe('registry client', () => {
     const client = new OciRegistryClient({
       fetch: async (url, init) => {
         const headers = new Headers(init?.headers);
-        calls.push({ url, method: init?.method ?? 'GET', auth: headers.get('authorization'), accept: headers.get('accept') });
+        calls.push({
+          url,
+          method: init?.method ?? 'GET',
+          auth: headers.get('authorization'),
+          accept: headers.get('accept'),
+        });
         if (url.startsWith('https://auth.docker.io/token')) return Response.json({ token: 'anon' });
         if (headers.get('authorization') !== 'Bearer anon') {
           return new Response(null, {
             status: 401,
-            headers: { 'www-authenticate': 'Bearer realm="https://auth.docker.io/token",service="registry.docker.io",scope="repository:library/nginx:pull"' },
+            headers: {
+              'www-authenticate':
+                'Bearer realm="https://auth.docker.io/token",service="registry.docker.io",scope="repository:library/nginx:pull"',
+            },
           });
         }
         return new Response(null, { status: 200, headers: { 'docker-content-digest': digest('a') } });
@@ -322,7 +418,10 @@ describe('registry client', () => {
     assert.equal(calls[0]?.url, 'https://registry-1.docker.io/v2/library/nginx/manifests/latest');
     assert.equal(calls[0]?.method, 'HEAD');
     assert.match(calls[0]?.accept ?? '', /^application\/vnd\.oci\.image\.index\.v1\+json/);
-    assert.equal(calls[1]?.url, 'https://auth.docker.io/token?service=registry.docker.io&scope=repository%3Alibrary%2Fnginx%3Apull');
+    assert.equal(
+      calls[1]?.url,
+      'https://auth.docker.io/token?service=registry.docker.io&scope=repository%3Alibrary%2Fnginx%3Apull',
+    );
     // The token is reused for the next request.
     await client.digest(parseImageRef('nginx:1.27')!);
     assert.equal(calls.length, 4);
@@ -333,7 +432,10 @@ describe('registry client', () => {
       fetch: async (url) =>
         url.includes('last=b')
           ? Response.json({ tags: ['c'] })
-          : Response.json({ tags: ['a', 'b'] }, { headers: { link: '</v2/owner/app/tags/list?last=b&n=1000>; rel="next"' } }),
+          : Response.json(
+              { tags: ['a', 'b'] },
+              { headers: { link: '</v2/owner/app/tags/list?last=b&n=1000>; rel="next"' } },
+            ),
     });
     assert.deepEqual(await client.tags({ registry: 'ghcr.io', repository: 'owner/app' }), ['a', 'b', 'c']);
   });

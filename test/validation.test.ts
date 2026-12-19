@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'bun:test';
-import { body, compile, jsonObject, readBody, readOptionalBody, RequestValidationError, validate, z } from '../src/validation.ts';
+import {
+  body,
+  compile,
+  jsonObject,
+  readBody,
+  readOptionalBody,
+  RequestValidationError,
+  validate,
+  z,
+} from '../src/validation.ts';
 
 const schema = body({
   name: z.string().max(5),
@@ -60,6 +69,9 @@ describe('validation', () => {
     assert.deepEqual(await readOptionalBody(request(''), options), {});
     assert.deepEqual(await readOptionalBody(request(' \n'), options), {});
     assert.deepEqual(await readOptionalBody(request('{"backup":true}'), options), { backup: true });
-    await assert.rejects(readOptionalBody(request('{"backup":1}'), options), new RequestValidationError('body/backup must be boolean'));
+    await assert.rejects(
+      readOptionalBody(request('{"backup":1}'), options),
+      new RequestValidationError('body/backup must be boolean'),
+    );
   });
 });

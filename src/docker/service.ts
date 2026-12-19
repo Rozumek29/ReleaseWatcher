@@ -160,7 +160,12 @@ export class DockerService {
     // Saved by id: the endpoint may have been edited (or removed) meanwhile.
     const current = store.getEndpoint(endpoint.id);
     if (current) {
-      store.saveEndpoint({ ...current, engine: endpoint.engine, lastError: endpoint.lastError, lastCheckedAt: endpoint.lastCheckedAt });
+      store.saveEndpoint({
+        ...current,
+        engine: endpoint.engine,
+        lastError: endpoint.lastError,
+        lastCheckedAt: endpoint.lastCheckedAt,
+      });
     }
     if (!endpoint.lastError) {
       await this.refreshRegistries(store.listContainers(source), { signal });
@@ -195,7 +200,9 @@ export class DockerService {
       }
       const listing = step.exitCode === 0 ? parseDockerListOutput(step.output) : null;
       if (step.exitCode !== 0) {
-        throw new Error(step.output.trim().split('\n').slice(-3).join(' ').slice(0, 300) || `exit code ${step.exitCode}`);
+        throw new Error(
+          step.output.trim().split('\n').slice(-3).join(' ').slice(0, 300) || `exit code ${step.exitCode}`,
+        );
       }
       if (!listing) {
         if (container.dockerEngine) note('Docker: no container runtime found any more');
@@ -226,7 +233,11 @@ export class DockerService {
   private applyListing(source: DockerSource, listing: EngineListing): void {
     this.deps.store.replaceListing(
       source,
-      listing.containers.map((c) => ({ ...c, labelRepository: labelRepository(c.labels), ignoredByLabel: isIgnoredByLabel(c.labels) })),
+      listing.containers.map((c) => ({
+        ...c,
+        labelRepository: labelRepository(c.labels),
+        ignoredByLabel: isIgnoredByLabel(c.labels),
+      })),
       this.now(),
     );
     // The installed versions are derived again by the registry pass that always follows a stored listing.
@@ -281,7 +292,9 @@ export class DockerService {
       }
     });
     if (due.length > 0) {
-      options.note?.(`Docker: checked ${due.length} image tag(s) in the registries${failed > 0 ? `, ${failed} failed` : ''}`);
+      options.note?.(
+        `Docker: checked ${due.length} image tag(s) in the registries${failed > 0 ? `, ${failed} failed` : ''}`,
+      );
     }
 
     // Digests to resolve, per image repository and tag flavour.
@@ -322,7 +335,10 @@ export class DockerService {
         if (resolved.length > 0) options.note?.(`Docker: ${displayImage(ref)} is ${resolved.join(' / ')}`);
       } catch (error) {
         // Not stored: tried again with the next check.
-        log.warn({ image: displayImage(ref), error: errorMessage(error) }, 'Resolving image digests to versions failed');
+        log.warn(
+          { image: displayImage(ref), error: errorMessage(error) },
+          'Resolving image digests to versions failed',
+        );
       }
     }
     const all = store.listContainers();
@@ -352,7 +368,12 @@ export class DockerService {
       if (!key || !state?.remoteDigest || state.notifiedDigest === state.remoteDigest) continue;
       const entry = updates.get(key) ?? {
         digest: state.remoteDigest,
-        image: { image: view.imageDisplay, installedVersion: view.installedVersion, latestVersion: view.registry.latestVersion, containers: [] },
+        image: {
+          image: view.imageDisplay,
+          installedVersion: view.installedVersion,
+          latestVersion: view.registry.latestVersion,
+          containers: [],
+        },
       };
       entry.image.containers.push({ name: view.name, source: view.source.name });
       updates.set(key, entry);
@@ -374,7 +395,11 @@ export class DockerService {
    * Finds the version tag of each digest among the newest tags of the same flavour (one HEAD per tag). Candidates come
    * newest and most specific first, so the first tag found for a digest is the one to show (`1.2.3` before `1.2`).
    */
-  private async resolveDigests(ref: ImageRef, digests: readonly string[], signal?: AbortSignal): Promise<Map<string, string>> {
+  private async resolveDigests(
+    ref: ImageRef,
+    digests: readonly string[],
+    signal?: AbortSignal,
+  ): Promise<Map<string, string>> {
     const { registry } = this.deps;
     const candidates = resolveCandidates(await registry.tags(ref, signal), ref.tag);
     // Digest → index of the first (newest) candidate found with it. Candidates are taken in order, so once every
@@ -465,7 +490,10 @@ export class DockerService {
         id: c.id,
         source: {
           ...c.source,
-          name: c.source.kind === 'endpoint' ? (endpointNames.get(c.source.id) ?? null) : (targetNames?.get(c.source.id) ?? null),
+          name:
+            c.source.kind === 'endpoint'
+              ? (endpointNames.get(c.source.id) ?? null)
+              : (targetNames?.get(c.source.id) ?? null),
         },
         name: c.name,
         image: c.image,
@@ -480,10 +508,18 @@ export class DockerService {
         installedVersionSource: installed?.source ?? null,
         linkAuto: c.linkAuto,
         repository: repo
-          ? { id: repo.id, fullName: fullName(repo), url: repositoryUrl(repo), latestVersion: repo.lastSeenTag, iconUrls: iconUrls(repo.icon) }
+          ? {
+              id: repo.id,
+              fullName: fullName(repo),
+              url: repositoryUrl(repo),
+              latestVersion: repo.lastSeenTag,
+              iconUrls: iconUrls(repo.icon),
+            }
           : null,
         suggestedRepository: c.labelRepository && !byName.has(c.labelRepository) ? c.labelRepository : null,
-        updateAvailable: repo ? appUpdateAvailable({ installedVersion: installed?.version ?? null, latestVersion: repo.lastSeenTag }) : null,
+        updateAvailable: repo
+          ? appUpdateAvailable({ installedVersion: installed?.version ?? null, latestVersion: repo.lastSeenTag })
+          : null,
         registry: {
           state,
           latestVersion: state === 'update-available' ? latestVersion : null,
@@ -506,7 +542,12 @@ export class DockerService {
  * Runs `task` for the items in order with at most `size` running at a time – a new one starts as soon as any finishes
  * (not when a whole batch is done). `stop` is asked before each item is started.
  */
-async function inPool<T>(items: readonly T[], size: number, task: (item: T) => Promise<void>, stop: () => boolean = () => false): Promise<void> {
+async function inPool<T>(
+  items: readonly T[],
+  size: number,
+  task: (item: T) => Promise<void>,
+  stop: () => boolean = () => false,
+): Promise<void> {
   let next = 0;
   const worker = async (): Promise<void> => {
     while (next < items.length && !stop()) {

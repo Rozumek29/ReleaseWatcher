@@ -59,7 +59,9 @@ describe('web sources (provider web)', () => {
   const request = async (method: string, url: string, payload?: unknown) => {
     const response = await fetch(new URL(url, baseUrl), {
       method,
-      ...(payload === undefined ? {} : { body: JSON.stringify(payload), headers: { 'content-type': 'application/json' } }),
+      ...(payload === undefined
+        ? {}
+        : { body: JSON.stringify(payload), headers: { 'content-type': 'application/json' } }),
     });
     const text = await response.text();
     return { status: response.status, body: text ? JSON.parse(text) : null };
@@ -71,7 +73,12 @@ describe('web sources (provider web)', () => {
     const instance = await buildApp({
       store: repositoryStore,
       settings,
-      source: new ProviderReleaseSource({ github: git, gitea: git, gitlab: git, web: new WebReleaseSource({ fetch: fakeFetch }) }),
+      source: new ProviderReleaseSource({
+        github: git,
+        gitea: git,
+        gitlab: git,
+        web: new WebReleaseSource({ fetch: fakeFetch }),
+      }),
       notifiers: [notifier],
       log: silentLogger,
       auth: { requireAuth: false },
@@ -96,7 +103,12 @@ describe('web sources (provider web)', () => {
   afterEach(() => app.close());
 
   const addAmp = (extra: Record<string, unknown> = {}) =>
-    request('POST', '/api/repositories', { name: 'AMP', webSource: { url: AMP_URL, ...RSS }, versionPattern: AMP_PATTERN, ...extra });
+    request('POST', '/api/repositories', {
+      name: 'AMP',
+      webSource: { url: AMP_URL, ...RSS },
+      versionPattern: AMP_PATTERN,
+      ...extra,
+    });
 
   it('adds a web source and sets the baseline without notifying', async () => {
     const created = await addAmp();
@@ -152,14 +164,25 @@ describe('web sources (provider web)', () => {
     assert.equal(notifier.sent.length, 0);
 
     // Once dated, it is announced; a later release still is.
-    pages.set(AMP_URL, { body: feed(item('2.1.0', 'Mon, 12 Jan 2026 10:00:00 +0000'), backport, major), contentType: 'application/rss+xml' });
-    await request('POST', `/api/repositories/${repo.id}/check`);
     pages.set(AMP_URL, {
-      body: feed(item('2.1.1', 'Tue, 13 Jan 2026 10:00:00 +0000'), item('2.1.0', 'Mon, 12 Jan 2026 10:00:00 +0000'), backport, major),
+      body: feed(item('2.1.0', 'Mon, 12 Jan 2026 10:00:00 +0000'), backport, major),
       contentType: 'application/rss+xml',
     });
     await request('POST', `/api/repositories/${repo.id}/check`);
-    assert.deepEqual(notifier.sent.map((n) => n.release.tag), ['2.1.0', '2.1.1']);
+    pages.set(AMP_URL, {
+      body: feed(
+        item('2.1.1', 'Tue, 13 Jan 2026 10:00:00 +0000'),
+        item('2.1.0', 'Mon, 12 Jan 2026 10:00:00 +0000'),
+        backport,
+        major,
+      ),
+      contentType: 'application/rss+xml',
+    });
+    await request('POST', `/api/repositories/${repo.id}/check`);
+    assert.deepEqual(
+      notifier.sent.map((n) => n.release.tag),
+      ['2.1.0', '2.1.1'],
+    );
   });
 
   it('sends a custom User-Agent', async () => {
@@ -172,11 +195,17 @@ describe('web sources (provider web)', () => {
     assert.equal(noName.status, 400);
     assert.ok(noName.body.errors.name);
 
-    const badUrl = await request('POST', '/api/repositories', { name: 'X', webSource: { ...RSS, url: 'ftp://example.com' } });
+    const badUrl = await request('POST', '/api/repositories', {
+      name: 'X',
+      webSource: { ...RSS, url: 'ftp://example.com' },
+    });
     assert.equal(badUrl.status, 400);
     assert.ok(badUrl.body.errors['webSource.url']);
 
-    const textWithoutPattern = await request('POST', '/api/repositories', { name: 'X', webSource: { url: TRUENAS_URL, format: 'text' } });
+    const textWithoutPattern = await request('POST', '/api/repositories', {
+      name: 'X',
+      webSource: { url: TRUENAS_URL, format: 'text' },
+    });
     assert.equal(textWithoutPattern.status, 400);
     assert.ok(textWithoutPattern.body.errors.versionPattern);
 
@@ -188,7 +217,10 @@ describe('web sources (provider web)', () => {
 
   it('refuses a second source with the same name on the same host', async () => {
     await addAmp();
-    const again = await request('POST', '/api/repositories', { name: 'amp', webSource: { url: 'https://discourse.cubecoders.com/latest.rss', ...RSS } });
+    const again = await request('POST', '/api/repositories', {
+      name: 'amp',
+      webSource: { url: 'https://discourse.cubecoders.com/latest.rss', ...RSS },
+    });
     assert.equal(again.status, 409);
   });
 
@@ -225,7 +257,10 @@ describe('web sources (provider web)', () => {
     assert.ok(preview.body.releases.some((r: { version: string }) => r.version === '25.04.2.6'));
     assert.equal(store.list().length, 0);
 
-    const feed = await request('POST', '/api/web-sources/preview', { webSource: { url: AMP_URL, ...RSS }, versionPattern: AMP_PATTERN });
+    const feed = await request('POST', '/api/web-sources/preview', {
+      webSource: { url: AMP_URL, ...RSS },
+      versionPattern: AMP_PATTERN,
+    });
     assert.equal(feed.body.order, 'date');
     assert.deepEqual(
       feed.body.releases.map((r: { version: string }) => r.version),
@@ -237,17 +272,25 @@ describe('web sources (provider web)', () => {
 
   it('reports pages that cannot be read', async () => {
     pages.set('https://blocked.example/', { status: 403, body: 'Forbidden', contentType: 'text/plain' });
-    const blocked = await request('POST', '/api/web-sources/preview', { webSource: { url: 'https://blocked.example/', format: 'text' }, versionPattern: '(\\d+)' });
+    const blocked = await request('POST', '/api/web-sources/preview', {
+      webSource: { url: 'https://blocked.example/', format: 'text' },
+      versionPattern: '(\\d+)',
+    });
     assert.equal(blocked.status, 502);
     assert.match(blocked.body.detail, /block automated requests/);
 
     pages.set('https://json.example/', { body: '<html>', contentType: 'text/html' });
-    const notJson = await request('POST', '/api/web-sources/preview', { webSource: { url: 'https://json.example/', format: 'json', version: 'version' } });
+    const notJson = await request('POST', '/api/web-sources/preview', {
+      webSource: { url: 'https://json.example/', format: 'json', version: 'version' },
+    });
     assert.equal(notJson.status, 400);
     assert.ok(notJson.body.errors['webSource.format']);
 
     pages.set('https://huge.example/', { body: 'x'.repeat(MAX_WEB_SOURCE_BYTES + 1), contentType: 'text/plain' });
-    const huge = await request('POST', '/api/web-sources/preview', { webSource: { url: 'https://huge.example/', format: 'text' }, versionPattern: '(\\d+)' });
+    const huge = await request('POST', '/api/web-sources/preview', {
+      webSource: { url: 'https://huge.example/', format: 'text' },
+      versionPattern: '(\\d+)',
+    });
     assert.equal(huge.status, 502);
     assert.match(huge.body.detail, /larger than/);
   });

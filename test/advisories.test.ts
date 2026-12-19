@@ -81,7 +81,9 @@ describe('range notations (louislam/uptime-kuma advisories)', () => {
 
   it('does not flag 2.5.12 for GHSA-c7hf-c5p5-5g6h', () => {
     const a = advisory('GHSA-c7hf-c5p5-5g6h', 1, null, {
-      vulnerabilities: [{ packageName: 'uptime-kuma', vulnerableRange: '>= 2.0.0 && <= 2.1.3 ', patchedVersions: '2.2.0' }],
+      vulnerabilities: [
+        { packageName: 'uptime-kuma', vulnerableRange: '>= 2.0.0 && <= 2.1.3 ', patchedVersions: '2.2.0' },
+      ],
     });
     assert.equal(advisoryAffects(a, '2.5.12'), false);
     assert.equal(advisoryAffects(a, '2.1.3'), true);
@@ -101,7 +103,9 @@ describe('patched versions', () => {
 
   it('do not flag versions at or above the fix (clidey/whodb GHSA-x3h5-pr45-fx4r)', () => {
     const a = advisory('GHSA-x3h5-pr45-fx4r', 1, '>= 0.104.0', {
-      vulnerabilities: [{ packageName: 'github.com/clidey/whodb/core', vulnerableRange: '>= 0.104.0', patchedVersions: '0.135.0' }],
+      vulnerabilities: [
+        { packageName: 'github.com/clidey/whodb/core', vulnerableRange: '>= 0.104.0', patchedVersions: '0.135.0' },
+      ],
     });
     assert.equal(advisoryAffects(a, '0.139.0'), false);
     assert.equal(advisoryAffects(a, '0.135.0'), false);
@@ -137,7 +141,13 @@ describe('patched versions', () => {
 
   it('keep a range that opens again above the newest fix (OSV)', () => {
     const a = advisory('OSV-reopened', 1, '< 1.0.0 || >= 2.0.0, < 2.1.0 || >= 3.0.0', {
-      vulnerabilities: [{ packageName: 'app', vulnerableRange: '< 1.0.0 || >= 2.0.0, < 2.1.0 || >= 3.0.0', patchedVersions: '1.0.0, 2.1.0' }],
+      vulnerabilities: [
+        {
+          packageName: 'app',
+          vulnerableRange: '< 1.0.0 || >= 2.0.0, < 2.1.0 || >= 3.0.0',
+          patchedVersions: '1.0.0, 2.1.0',
+        },
+      ],
     });
     assert.equal(advisoryAffects(a, '3.5.0'), true);
     assert.equal(advisoryAffects(a, '2.5.0'), false);
@@ -169,12 +179,19 @@ describe('summaries', () => {
     ];
     assert.deepEqual(summarizeAdvisories(list, ['2.0.0']), { total: 2, affecting: 1, highestSeverity: 'low' });
     assert.deepEqual(summarizeAdvisories(list, ['5.0.0']), { total: 2, affecting: 0, highestSeverity: 'critical' });
-    assert.deepEqual(summarizeAdvisories(list, ['5.0.0', '0.9.0']), { total: 2, affecting: 2, highestSeverity: 'critical' });
+    assert.deepEqual(summarizeAdvisories(list, ['5.0.0', '0.9.0']), {
+      total: 2,
+      affecting: 2,
+      highestSeverity: 'critical',
+    });
     assert.deepEqual(summarizeAdvisories([], []), { total: 0, affecting: 0, highestSeverity: null });
   });
 
   it('sorts newest first', () => {
-    assert.deepEqual(sortAdvisories([advisory('a', 1), advisory('b', 3), advisory('c', 2)]).map((a) => a.id), ['b', 'c', 'a']);
+    assert.deepEqual(
+      sortAdvisories([advisory('a', 1), advisory('b', 3), advisory('c', 2)]).map((a) => a.id),
+      ['b', 'c', 'a'],
+    );
   });
 
   it('normalizes GitHub severities', () => {
@@ -193,7 +210,10 @@ describe('summaries', () => {
     // Fetched at 12:00:10 (by this run or a manual check) – next run at 18:00.
     assert.equal(advisoriesDue(new Date(2026, 10, 20, 12, 0, 10).toISOString(), everySixHours, now), false);
     // Missed runs (e.g. the app was down) are caught up.
-    assert.equal(advisoriesDue(new Date(2026, 10, 19, 1, 0).toISOString(), everySixHours, new Date(2026, 10, 20, 9, 0)), true);
+    assert.equal(
+      advisoriesDue(new Date(2026, 10, 19, 1, 0).toISOString(), everySixHours, new Date(2026, 10, 20, 9, 0)),
+      true,
+    );
     // An invalid schedule never makes them due.
     assert.equal(advisoriesDue(new Date(2026, 10, 1).toISOString(), null, now), false);
   });
@@ -213,9 +233,21 @@ describe('GitHubReleaseSource.getSecurityAdvisories', () => {
         published_at: '2026-10-01T00:00:00Z',
         updated_at: '2026-10-02T00:00:00Z',
         withdrawn_at: null,
-        vulnerabilities: [{ package: { name: 'widget' }, vulnerable_version_range: '< 1.2.0', patched_versions: '1.2.0' }],
+        vulnerabilities: [
+          { package: { name: 'widget' }, vulnerable_version_range: '< 1.2.0', patched_versions: '1.2.0' },
+        ],
       },
-      { ghsa_id: 'GHSA-gone', cve_id: null, html_url: '', summary: 'x', severity: 'low', published_at: '2026-09-01T00:00:00Z', updated_at: null, withdrawn_at: '2026-09-02T00:00:00Z', vulnerabilities: [] },
+      {
+        ghsa_id: 'GHSA-gone',
+        cve_id: null,
+        html_url: '',
+        summary: 'x',
+        severity: 'low',
+        published_at: '2026-09-01T00:00:00Z',
+        updated_at: null,
+        withdrawn_at: '2026-09-02T00:00:00Z',
+        vulnerabilities: [],
+      },
     ];
     const source = new GitHubReleaseSource({
       apiBaseUrl: 'https://api.github.test',
@@ -229,7 +261,10 @@ describe('GitHubReleaseSource.getSecurityAdvisories', () => {
       }) as unknown as typeof fetch,
     });
 
-    const first = await source.getSecurityAdvisories({ provider: 'github', host: null, owner: 'acme', name: 'widget' }, null);
+    const first = await source.getSecurityAdvisories(
+      { provider: 'github', host: null, owner: 'acme', name: 'widget' },
+      null,
+    );
     assert.equal(first.etag, '"a1"');
     assert.deepEqual(first.advisories, [
       {
@@ -248,7 +283,10 @@ describe('GitHubReleaseSource.getSecurityAdvisories', () => {
     ]);
     assert.match(requests[0]!.url, /\/repos\/acme\/widget\/security-advisories\?state=published/);
 
-    const second = await source.getSecurityAdvisories({ provider: 'github', host: null, owner: 'acme', name: 'widget' }, '"a1"');
+    const second = await source.getSecurityAdvisories(
+      { provider: 'github', host: null, owner: 'acme', name: 'widget' },
+      '"a1"',
+    );
     assert.equal(second.notModified, true);
     assert.equal(requests[1]!.headers['If-None-Match'], '"a1"');
   });
@@ -278,7 +316,10 @@ describe('OSV.dev', () => {
         modified: '2026-05-02T00:00:00Z',
         database_specific: { severity: 'MODERATE' },
         affected: [
-          { package: { ecosystem: 'npm', name: 'n8n' }, ranges: [{ type: 'SEMVER', events: [{ introduced: '0' }, { fixed: '1.81.0' }] }] },
+          {
+            package: { ecosystem: 'npm', name: 'n8n' },
+            ranges: [{ type: 'SEMVER', events: [{ introduced: '0' }, { fixed: '1.81.0' }] }],
+          },
           { package: { ecosystem: 'npm', name: 'other' }, ranges: [{ type: 'SEMVER', events: [{ introduced: '0' }] }] },
         ],
       },
@@ -310,12 +351,24 @@ describe('OSV.dev', () => {
       fetch: (async (_url: URL, init: RequestInit) => {
         bodies.push(JSON.parse(String(init.body)));
         return bodies.length === 1
-          ? Response.json({ vulns: [{ id: 'A', summary: 'a' }, { id: 'W', summary: 'w', withdrawn: '2026-01-01T00:00:00Z' }], next_page_token: 't1' })
+          ? Response.json({
+              vulns: [
+                { id: 'A', summary: 'a' },
+                { id: 'W', summary: 'w', withdrawn: '2026-01-01T00:00:00Z' },
+              ],
+              next_page_token: 't1',
+            })
           : Response.json({ vulns: [{ id: 'B', summary: 'b' }] });
       }) as unknown as typeof fetch,
     });
     const result = await client.queryPackage('npm', 'n8n');
-    assert.deepEqual(result.map((a) => a.id), ['A', 'B']);
-    assert.deepEqual(bodies, [{ package: { ecosystem: 'npm', name: 'n8n' } }, { package: { ecosystem: 'npm', name: 'n8n' }, page_token: 't1' }]);
+    assert.deepEqual(
+      result.map((a) => a.id),
+      ['A', 'B'],
+    );
+    assert.deepEqual(bodies, [
+      { package: { ecosystem: 'npm', name: 'n8n' } },
+      { package: { ecosystem: 'npm', name: 'n8n' }, page_token: 't1' },
+    ]);
   });
 });

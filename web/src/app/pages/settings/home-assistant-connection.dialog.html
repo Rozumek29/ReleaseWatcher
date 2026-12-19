@@ -1,11 +1,24 @@
-<dialog #dialog class="dialog" (close)="close()" appBackdropClose [keepOpen]="changed()" (backdropClose)="close()" aria-labelledby="home-assistant-dialog-title">
+<dialog
+  #dialog
+  class="dialog"
+  (close)="close()"
+  appBackdropClose
+  [keepOpen]="changed()"
+  (backdropClose)="close()"
+  aria-labelledby="home-assistant-dialog-title"
+>
   @if (data(); as d) {
     <form class="dialog-card" (ngSubmit)="save()">
       <header class="dialog-head">
         <app-icon name="home" [size]="22" />
         <div class="head-text">
-          <h2 id="home-assistant-dialog-title">{{ d.connection ? 'Edit ' + d.connection.name : 'Add Home Assistant' }}</h2>
-          <p>ReleaseWatcher reads the update entities – it changes nothing in Home Assistant unless installing is switched on below.</p>
+          <h2 id="home-assistant-dialog-title">
+            {{ d.connection ? 'Edit ' + d.connection.name : 'Add Home Assistant' }}
+          </h2>
+          <p>
+            ReleaseWatcher reads the update entities – it changes nothing in Home Assistant unless
+            installing is switched on below.
+          </p>
         </div>
         <button type="button" class="icon-btn" (click)="close()" aria-label="Close" title="Close">
           <app-icon name="close" />
@@ -48,7 +61,11 @@
               [required]="needsToken()"
               [class.invalid]="errors()['token']"
             />
-            <button type="button" class="btn btn-ghost btn-sm" (click)="showToken.set(!showToken())">
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm"
+              (click)="showToken.set(!showToken())"
+            >
               {{ showToken() ? 'Hide' : 'Show' }}
             </button>
           </div>
@@ -58,19 +75,25 @@
           <span class="hint">
             @if (d.connection) {
               @if (needsToken()) {
-                The saved token is only sent to the address it was saved for – enter it again for the new one.
+                The saved token is only sent to the address it was saved for – enter it again for
+                the new one.
               } @else {
                 Leave empty to keep the current one.
               }
             }
-            Home Assistant → your profile → <em>Security</em> → <em>Long-lived access tokens</em>. Such a token cannot be
-            limited to reading, so create it for a user without administrator rights – unless updates are to be
-            installed from ReleaseWatcher (below).
+            Home Assistant → your profile → <em>Security</em> → <em>Long-lived access tokens</em>.
+            Such a token cannot be limited to reading, so create it for a user without administrator
+            rights – unless updates are to be installed from ReleaseWatcher (below).
           </span>
         </div>
 
         <div class="test-row">
-          <button type="button" class="btn btn-secondary" (click)="test()" [disabled]="testing() || !url.trim() || (needsToken() && !token.trim())">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="test()"
+            [disabled]="testing() || !url.trim() || (needsToken() && !token.trim())"
+          >
             @if (testing()) {
               <app-icon name="refresh" [size]="16" class="spin" /> Testing…
             } @else {
@@ -86,14 +109,27 @@
 
         <div class="field">
           <label for="home-assistant-name">Name <span class="optional">optional</span></label>
-          <input id="home-assistant-name" class="input" name="name" [(ngModel)]="name" placeholder="Home" autocomplete="off" [class.invalid]="errors()['name']" />
+          <input
+            id="home-assistant-name"
+            class="input"
+            name="name"
+            [(ngModel)]="name"
+            placeholder="Home"
+            autocomplete="off"
+            [class.invalid]="errors()['name']"
+          />
           @if (errors()['name']; as e) {
             <span class="error">{{ e }}</span>
           }
         </div>
 
         @if (d.connection) {
-          <app-switch [checked]="isEnabled()" label="Check on schedule" [showLabel]="true" (toggled)="isEnabled.set(!isEnabled())" />
+          <app-switch
+            [checked]="isEnabled()"
+            label="Check on schedule"
+            [showLabel]="true"
+            (toggled)="isEnabled.set(!isEnabled())"
+          />
         }
 
         <div class="field">
@@ -104,11 +140,13 @@
             (toggled)="installEnabled.set(!installEnabled())"
           />
           <span class="hint">
-            Off by default: updates are only read. When on, an <strong>Install</strong> button appears next to updates Home
-            Assistant offers – it installs exactly that version, with a backup first where Home Assistant supports one.
-            Home Assistant lets only administrators install updates and restart, so this needs the token of a user
-            <strong>with</strong> administrator rights. Custom integrations need a restart of Home Assistant afterwards –
-            the connection's <strong>Restart</strong> button on the Home Assistant page does it.
+            Off by default: updates are only read. When on, an <strong>Install</strong> button
+            appears next to updates Home Assistant offers – it installs exactly that version, with a
+            backup first where Home Assistant supports one. Home Assistant lets only administrators
+            install updates and restart, so this needs the token of a user
+            <strong>with</strong> administrator rights. Custom integrations need a restart of Home
+            Assistant afterwards – the connection's <strong>Restart</strong> button on the Home
+            Assistant page does it.
           </span>
         </div>
       </div>

@@ -1,11 +1,25 @@
-<dialog #dialog class="dialog" (close)="close()" appBackdropClose [keepOpen]="changed()" (backdropClose)="close()" aria-labelledby="host-dialog-title">
+<dialog
+  #dialog
+  class="dialog"
+  (close)="close()"
+  appBackdropClose
+  [keepOpen]="changed()"
+  (backdropClose)="close()"
+  aria-labelledby="host-dialog-title"
+>
   @if (data(); as d) {
     <form class="dialog-card" (ngSubmit)="save()">
       <header class="dialog-head">
         <app-icon name="server" [size]="22" />
         <div class="head-text">
           <h2 id="host-dialog-title">{{ title(d) }}</h2>
-          <p>{{ type() === 'proxmox' ? 'ReleaseWatcher runs pct and qm on the node over SSH.' : 'ReleaseWatcher checks the system packages and runs your update commands over SSH.' }}</p>
+          <p>
+            {{
+              type() === 'proxmox'
+                ? 'ReleaseWatcher runs pct and qm on the node over SSH.'
+                : 'ReleaseWatcher checks the system packages and runs your update commands over SSH.'
+            }}
+          </p>
         </div>
         <button type="button" class="icon-btn" (click)="close()" aria-label="Close" title="Close">
           <app-icon name="close" />
@@ -44,7 +58,9 @@
             class="input mono"
             name="address"
             [(ngModel)]="address"
-            [placeholder]="type() === 'proxmox' ? 'pve.lan or 192.168.1.10' : 'vps.example.com or 203.0.113.10'"
+            [placeholder]="
+              type() === 'proxmox' ? 'pve.lan or 192.168.1.10' : 'vps.example.com or 203.0.113.10'
+            "
             autocomplete="off"
             spellcheck="false"
             required
@@ -58,7 +74,16 @@
         <div class="form-row">
           <div class="field">
             <label for="host-port">Port</label>
-            <input id="host-port" class="input" type="number" name="port" min="1" max="65535" [(ngModel)]="port" [class.invalid]="errors()['port']" />
+            <input
+              id="host-port"
+              class="input"
+              type="number"
+              name="port"
+              min="1"
+              max="65535"
+              [(ngModel)]="port"
+              [class.invalid]="errors()['port']"
+            />
             @if (errors()['port']; as e) {
               <span class="error">{{ e }}</span>
             }
@@ -83,7 +108,13 @@
 
         <div class="field">
           <label for="host-key">SSH key</label>
-          <select id="host-key" class="input" name="sshKeyId" [(ngModel)]="sshKeyId" [class.invalid]="errors()['sshKeyId']">
+          <select
+            id="host-key"
+            class="input"
+            name="sshKeyId"
+            [(ngModel)]="sshKeyId"
+            [class.invalid]="errors()['sshKeyId']"
+          >
             <option [ngValue]="null">– none yet –</option>
             @for (k of keys() ?? []; track k.id) {
               <option [ngValue]="k.id">{{ k.name }}</option>
@@ -94,26 +125,34 @@
           }
           <span class="hint">
             @if (keys()?.length === 0) {
-              <strong>No SSH keys yet</strong> – add or generate one under Settings → Connections → SSH keys first.
+              <strong>No SSH keys yet</strong> – add or generate one under Settings → Connections →
+              SSH keys first.
             } @else {
               Keys are managed under Settings → Connections → SSH keys.
             }
-            The host must accept its public key
-            (<code>~/.ssh/authorized_keys</code> of the user). A user other than <code>root</code> needs passwordless
-            <code>sudo</code>.
+            The host must accept its public key (<code>~/.ssh/authorized_keys</code> of the user). A
+            user other than <code>root</code> needs passwordless <code>sudo</code>.
           </span>
         </div>
 
         @if (type() === 'proxmox' && d.host) {
           <div class="field">
             <label for="host-backup">Backup storage</label>
-            <select id="host-backup" class="input" name="backupStorage" [(ngModel)]="backupStorage" [class.invalid]="errors()['backupStorage']">
+            <select
+              id="host-backup"
+              class="input"
+              name="backupStorage"
+              [(ngModel)]="backupStorage"
+              [class.invalid]="errors()['backupStorage']"
+            >
               <option value="">– none (no backups before updates) –</option>
               @if (backupStorage && !hasStorage(backupStorage)) {
                 <option [value]="backupStorage">{{ backupStorage }}</option>
               }
               @for (st of storages() ?? []; track st.name) {
-                <option [value]="st.name" [disabled]="st.status !== 'active'">{{ storageLabel(st) }}</option>
+                <option [value]="st.name" [disabled]="st.status !== 'active'">
+                  {{ storageLabel(st) }}
+                </option>
               }
             </select>
             @if (errors()['backupStorage']; as e) {
@@ -123,15 +162,23 @@
               <span class="error">Could not list storages: {{ e }}</span>
             }
             <span class="hint">
-              Storage of this node for <code>vzdump</code> backups made before updates of its guests (snapshot mode; kept
-              according to the storage's retention settings).
+              Storage of this node for <code>vzdump</code> backups made before updates of its guests
+              (snapshot mode; kept according to the storage's retention settings).
             </span>
           </div>
         }
 
         <div class="field">
           <label for="host-name">Name <span class="optional">optional</span></label>
-          <input id="host-name" class="input" name="name" [(ngModel)]="name" [placeholder]="address || 'Shown in lists and notifications'" autocomplete="off" [class.invalid]="errors()['name']" />
+          <input
+            id="host-name"
+            class="input"
+            name="name"
+            [(ngModel)]="name"
+            [placeholder]="address || 'Shown in lists and notifications'"
+            autocomplete="off"
+            [class.invalid]="errors()['name']"
+          />
           @if (errors()['name']; as e) {
             <span class="error">{{ e }}</span>
           }

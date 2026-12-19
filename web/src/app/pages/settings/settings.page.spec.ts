@@ -7,9 +7,20 @@ import { settle } from '../../testing';
 import { SettingsPage } from './settings.page';
 
 const settings: AppSettings = {
-  discord: { webhookConfigured: false, webhookUrlMasked: null, webhookSource: null, mention: null, username: 'ReleaseWatcher' },
+  discord: {
+    webhookConfigured: false,
+    webhookUrlMasked: null,
+    webhookSource: null,
+    mention: null,
+    username: 'ReleaseWatcher',
+  },
   github: { tokenConfigured: false, tokenMasked: null, tokenSource: null },
-  polling: { releaseCron: '*/15 * * * *', releaseCronSource: 'env', advisoryCron: '0 */6 * * *', advisoryCronSource: 'env' },
+  polling: {
+    releaseCron: '*/15 * * * *',
+    releaseCronSource: 'env',
+    advisoryCron: '0 */6 * * *',
+    advisoryCronSource: 'env',
+  },
   docker: { checkCron: '0 */6 * * *', checkCronSource: 'env' },
   homeAssistant: { checkCron: '0 */6 * * *', checkCronSource: 'env' },
   proxmox: {
@@ -83,7 +94,9 @@ describe('SettingsPage', () => {
     expect(el.querySelector('.quota-meta')?.textContent).toContain('Loading');
     expect(el.querySelector('.quota .meter')).not.toBeNull();
 
-    http.expectOne('/api/github/rate-limit').flush({ limit: 60, remaining: 42, resetAt: '2026-01-01T00:00:00Z' });
+    http
+      .expectOne('/api/github/rate-limit')
+      .flush({ limit: 60, remaining: 42, resetAt: '2026-01-01T00:00:00Z' });
     await settle(fixture);
 
     expect(el.querySelector('.quota-meta')?.textContent).toContain('42');
@@ -97,7 +110,9 @@ describe('SettingsPage', () => {
     const input = el.querySelector<HTMLInputElement>('#webhook')!;
     input.value = 'not-a-url';
     input.dispatchEvent(new Event('input'));
-    el.querySelector<HTMLButtonElement>('section[aria-labelledby=discord-title] button[type=submit]')!.click();
+    el.querySelector<HTMLButtonElement>(
+      'section[aria-labelledby=discord-title] button[type=submit]',
+    )!.click();
 
     const request = http.expectOne('/api/settings');
     expect(request.request.method).toBe('PUT');
@@ -130,9 +145,11 @@ describe('SettingsPage', () => {
     const submit = section.querySelector<HTMLButtonElement>('button[type=submit]')!;
     expect(submit.disabled).toBe(true);
 
-    const hourly = [...section.querySelectorAll<HTMLButtonElement>('[aria-label="Release check schedule"] .preset')].find(
-      (b) => b.textContent?.trim() === 'Hourly',
-    )!;
+    const hourly = [
+      ...section.querySelectorAll<HTMLButtonElement>(
+        '[aria-label="Release check schedule"] .preset',
+      ),
+    ].find((b) => b.textContent?.trim() === 'Hourly')!;
     hourly.click();
     await settle(fixture);
     expect(hourly.getAttribute('aria-checked')).toBe('true');
@@ -150,7 +167,12 @@ describe('SettingsPage', () => {
 
     const save = http.expectOne('/api/settings');
     expect(save.request.method).toBe('PUT');
-    expect(save.request.body).toEqual({ releaseCheckCron: '0 * * * *', advisoryCheckCron: '30 4 * * *', dockerCheckCron: '15 */12 * * *', homeAssistantCheckCron: '0 */6 * * *' });
+    expect(save.request.body).toEqual({
+      releaseCheckCron: '0 * * * *',
+      advisoryCheckCron: '30 4 * * *',
+      dockerCheckCron: '15 */12 * * *',
+      homeAssistantCheckCron: '0 */6 * * *',
+    });
     save.flush(
       { status: 400, errors: { advisoryCheckCron: ['minute must be between 0 and 59, got 61.'] } },
       { status: 400, statusText: 'Bad Request' },
@@ -273,7 +295,9 @@ describe('SettingsPage', () => {
     save.flush({ ...settings, email: { ...settings.email, configured: true } });
     await settle(fixture);
 
-    [...email.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Send test'))!.click();
+    [...email.querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => b.textContent?.includes('Send test'))!
+      .click();
     const test = http.expectOne('/api/notifiers/test');
     expect(test.request.body).toEqual({ notifier: 'email' });
     test.flush({ sent: ['email'], failed: [] });
@@ -334,7 +358,9 @@ describe('SettingsPage', () => {
     await settle(fixture);
 
     advisories.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
-    http.expectOne('/api/settings').flush({ ...settings, advisories: { ...settings.advisories, osv: false } });
+    http
+      .expectOne('/api/settings')
+      .flush({ ...settings, advisories: { ...settings.advisories, osv: false } });
     await settle(fixture);
     expect(advisories.querySelector('app-unsaved-changes')).toBeNull();
     // The unsaved schedule survives saving another section.
@@ -362,6 +388,9 @@ describe('SettingsPage', () => {
     await settle(fixture);
     expect(submit.disabled).toBe(false);
     submit.click();
-    expect(http.expectOne('/api/settings').request.body).toEqual({ advisoriesGithub: true, advisoriesOsv: false });
+    expect(http.expectOne('/api/settings').request.body).toEqual({
+      advisoriesGithub: true,
+      advisoriesOsv: false,
+    });
   });
 });

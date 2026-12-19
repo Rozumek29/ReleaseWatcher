@@ -20,7 +20,8 @@ const passkey: PasskeyInfo = {
 const session = (overrides: Partial<SessionInfo>): SessionInfo => ({
   id: 'aaaa',
   method: 'password',
-  userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36',
+  userAgent:
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36',
   ip: '192.168.1.10',
   createdAt: '2026-01-01T00:00:00Z',
   lastSeenAt: '2026-01-01T00:00:00Z',
@@ -73,7 +74,12 @@ const pocketId = (overrides: Partial<OidcSettings> = {}): OidcSettings =>
     ...overrides,
   });
 
-const linked = { issuer: 'https://id.example.test', subject: 'user-1', label: 'alex', linkedAt: '2026-01-01T00:00:00Z' };
+const linked = {
+  issuer: 'https://id.example.test',
+  subject: 'user-1',
+  label: 'alex',
+  linkedAt: '2026-01-01T00:00:00Z',
+};
 
 const type = (el: HTMLElement, selector: string, value: string) => {
   const input = el.querySelector<HTMLInputElement>(selector)!;
@@ -123,7 +129,11 @@ describe('AccountPage', () => {
     http.expectOne('/api/auth/passkeys').flush(passkeys);
     http.expectOne('/api/auth/sessions').flush([
       session({ id: 'me', current: true }),
-      session({ id: 'phone', method: 'passkey', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1' }),
+      session({
+        id: 'phone',
+        method: 'passkey',
+        userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1',
+      }),
     ]);
     http.expectOne('/api/auth/api-tokens').flush(apiTokens);
     http.expectOne({ method: 'GET', url: '/api/auth/oidc' }).flush(oidc);
@@ -141,7 +151,10 @@ describe('AccountPage', () => {
     expect(el.textContent).toContain('This browser');
     expect(el.textContent).toContain('Safari on iOS');
     // The current session cannot be ended from the list, the other one can.
-    expect([...el.querySelectorAll('.session')].map((s) => !!s.querySelector('button'))).toEqual([false, true]);
+    expect([...el.querySelectorAll('.session')].map((s) => !!s.querySelector('button'))).toEqual([
+      false,
+      true,
+    ]);
   });
 
   it('changes the password with the current one', async () => {
@@ -165,7 +178,12 @@ describe('AccountPage', () => {
       username: 'admin',
       newPassword: 'another long password',
     });
-    request.flush({ setupRequired: false, authenticated: true, username: 'admin', hasPasskeys: true });
+    request.flush({
+      setupRequired: false,
+      authenticated: true,
+      username: 'admin',
+      hasPasskeys: true,
+    });
     await settle(fixture);
     http.expectOne('/api/auth/sessions').flush([session({ id: 'me', current: true })]);
     await settle(fixture);
@@ -182,14 +200,25 @@ describe('AccountPage', () => {
     el.querySelector<HTMLButtonElement>('.password-login button[type=submit]')!.click();
     await settle(fixture);
     http.expectNone('/api/auth/account');
-    expect(el.querySelector('.password-login .error')?.textContent).toContain('Enter your current password.');
+    expect(el.querySelector('.password-login .error')?.textContent).toContain(
+      'Enter your current password.',
+    );
 
     type(el, '#password-login-current', 'correct horse battery');
     await settle(fixture);
     el.querySelector<HTMLButtonElement>('.password-login button[type=submit]')!.click();
     const request = http.expectOne('/api/auth/account');
-    expect(request.request.body).toEqual({ currentPassword: 'correct horse battery', passwordLogin: false });
-    request.flush({ setupRequired: false, authenticated: true, username: 'admin', hasPasskeys: true, passwordLogin: false });
+    expect(request.request.body).toEqual({
+      currentPassword: 'correct horse battery',
+      passwordLogin: false,
+    });
+    request.flush({
+      setupRequired: false,
+      authenticated: true,
+      username: 'admin',
+      hasPasskeys: true,
+      passwordLogin: false,
+    });
     await settle(fixture);
     http.expectOne('/api/auth/sessions').flush([session({ id: 'me', current: true })]);
     await settle(fixture);
@@ -201,8 +230,12 @@ describe('AccountPage', () => {
 
   it('needs a passkey before password sign-in can be turned off', async () => {
     const { el } = await create(true, true, []);
-    expect(el.querySelector<HTMLButtonElement>('.password-login [role=switch]')!.disabled).toBe(true);
-    expect(el.querySelector('.password-login')?.textContent).toContain('Add a passkey or link single sign-on to turn this off.');
+    expect(el.querySelector<HTMLButtonElement>('.password-login [role=switch]')!.disabled).toBe(
+      true,
+    );
+    expect(el.querySelector('.password-login')?.textContent).toContain(
+      'Add a passkey or link single sign-on to turn this off.',
+    );
   });
 
   it('adds and removes passkeys', async () => {
@@ -220,8 +253,12 @@ describe('AccountPage', () => {
 
     el.querySelector<HTMLButtonElement>('[aria-label="Remove passkey Laptop"]')!.click();
     await settle(fixture);
-    [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === 'Remove')!.click();
-    http.expectOne('/api/auth/passkeys/cred%2B1').flush(null, { status: 204, statusText: 'No Content' });
+    [...el.querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => b.textContent?.trim() === 'Remove')!
+      .click();
+    http
+      .expectOne('/api/auth/passkeys/cred%2B1')
+      .flush(null, { status: 204, statusText: 'No Content' });
     await settle(fixture);
     expect(el.textContent).not.toContain('Laptop');
   });
@@ -234,18 +271,33 @@ describe('AccountPage', () => {
 
   it('signs out the other sessions', async () => {
     const { fixture, el } = await create();
-    [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Sign out other sessions'))!.click();
-    http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/auth/sessions').flush({ ended: 1 });
+    [...el.querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => b.textContent?.includes('Sign out other sessions'))!
+      .click();
+    http
+      .expectOne((r) => r.method === 'DELETE' && r.url === '/api/auth/sessions')
+      .flush({ ended: 1 });
     await settle(fixture);
     http.expectOne('/api/auth/sessions').flush([session({ id: 'me', current: true })]);
     await settle(fixture);
     expect(el.querySelectorAll('.session').length).toBe(1);
   });
   it('lists API tokens without their value', async () => {
-    const { el } = await create(true, true, [passkey], [
-      apiToken({ lastUsedAt: '2026-01-02T00:00:00Z', lastUsedIp: '10.0.0.5' }),
-      apiToken({ id: 2, name: 'Script', scope: 'full', expiresAt: '2026-01-05T12:00:00Z', expired: true }),
-    ]);
+    const { el } = await create(
+      true,
+      true,
+      [passkey],
+      [
+        apiToken({ lastUsedAt: '2026-01-02T00:00:00Z', lastUsedIp: '10.0.0.5' }),
+        apiToken({
+          id: 2,
+          name: 'Script',
+          scope: 'full',
+          expiresAt: '2026-01-05T12:00:00Z',
+          expired: true,
+        }),
+      ],
+    );
     const text = el.querySelector('[aria-labelledby=tokens-title]')!.textContent!;
     expect(text).toContain('Homepage');
     expect(text).toContain('Read only');
@@ -260,7 +312,8 @@ describe('AccountPage', () => {
 
   it('creates an API token and shows its value once', async () => {
     const { fixture, el } = await create();
-    const submit = () => el.querySelector<HTMLButtonElement>('.token-form button[type=submit]')!.click();
+    const submit = () =>
+      el.querySelector<HTMLButtonElement>('.token-form button[type=submit]')!.click();
     submit();
     await settle(fixture);
     http.expectNone('/api/auth/api-tokens');
@@ -273,12 +326,17 @@ describe('AccountPage', () => {
     submit();
     const request = http.expectOne((r) => r.method === 'POST' && r.url === '/api/auth/api-tokens');
     expect(request.request.body).toEqual({ name: 'Homepage', scope: 'read', expiresInDays: null });
-    request.flush({ ...apiToken({ id: 7 }), token: 'rw_AbCd1234secret' }, { status: 201, statusText: 'Created' });
+    request.flush(
+      { ...apiToken({ id: 7 }), token: 'rw_AbCd1234secret' },
+      { status: 201, statusText: 'Created' },
+    );
     await settle(fixture);
     expect(el.querySelector('.new-token code')!.textContent).toBe('rw_AbCd1234secret');
     expect(el.querySelectorAll('[aria-labelledby=tokens-title] .list-item').length).toBe(1);
 
-    [...el.querySelectorAll<HTMLButtonElement>('.new-token button')].find((b) => b.textContent?.trim() === 'Done')!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('.new-token button')]
+      .find((b) => b.textContent?.trim() === 'Done')!
+      .click();
     await settle(fixture);
     expect(el.querySelector('.new-token')).toBeNull();
     expect(el.textContent).not.toContain('rw_AbCd1234secret');
@@ -304,15 +362,23 @@ describe('AccountPage', () => {
     const { fixture, el } = await create(true, true, [passkey], [apiToken({ id: 3 })]);
     el.querySelector<HTMLButtonElement>('[aria-label="Revoke API token Homepage"]')!.click();
     await settle(fixture);
-    [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === 'Revoke')!.click();
-    http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/auth/api-tokens/3').flush(null, { status: 204, statusText: 'No Content' });
+    [...el.querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => b.textContent?.trim() === 'Revoke')!
+      .click();
+    http
+      .expectOne((r) => r.method === 'DELETE' && r.url === '/api/auth/api-tokens/3')
+      .flush(null, { status: 204, statusText: 'No Content' });
     await settle(fixture);
-    expect(el.querySelector('[aria-labelledby=tokens-title]')!.textContent).toContain('No API tokens yet.');
+    expect(el.querySelector('[aria-labelledby=tokens-title]')!.textContent).toContain(
+      'No API tokens yet.',
+    );
   });
   it('sets up single sign-on: sends only changed fields and shows the redirect URI', async () => {
     const { fixture, el } = await create();
     expect(el.textContent).toContain('Not set up.');
-    expect(el.querySelector<HTMLInputElement>('#sso-redirect')!.value).toBe('https://watcher.test/api/auth/oidc/callback');
+    expect(el.querySelector<HTMLInputElement>('#sso-redirect')!.value).toBe(
+      'https://watcher.test/api/auth/oidc/callback',
+    );
     expect(el.querySelector('.sso-link-action')).toBeNull();
     const unsaved = () => el.querySelector('.sso-form app-unsaved-changes');
     expect(unsaved()).toBeNull();
@@ -340,7 +406,14 @@ describe('AccountPage', () => {
     });
     request.flush(pocketId());
     await settle(fixture);
-    http.expectOne('/api/auth/state').flush({ setupRequired: false, authenticated: true, username: 'admin', hasPasskeys: true, passwordLogin: true, oidcLogin: null });
+    http.expectOne('/api/auth/state').flush({
+      setupRequired: false,
+      authenticated: true,
+      username: 'admin',
+      hasPasskeys: true,
+      passwordLogin: true,
+      oidcLogin: null,
+    });
     await settle(fixture);
     expect(unsaved()).toBeNull();
     expect(el.querySelector<HTMLInputElement>('#sso-secret')!.placeholder).toBe('to…alue');
@@ -349,13 +422,21 @@ describe('AccountPage', () => {
     const link = el.querySelector<HTMLButtonElement>('.sso-link-action button')!;
     expect(link.textContent).toContain('Link with Pocket ID');
     link.click();
-    http.expectOne({ method: 'POST', url: '/api/auth/oidc/link' }).flush({ url: 'https://id.example.test/authorize?x' });
+    http
+      .expectOne({ method: 'POST', url: '/api/auth/oidc/link' })
+      .flush({ url: 'https://id.example.test/authorize?x' });
     await settle(fixture);
     expect(openExternal).toHaveBeenCalledWith('https://id.example.test/authorize?x');
   });
 
   it('keeps values from the environment unless they are changed', async () => {
-    const { fixture, el } = await create(true, true, [passkey], [], pocketId({ issuerSource: 'env', clientIdSource: 'env' }));
+    const { fixture, el } = await create(
+      true,
+      true,
+      [passkey],
+      [],
+      pocketId({ issuerSource: 'env', clientIdSource: 'env' }),
+    );
     expect(el.querySelector('.sso-form')?.textContent).toContain('OIDC_ISSUER');
     type(el, '#sso-name', 'SSO');
     type(el, '#sso-current', 'correct horse battery');
@@ -365,7 +446,14 @@ describe('AccountPage', () => {
     el.querySelector<HTMLButtonElement>('.sso-form button[type=submit]')!.click();
     const request = http.expectOne({ method: 'PUT', url: '/api/auth/oidc' });
     expect(request.request.body).toEqual({ currentPassword: 'correct horse battery', name: 'SSO' });
-    request.flush({ status: 400, title: 'Invalid request.', errors: { currentPassword: ['The current password is wrong.'] } }, { status: 400, statusText: 'Bad Request' });
+    request.flush(
+      {
+        status: 400,
+        title: 'Invalid request.',
+        errors: { currentPassword: ['The current password is wrong.'] },
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
     await settle(fixture);
     expect(el.querySelector('.sso-form')?.textContent).toContain('The current password is wrong.');
   });
@@ -376,16 +464,28 @@ describe('AccountPage', () => {
     expect(el.querySelector('.sso-link .badge')?.textContent).toContain('Linked');
     expect(el.querySelector('.sso-link-action')).toBeNull();
     // Single sign-on is enough to turn the password off.
-    expect(el.querySelector<HTMLButtonElement>('.password-login [role=switch]')!.disabled).toBe(false);
+    expect(el.querySelector<HTMLButtonElement>('.password-login [role=switch]')!.disabled).toBe(
+      false,
+    );
 
-    const unlink = () => [...el.querySelectorAll<HTMLButtonElement>('.sso-link button')].find((b) => b.textContent?.includes('Unlink'))!;
+    const unlink = () =>
+      [...el.querySelectorAll<HTMLButtonElement>('.sso-link button')].find((b) =>
+        b.textContent?.includes('Unlink'),
+      )!;
     unlink().click();
     await settle(fixture);
     expect(el.querySelector('.sso-link')?.textContent).toContain('Unlink?');
     el.querySelector<HTMLButtonElement>('.sso-link .btn-danger-ghost')!.click();
     http.expectOne({ method: 'DELETE', url: '/api/auth/oidc/link' }).flush(null);
     await settle(fixture);
-    http.expectOne('/api/auth/state').flush({ setupRequired: false, authenticated: true, username: 'admin', hasPasskeys: false, passwordLogin: true, oidcLogin: null });
+    http.expectOne('/api/auth/state').flush({
+      setupRequired: false,
+      authenticated: true,
+      username: 'admin',
+      hasPasskeys: false,
+      passwordLogin: true,
+      oidcLogin: null,
+    });
     await settle(fixture);
     http.expectOne({ method: 'GET', url: '/api/auth/oidc' }).flush(pocketId());
     await settle(fixture);
@@ -397,7 +497,9 @@ describe('AccountPage', () => {
 
   it('cannot unlink single sign-on while it is the only way to sign in', async () => {
     const { el } = await create(true, false, [], [], pocketId({ link: linked }));
-    const unlink = [...el.querySelectorAll<HTMLButtonElement>('.sso-link button')].find((b) => b.textContent?.includes('Unlink'))!;
+    const unlink = [...el.querySelectorAll<HTMLButtonElement>('.sso-link button')].find((b) =>
+      b.textContent?.includes('Unlink'),
+    )!;
     expect(unlink.disabled).toBe(true);
     expect(el.querySelector('.password-login')?.textContent).toContain('--enable-password-login');
   });
@@ -405,10 +507,22 @@ describe('AccountPage', () => {
   it('reports the result of linking sent back by the server', async () => {
     const navigate = vi.spyOn(Router.prototype, 'navigate').mockResolvedValue(true);
     try {
-      const { fixture } = await create(true, true, [passkey], [], pocketId({ link: linked }), { sso: 'linked' });
-      http.expectOne('/api/auth/state').flush({ setupRequired: false, authenticated: true, username: 'admin', hasPasskeys: true, passwordLogin: true, oidcLogin: 'Pocket ID' });
+      const { fixture } = await create(true, true, [passkey], [], pocketId({ link: linked }), {
+        sso: 'linked',
+      });
+      http.expectOne('/api/auth/state').flush({
+        setupRequired: false,
+        authenticated: true,
+        username: 'admin',
+        hasPasskeys: true,
+        passwordLogin: true,
+        oidcLogin: 'Pocket ID',
+      });
       await settle(fixture);
-      expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { sso: null, ssoError: null }, replaceUrl: true }));
+      expect(navigate).toHaveBeenCalledWith(
+        [],
+        expect.objectContaining({ queryParams: { sso: null, ssoError: null }, replaceUrl: true }),
+      );
     } finally {
       navigate.mockRestore();
     }

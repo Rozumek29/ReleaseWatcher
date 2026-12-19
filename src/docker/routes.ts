@@ -94,7 +94,10 @@ export function dockerRoutes(deps: DockerRoutesDeps) {
         if (input instanceof Response) return input;
         const endpoint = store.addEndpoint(input.name, input.url);
         service.startEndpointCheck(endpoint);
-        return Response.json(endpointDto(endpoint), { status: 201, headers: { Location: `/api/docker/endpoints/${endpoint.id}` } });
+        return Response.json(endpointDto(endpoint), {
+          status: 201,
+          headers: { Location: `/api/docker/endpoints/${endpoint.id}` },
+        });
       },
     },
     '/api/docker/endpoints/test': {
@@ -149,7 +152,10 @@ export function dockerRoutes(deps: DockerRoutesDeps) {
           if (error instanceof EndpointBusyError) return problem(409, error.message);
           throw error;
         }
-        return Response.json(endpointDto(endpoint), { status: 202, headers: { Location: `/api/docker/endpoints/${endpoint.id}` } });
+        return Response.json(endpointDto(endpoint), {
+          status: 202,
+          headers: { Location: `/api/docker/endpoints/${endpoint.id}` },
+        });
       },
     },
     '/api/docker/containers/:id': {
@@ -158,13 +164,21 @@ export function dockerRoutes(deps: DockerRoutesDeps) {
         const body = await readBody(req, containerSchema);
         if (!container) return problem(404, 'Docker container not found.');
         const linkAuto = body.linkAuto ?? (body.repositoryId !== undefined ? false : container.linkAuto);
-        const repositoryId = linkAuto ? null : body.repositoryId === undefined ? container.repositoryId : body.repositoryId;
+        const repositoryId = linkAuto
+          ? null
+          : body.repositoryId === undefined
+            ? container.repositoryId
+            : body.repositoryId;
         if (repositoryId !== null && !deps.repositories.get(repositoryId)) {
           return validationProblem('repositoryId', 'The repository is not watched (any more).');
         }
         const updated = { ...container, ignored: body.ignored ?? container.ignored, linkAuto, repositoryId };
         store.saveChoices(updated);
-        if (repositoryId !== null && !updated.ignored && (container.linkAuto || repositoryId !== container.repositoryId)) {
+        if (
+          repositoryId !== null &&
+          !updated.ignored &&
+          (container.linkAuto || repositoryId !== container.repositoryId)
+        ) {
           deps.onLinked?.({ kind: 'docker', id: container.id }, repositoryId);
         }
         const [view] = service.describe([store.getContainer(container.id)!]);

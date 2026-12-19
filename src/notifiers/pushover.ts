@@ -1,4 +1,11 @@
-import { type MessageOptions, type MessagePriority, PUSHOVER_HTML, renderBody, type SimpleMessage, truncate } from './message.ts';
+import {
+  type MessageOptions,
+  type MessagePriority,
+  PUSHOVER_HTML,
+  renderBody,
+  type SimpleMessage,
+  truncate,
+} from './message.ts';
 import { postWithRetry, SimpleNotifier } from './simple.ts';
 
 export interface PushoverOptions extends MessageOptions {
@@ -34,13 +41,17 @@ export class PushoverNotifier extends SimpleNotifier<PushoverOptions> {
   }
 }
 
-export function buildPushoverForm(message: SimpleMessage, options: Pick<PushoverOptions, 'userKey' | 'appToken'>): URLSearchParams {
+export function buildPushoverForm(
+  message: SimpleMessage,
+  options: Pick<PushoverOptions, 'userKey' | 'appToken'>,
+): URLSearchParams {
   const form = new URLSearchParams({
     token: options.appToken ?? '',
     user: options.userKey ?? '',
     title: truncate(message.title, MAX_TITLE),
     // Pushover rejects an empty message.
-    message: renderBody(message, PUSHOVER_HTML, MAX_MESSAGE) || PUSHOVER_HTML.escape(truncate(message.title, MAX_MESSAGE)),
+    message:
+      renderBody(message, PUSHOVER_HTML, MAX_MESSAGE) || PUSHOVER_HTML.escape(truncate(message.title, MAX_MESSAGE)),
     html: '1',
     priority: PRIORITY[message.priority],
   });

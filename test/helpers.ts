@@ -42,7 +42,12 @@ export function release(tag: string, day: number, isPrerelease = false): Release
   };
 }
 
-export function advisory(id: string, day: number, vulnerableRange: string | null = '< 2.0.0', extra: Partial<SecurityAdvisory> = {}): SecurityAdvisory {
+export function advisory(
+  id: string,
+  day: number,
+  vulnerableRange: string | null = '< 2.0.0',
+  extra: Partial<SecurityAdvisory> = {},
+): SecurityAdvisory {
   return {
     id,
     source: 'github',
@@ -109,7 +114,11 @@ export class FakeSource implements ReleaseSource {
     );
   }
 
-  async getSecurityAdvisories(_repo: RepositoryRef, etag: string | null, token?: string | null): Promise<AdvisoryFetchResult> {
+  async getSecurityAdvisories(
+    _repo: RepositoryRef,
+    etag: string | null,
+    token?: string | null,
+  ): Promise<AdvisoryFetchResult> {
     this.advisoryCalls++;
     this.lastToken = token;
     if (this.advisoryError) {
@@ -204,8 +213,10 @@ export class FakeShell implements NodeShell {
   /** Units stopped with `detachedStopCommand`. */
   readonly stoppedUnits: string[] = [];
   private readonly stopWaiters = new Map<string, () => void>();
-  private readonly handlers: [RegExp, Partial<CommandResult> | ((command: string) => Partial<CommandResult> | Promise<Partial<CommandResult>>)][] =
-    [];
+  private readonly handlers: [
+    RegExp,
+    Partial<CommandResult> | ((command: string) => Partial<CommandResult> | Promise<Partial<CommandResult>>),
+  ][] = [];
 
   on(
     pattern: RegExp,
@@ -272,7 +283,12 @@ export class FakeShell implements NodeShell {
       options.onOutput?.(result.output);
       await new Promise<void>((resolve) => this.stopWaiters.set(unit, resolve));
       // The output was streamed already – run() passes on only the end marker.
-      return { exitCode: 0, output: `${result.output}\n${token} exit lost\n`, timedOut: false, streamed: result.output.length };
+      return {
+        exitCode: 0,
+        output: `${result.output}\n${token} exit lost\n`,
+        timedOut: false,
+        streamed: result.output.length,
+      };
     }
     return ok(`${result.output}\n${token} exit ${result.exitCode}\n`);
   }
@@ -281,7 +297,10 @@ export class FakeShell implements NodeShell {
   private async answer(command: string): Promise<CommandResult> {
     this.commands.push(command);
     const handler = this.handlers.find(([pattern]) => pattern.test(command))?.[1];
-    const partial = typeof handler === 'function' ? await handler(command) : (handler ?? { exitCode: 127, output: 'command not found' });
+    const partial =
+      typeof handler === 'function'
+        ? await handler(command)
+        : (handler ?? { exitCode: 127, output: 'command not found' });
     return { exitCode: 0, output: '', timedOut: false, ...partial };
   }
 
@@ -395,8 +414,21 @@ export class FakeKeyTool implements KeyTool {
 /** Saves a key and a Proxmox node host in the database (what Settings → Hosts does); returns the host. */
 export function addProxmoxHost(store: RepositoryStore, name = 'pve'): Host {
   const hosts = new HostStore(store.database, store.secretBox);
-  const sshKeyId = hosts.addKey({ name: `${name} key`, privateKey: TEST_PRIVATE_KEY, publicKey: null, fingerprint: null });
-  return hosts.addHost({ type: 'proxmox', name, address: `${name}.lan`, port: 22, user: 'root', sshKeyId, backupStorage: null });
+  const sshKeyId = hosts.addKey({
+    name: `${name} key`,
+    privateKey: TEST_PRIVATE_KEY,
+    publicKey: null,
+    fingerprint: null,
+  });
+  return hosts.addHost({
+    type: 'proxmox',
+    name,
+    address: `${name}.lan`,
+    port: 22,
+    user: 'root',
+    sshKeyId,
+    backupStorage: null,
+  });
 }
 
 /** Registry with fixed tag → digest maps per repository (`registry/repository`); records the requests. */
@@ -444,5 +476,14 @@ export const digest = (seed: string): string => `sha256:${seed.repeat(64).slice(
 
 /** A running container as an engine lists it. */
 export function engineContainer(name: string, image: string, extra: Partial<EngineContainer> = {}): EngineContainer {
-  return { id: name.padEnd(64, '0').slice(0, 64), name, image, imageId: digest('f'), state: 'running', labels: {}, repoDigests: [], ...extra };
+  return {
+    id: name.padEnd(64, '0').slice(0, 64),
+    name,
+    image,
+    imageId: digest('f'),
+    state: 'running',
+    labels: {},
+    repoDigests: [],
+    ...extra,
+  };
 }

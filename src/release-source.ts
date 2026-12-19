@@ -14,7 +14,8 @@ import { isPrereleaseTag, looksLikeVersionTag, parseVersion } from './version.ts
  * A repository and what of it is read: releases (default) or tags, filtered by an optional version pattern; for a web
  * source (provider `web`) the page and its locators.
  */
-export type ReleaseQuery = RepositoryRef & Partial<Pick<WatchedRepository, 'releaseSource' | 'versionPattern' | 'webSource'>>;
+export type ReleaseQuery = RepositoryRef &
+  Partial<Pick<WatchedRepository, 'releaseSource' | 'versionPattern' | 'webSource'>>;
 
 export interface ReleaseFetchResult {
   releases: ReleaseInfo[];
@@ -98,7 +99,9 @@ export class ProviderReleaseSource implements ReleaseSource {
   getSecurityAdvisories(repo: RepositoryRef, etag: string | null, token?: string | null): Promise<AdvisoryFetchResult> {
     const source = this.sources[repo.provider];
     if (!source.getSecurityAdvisories) {
-      return Promise.reject(new Error(`${PROVIDER_LABELS[repo.provider]} has no security advisories (${fullName(repo)}).`));
+      return Promise.reject(
+        new Error(`${PROVIDER_LABELS[repo.provider]} has no security advisories (${fullName(repo)}).`),
+      );
     }
     return source.getSecurityAdvisories(repo, etag, token);
   }
@@ -110,7 +113,10 @@ export class ProviderReleaseSource implements ReleaseSource {
  * are kept ({@link looksLikeVersionTag} – not `build-20231010`). Throws `PatternError` when the pattern is invalid or
  * too slow.
  */
-export async function applyVersionPattern(result: ReleaseFetchResult, query: ReleaseQuery): Promise<ReleaseFetchResult> {
+export async function applyVersionPattern(
+  result: ReleaseFetchResult,
+  query: ReleaseQuery,
+): Promise<ReleaseFetchResult> {
   const tags = query.releaseSource === 'tags';
   if (result.notModified || (!query.versionPattern && !tags)) {
     return result;
@@ -118,7 +124,10 @@ export async function applyVersionPattern(result: ReleaseFetchResult, query: Rel
   if (!query.versionPattern) {
     return { ...result, releases: result.releases.filter((r) => looksLikeVersionTag(r.tag)) };
   }
-  const matches = await matchPattern(query.versionPattern, result.releases.map((r) => r.tag));
+  const matches = await matchPattern(
+    query.versionPattern,
+    result.releases.map((r) => r.tag),
+  );
   const releases = result.releases.flatMap((release, i): ReleaseInfo[] => {
     const version = matches[i]?.[0];
     if (version === undefined) {
@@ -140,7 +149,9 @@ function pickedVersion(release: ReleaseInfo, version: string): Pick<ReleaseInfo,
     return { tag: version, isPrerelease: true };
   }
   const suffix = parseVersion(release.tag)?.prerelease ?? '';
-  return suffix ? { tag: `${version}-${suffix}`, isPrerelease: true } : { tag: version, isPrerelease: release.isPrerelease };
+  return suffix
+    ? { tag: `${version}-${suffix}`, isPrerelease: true }
+    : { tag: version, isPrerelease: release.isPrerelease };
 }
 
 /** Shared request options of the instance clients. */
@@ -174,11 +185,18 @@ export const isJson = (response: Response): boolean => /\bjson\b/i.test(response
 /** Throws a {@link ReleaseSourceError} for an error status or a response that is not JSON. */
 export async function ensureJson(response: Response, label: string): Promise<void> {
   if (!response.ok) {
-    throw new ReleaseSourceError(`${label} API returned ${response.status}: ${truncate(await response.text(), 300)}`, response.status);
+    throw new ReleaseSourceError(
+      `${label} API returned ${response.status}: ${truncate(await response.text(), 300)}`,
+      response.status,
+    );
   }
   if (!isJson(response)) {
-    throw new ReleaseSourceError(`${label} API did not answer with JSON – is this the right host and provider?`, response.status);
+    throw new ReleaseSourceError(
+      `${label} API did not answer with JSON – is this the right host and provider?`,
+      response.status,
+    );
   }
 }
 
-export const truncate = (value: string, max: number): string => (value.length <= max ? value : `${value.slice(0, max)}…`);
+export const truncate = (value: string, max: number): string =>
+  value.length <= max ? value : `${value.slice(0, max)}…`;

@@ -25,21 +25,32 @@ describe('HomeAssistantConnections', () => {
     await settle(fixture);
     const el = fixture.nativeElement as HTMLElement;
     const button = (text: string) =>
-      [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim().startsWith(text))!;
+      [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+        b.textContent?.trim().startsWith(text),
+      )!;
     const type = (selector: string, value: string) => {
       const input = el.querySelector<HTMLInputElement>(selector)!;
       input.value = value;
       input.dispatchEvent(new Event('input'));
     };
     const submit = () =>
-      el.querySelector<HTMLFormElement>('app-home-assistant-connection-dialog form')!.dispatchEvent(new Event('submit'));
+      el
+        .querySelector<HTMLFormElement>('app-home-assistant-connection-dialog form')!
+        .dispatchEvent(new Event('submit'));
     return { http, fixture, el, button, type, submit };
   };
 
   it('lists the connections with their address, masked token and state', async () => {
     const { el } = await setup([
       haConnection(),
-      haConnection({ id: 2, name: 'Cabin', url: 'https://cabin.example.com', isEnabled: false, lastCheckedAt: null, lastError: 'Could not reach Home Assistant' }),
+      haConnection({
+        id: 2,
+        name: 'Cabin',
+        url: 'https://cabin.example.com',
+        isEnabled: false,
+        lastCheckedAt: null,
+        lastError: 'Could not reach Home Assistant',
+      }),
     ]);
     expect(el.textContent).toContain('http://homeassistant.local:8123');
     expect(el.textContent).toContain('eyJh…k3Xw');
@@ -62,17 +73,31 @@ describe('HomeAssistantConnections', () => {
     await settle(fixture);
     button('Test connection').click();
     const test = http.expectOne({ method: 'POST', url: '/api/home-assistant/connections/test' });
-    expect(test.request.body).toEqual({ url: 'http://homeassistant.local:8123', token: 'secret-token', id: null });
+    expect(test.request.body).toEqual({
+      url: 'http://homeassistant.local:8123',
+      token: 'secret-token',
+      id: null,
+    });
     test.flush({ components: 12 });
     await settle(fixture);
-    expect(el.querySelector('.test-result')?.textContent).toContain('12 update entities name a repository');
+    expect(el.querySelector('.test-result')?.textContent).toContain(
+      '12 update entities name a repository',
+    );
     submit();
     const add = http.expectOne({ method: 'POST', url: '/api/home-assistant/connections' });
     // No name given: the host of the address.
-    expect(add.request.body).toEqual({ name: 'homeassistant.local', url: 'http://homeassistant.local:8123', token: 'secret-token', isEnabled: true, installEnabled: false });
+    expect(add.request.body).toEqual({
+      name: 'homeassistant.local',
+      url: 'http://homeassistant.local:8123',
+      token: 'secret-token',
+      isEnabled: true,
+      installEnabled: false,
+    });
     add.flush(haConnection({ name: 'homeassistant.local', isChecking: true }));
     await settle(fixture);
-    http.expectOne('/api/home-assistant/connections').flush([haConnection({ name: 'homeassistant.local' })]);
+    http
+      .expectOne('/api/home-assistant/connections')
+      .flush([haConnection({ name: 'homeassistant.local' })]);
     await settle(fixture);
     expect(el.textContent).toContain('homeassistant.local');
   });
@@ -92,8 +117,21 @@ describe('HomeAssistantConnections', () => {
     await settle(fixture);
     submit();
     const put = http.expectOne({ method: 'PUT', url: '/api/home-assistant/connections/1' });
-    expect(put.request.body).toEqual({ name: 'Flat', url: 'http://homeassistant.local:8123', token: null, isEnabled: true, installEnabled: false });
-    put.flush({ status: 400, title: 'One or more validation errors occurred.', errors: { url: ['Enter a full URL.'] } }, { status: 400, statusText: 'Bad Request' });
+    expect(put.request.body).toEqual({
+      name: 'Flat',
+      url: 'http://homeassistant.local:8123',
+      token: null,
+      isEnabled: true,
+      installEnabled: false,
+    });
+    put.flush(
+      {
+        status: 400,
+        title: 'One or more validation errors occurred.',
+        errors: { url: ['Enter a full URL.'] },
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
     await settle(fixture);
     expect(el.querySelector('.error')?.textContent).toContain('Enter a full URL.');
   });
@@ -101,7 +139,9 @@ describe('HomeAssistantConnections', () => {
   it('checks and removes a connection', async () => {
     const { http, fixture, el, button } = await setup([haConnection()]);
     button('Check now').click();
-    http.expectOne({ method: 'POST', url: '/api/home-assistant/connections/1/check' }).flush(haConnection());
+    http
+      .expectOne({ method: 'POST', url: '/api/home-assistant/connections/1/check' })
+      .flush(haConnection());
     await settle(fixture);
     button('Remove').click();
     await settle(fixture);
@@ -117,7 +157,9 @@ describe('HomeAssistantConnections', () => {
     const { http, fixture, el, button, submit } = await setup([haConnection()]);
     button('Edit').click();
     await settle(fixture);
-    el.querySelector<HTMLButtonElement>('app-home-assistant-connection-dialog app-switch button')!.click();
+    el.querySelector<HTMLButtonElement>(
+      'app-home-assistant-connection-dialog app-switch button',
+    )!.click();
     await settle(fixture);
     submit();
     const put = http.expectOne({ method: 'PUT', url: '/api/home-assistant/connections/1' });
@@ -145,7 +187,9 @@ describe('HomeAssistantConnections', () => {
     expect(el.textContent).not.toContain('Installs updates');
     button('Edit').click();
     await settle(fixture);
-    const toggle = [...el.querySelectorAll<HTMLElement>('app-switch')].find((x) => x.textContent?.includes('Install updates from ReleaseWatcher'))!;
+    const toggle = [...el.querySelectorAll<HTMLElement>('app-switch')].find((x) =>
+      x.textContent?.includes('Install updates from ReleaseWatcher'),
+    )!;
     toggle.querySelector<HTMLElement>('button, input')!.click();
     await settle(fixture);
     submit();
@@ -153,9 +197,10 @@ describe('HomeAssistantConnections', () => {
     expect(put.request.body.installEnabled).toBe(true);
     put.flush(haConnection({ installEnabled: true }));
     await settle(fixture);
-    http.expectOne('/api/home-assistant/connections').flush([haConnection({ installEnabled: true })]);
+    http
+      .expectOne('/api/home-assistant/connections')
+      .flush([haConnection({ installEnabled: true })]);
     await settle(fixture);
     expect(el.textContent).toContain('Installs updates');
   });
-
 });

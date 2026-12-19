@@ -123,7 +123,10 @@ export function upgradeBackupInput(input: BackupInput): BackupInput {
   if (input.schemaVersion >= 2) return input;
   const settings = input.settings
     ? Object.fromEntries(
-        Object.entries(input.settings).map(([key, value]) => [key === 'notifyAptUpdates' ? 'notifyPackageUpdates' : key, value]),
+        Object.entries(input.settings).map(([key, value]) => [
+          key === 'notifyAptUpdates' ? 'notifyPackageUpdates' : key,
+          value,
+        ]),
       )
     : input.settings;
   return {

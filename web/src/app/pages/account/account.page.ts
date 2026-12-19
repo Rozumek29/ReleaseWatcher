@@ -151,7 +151,11 @@ export class AccountPage implements OnInit {
 
   private applyOidc(oidc: OidcSettings): void {
     this.oidc.set(oidc);
-    this.ssoSaved = { issuer: oidc.issuer ?? '', clientId: oidc.clientId ?? '', name: oidc.name ?? '' };
+    this.ssoSaved = {
+      issuer: oidc.issuer ?? '',
+      clientId: oidc.clientId ?? '',
+      name: oidc.name ?? '',
+    };
     this.ssoIssuer = this.ssoSaved.issuer;
     this.ssoClientId = this.ssoSaved.clientId;
     this.ssoName = this.ssoSaved.name;
@@ -163,7 +167,11 @@ export class AccountPage implements OnInit {
   protected ssoChanged(): boolean {
     return (
       !sameValues(
-        { issuer: this.ssoIssuer.trim(), clientId: this.ssoClientId.trim(), name: this.ssoName.trim() },
+        {
+          issuer: this.ssoIssuer.trim(),
+          clientId: this.ssoClientId.trim(),
+          name: this.ssoName.trim(),
+        },
         this.ssoSaved,
       ) ||
       !!this.ssoClientSecret ||
@@ -180,8 +188,10 @@ export class AccountPage implements OnInit {
     // Only changed fields: an unchanged value from the environment must stay an environment value.
     const update: OidcSettingsUpdate = { currentPassword: this.ssoPassword };
     const changed = (value: string, saved: string) => value.trim() !== saved;
-    if (changed(this.ssoIssuer, this.ssoSaved.issuer)) update.issuer = this.ssoIssuer.trim() || null;
-    if (changed(this.ssoClientId, this.ssoSaved.clientId)) update.clientId = this.ssoClientId.trim() || null;
+    if (changed(this.ssoIssuer, this.ssoSaved.issuer))
+      update.issuer = this.ssoIssuer.trim() || null;
+    if (changed(this.ssoClientId, this.ssoSaved.clientId))
+      update.clientId = this.ssoClientId.trim() || null;
     if (changed(this.ssoName, this.ssoSaved.name)) update.name = this.ssoName.trim() || null;
     if (this.ssoClientSecret.trim()) {
       update.clientSecret = this.ssoClientSecret.trim();
@@ -248,7 +258,11 @@ export class AccountPage implements OnInit {
 
   /** Whether the user name or a new password was entered but not saved (the current password alone is no change). */
   protected accountChanged(): boolean {
-    return this.username.trim() !== (this.auth.username() ?? '') || !!this.newPassword || !!this.confirmPassword;
+    return (
+      this.username.trim() !== (this.auth.username() ?? '') ||
+      !!this.newPassword ||
+      !!this.confirmPassword
+    );
   }
 
   protected async saveAccount(): Promise<void> {
@@ -393,7 +407,9 @@ export class AccountPage implements OnInit {
   protected async endOtherSessions(): Promise<void> {
     try {
       const { ended } = await this.auth.endOtherSessions();
-      this.toast.success(ended > 0 ? `Signed out ${ended} other session(s).` : 'No other sessions.');
+      this.toast.success(
+        ended > 0 ? `Signed out ${ended} other session(s).` : 'No other sessions.',
+      );
       await this.reloadSessions();
     } catch (error) {
       this.toast.error(error);
@@ -473,20 +489,28 @@ export class AccountPage implements OnInit {
     if (!userAgent) {
       return 'Unknown browser';
     }
-    const browser =
-      /Edg\//.test(userAgent) ? 'Edge'
-      : /OPR\//.test(userAgent) ? 'Opera'
-      : /Firefox\//.test(userAgent) ? 'Firefox'
-      : /Chrome\//.test(userAgent) ? 'Chrome'
-      : /Safari\//.test(userAgent) ? 'Safari'
-      : null;
-    const os =
-      /Windows/.test(userAgent) ? 'Windows'
-      : /Android/.test(userAgent) ? 'Android'
-      : /iPhone|iPad/.test(userAgent) ? 'iOS'
-      : /Mac OS X/.test(userAgent) ? 'macOS'
-      : /Linux/.test(userAgent) ? 'Linux'
-      : null;
+    const browser = /Edg\//.test(userAgent)
+      ? 'Edge'
+      : /OPR\//.test(userAgent)
+        ? 'Opera'
+        : /Firefox\//.test(userAgent)
+          ? 'Firefox'
+          : /Chrome\//.test(userAgent)
+            ? 'Chrome'
+            : /Safari\//.test(userAgent)
+              ? 'Safari'
+              : null;
+    const os = /Windows/.test(userAgent)
+      ? 'Windows'
+      : /Android/.test(userAgent)
+        ? 'Android'
+        : /iPhone|iPad/.test(userAgent)
+          ? 'iOS'
+          : /Mac OS X/.test(userAgent)
+            ? 'macOS'
+            : /Linux/.test(userAgent)
+              ? 'Linux'
+              : null;
     return browser && os ? `${browser} on ${os}` : (browser ?? os ?? userAgent.slice(0, 60));
   }
 
@@ -505,13 +529,18 @@ const EXPIRY_OPTIONS: readonly { days: number; label: string }[] = [
 
 function defaultPasskeyName(): string {
   const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent;
-  const device =
-    /iPhone/.test(ua) ? 'iPhone'
-    : /iPad/.test(ua) ? 'iPad'
-    : /Android/.test(ua) ? 'Android'
-    : /Windows/.test(ua) ? 'Windows'
-    : /Mac OS X/.test(ua) ? 'Mac'
-    : /Linux/.test(ua) ? 'Linux'
-    : 'This device';
+  const device = /iPhone/.test(ua)
+    ? 'iPhone'
+    : /iPad/.test(ua)
+      ? 'iPad'
+      : /Android/.test(ua)
+        ? 'Android'
+        : /Windows/.test(ua)
+          ? 'Windows'
+          : /Mac OS X/.test(ua)
+            ? 'Mac'
+            : /Linux/.test(ua)
+              ? 'Linux'
+              : 'This device';
   return `${device} passkey`;
 }

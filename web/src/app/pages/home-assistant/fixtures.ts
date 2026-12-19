@@ -1,7 +1,13 @@
-import { HomeAssistantComponent, HomeAssistantConnection, HomeAssistantOverview } from '../../core/models';
+import {
+  HomeAssistantComponent,
+  HomeAssistantConnection,
+  HomeAssistantOverview,
+} from '../../core/models';
 
 /** Test data shared by the Home Assistant specs. */
-export const haConnection = (overrides: Partial<HomeAssistantConnection> = {}): HomeAssistantConnection => ({
+export const haConnection = (
+  overrides: Partial<HomeAssistantConnection> = {},
+): HomeAssistantConnection => ({
   id: 1,
   name: 'Home',
   url: 'http://homeassistant.local:8123',
@@ -18,7 +24,9 @@ export const haConnection = (overrides: Partial<HomeAssistantConnection> = {}): 
   ...overrides,
 });
 
-export const haComponent = (overrides: Partial<HomeAssistantComponent> = {}): HomeAssistantComponent => ({
+export const haComponent = (
+  overrides: Partial<HomeAssistantComponent> = {},
+): HomeAssistantComponent => ({
   id: 1,
   connectionId: 1,
   entityId: 'update.button_card_update',
@@ -32,7 +40,8 @@ export const haComponent = (overrides: Partial<HomeAssistantComponent> = {}): Ho
   versionComparable: true,
   homeAssistantUpdate: true,
   supportsBackup: false,
-  installBlocker: 'Installing from ReleaseWatcher is switched off for this connection – install it in Home Assistant.',
+  installBlocker:
+    'Installing from ReleaseWatcher is switched off for this connection – install it in Home Assistant.',
   isInstalling: false,
   installError: null,
   repository: null,
@@ -41,7 +50,9 @@ export const haComponent = (overrides: Partial<HomeAssistantComponent> = {}): Ho
   ...overrides,
 });
 
-export const haOverview = (overrides: Partial<HomeAssistantOverview> = {}): HomeAssistantOverview => ({
+export const haOverview = (
+  overrides: Partial<HomeAssistantOverview> = {},
+): HomeAssistantOverview => ({
   connections: [haConnection()],
   components: [
     haComponent(),
@@ -69,6 +80,12 @@ export const haOverview = (overrides: Partial<HomeAssistantOverview> = {}): Home
       homeAssistantUpdate: false,
     }),
   ],
-  check: { cron: '0 */6 * * *', isRunning: false, lastRunStartedAt: null, lastRunFinishedAt: null, nextRunAt: null },
+  check: {
+    cron: '0 */6 * * *',
+    isRunning: false,
+    lastRunStartedAt: null,
+    lastRunFinishedAt: null,
+    nextRunAt: null,
+  },
   ...overrides,
 });

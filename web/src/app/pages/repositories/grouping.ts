@@ -31,7 +31,9 @@ function groupKey(repository: WatchedRepository, grouping: RepositoryGrouping): 
   if (grouping === 'owner') {
     const owner = repository.owner.trim().toLowerCase();
     // The same owner name on another host is another owner.
-    return owner ? `owner:${repository.host ? `${repository.host.toLowerCase()}/` : ''}${owner}` : null;
+    return owner
+      ? `owner:${repository.host ? `${repository.host.toLowerCase()}/` : ''}${owner}`
+      : null;
   }
   if (grouping === 'custom') {
     return repository.groupId === null ? null : `group:${repository.groupId}`;
@@ -53,7 +55,11 @@ export function groupRepositories(
 ): ListEntry[] {
   const custom = new Map(customGroups.map((g) => [g.id, g]));
   if (grouping === 'none') {
-    return visible.map((repository) => ({ kind: 'repository', key: `repo:${repository.id}`, repository }));
+    return visible.map((repository) => ({
+      kind: 'repository',
+      key: `repo:${repository.id}`,
+      repository,
+    }));
   }
   const sizes = new Map<string, number>();
   for (const repository of all) {
@@ -90,8 +96,13 @@ export function groupRepositories(
       group.updates++;
     }
   }
-  const sorted = [...groups.values()].sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }));
-  return [...sorted.map((group): ListEntry => ({ kind: 'group', key: group.key, group })), ...single];
+  const sorted = [...groups.values()].sort((a, b) =>
+    a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }),
+  );
+  return [
+    ...sorted.map((group): ListEntry => ({ kind: 'group', key: group.key, group })),
+    ...single,
+  ];
 }
 
 /** Keys of every group the repositories form in a grouping (for "Collapse all"). */
@@ -100,7 +111,9 @@ export function groupKeys(
   grouping: RepositoryGrouping,
   customGroups: readonly RepositoryGroup[] = [],
 ): string[] {
-  return groupRepositories(all, all, grouping, customGroups).flatMap((entry) => (entry.kind === 'group' ? [entry.key] : []));
+  return groupRepositories(all, all, grouping, customGroups).flatMap((entry) =>
+    entry.kind === 'group' ? [entry.key] : [],
+  );
 }
 
 /** Owner as shown on a group card: with the host outside GitHub; web sources are grouped by the host of their page. */

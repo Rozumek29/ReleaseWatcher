@@ -55,7 +55,9 @@ describe('ConnectionsPanel', () => {
     await settle(fixture);
     const el = fixture.nativeElement as HTMLElement;
     const button = (text: string, root: ParentNode = el) =>
-      [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim().startsWith(text))!;
+      [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+        b.textContent?.trim().startsWith(text),
+      )!;
     return { http, fixture, el, button, changed: () => changed };
   };
 
@@ -83,7 +85,12 @@ describe('ConnectionsPanel', () => {
     http.expectOne('/api/ssh-keys').flush([key(1)]);
     await settle(fixture);
     const choices = [...el.querySelectorAll<HTMLButtonElement>('app-host-dialog [role=radio]')];
-    expect(choices.map((c) => [c.querySelector('.type-label')?.textContent, c.getAttribute('aria-checked')])).toEqual([
+    expect(
+      choices.map((c) => [
+        c.querySelector('.type-label')?.textContent,
+        c.getAttribute('aria-checked'),
+      ]),
+    ).toEqual([
       ['Server', 'true'],
       ['Proxmox node', 'false'],
     ]);
@@ -101,7 +108,14 @@ describe('ConnectionsPanel', () => {
     el.querySelector<HTMLFormElement>('app-host-dialog form')!.dispatchEvent(new Event('submit'));
     const add = http.expectOne('/api/hosts');
     expect(add.request.method).toBe('POST');
-    expect(add.request.body).toEqual({ type: 'proxmox', name: 'pve.lan', address: 'pve.lan', port: 22, user: 'root', sshKeyId: 1 });
+    expect(add.request.body).toEqual({
+      type: 'proxmox',
+      name: 'pve.lan',
+      address: 'pve.lan',
+      port: 22,
+      user: 'root',
+      sshKeyId: 1,
+    });
     add.flush(host(1, { targetCount: 0 }));
     await settle(fixture);
     http.expectOne('/api/hosts').flush([host(1, { targetCount: 0 })]);
@@ -121,9 +135,14 @@ describe('ConnectionsPanel', () => {
     el.querySelector<HTMLFormElement>('app-host-dialog form')!.dispatchEvent(new Event('submit'));
     http
       .expectOne('/api/hosts')
-      .flush({ status: 400, errors: { address: ['Enter a host name or IP address.'] } }, { status: 400, statusText: 'Bad Request' });
+      .flush(
+        { status: 400, errors: { address: ['Enter a host name or IP address.'] } },
+        { status: 400, statusText: 'Bad Request' },
+      );
     await settle(fixture);
-    expect(el.querySelector('app-host-dialog .error')?.textContent).toContain('Enter a host name or IP address.');
+    expect(el.querySelector('app-host-dialog .error')?.textContent).toContain(
+      'Enter a host name or IP address.',
+    );
   });
 
   it('adds a server', async () => {
@@ -134,7 +153,9 @@ describe('ConnectionsPanel', () => {
     await settle(fixture);
     // A server is the default choice.
     expect(el.querySelector('app-host-dialog h2')?.textContent).toContain('Add host');
-    expect(el.querySelector('app-host-dialog .head-text p')?.textContent).toContain('system packages');
+    expect(el.querySelector('app-host-dialog .head-text p')?.textContent).toContain(
+      'system packages',
+    );
     const address = el.querySelector<HTMLInputElement>('#host-address')!;
     address.value = 'vps.example.com';
     address.dispatchEvent(new Event('input'));
@@ -153,7 +174,9 @@ describe('ConnectionsPanel', () => {
     name.value = 'Homelab';
     name.dispatchEvent(new Event('input'));
     await settle(fixture);
-    el.querySelector<HTMLFormElement>('app-ssh-key-dialog form')!.dispatchEvent(new Event('submit'));
+    el.querySelector<HTMLFormElement>('app-ssh-key-dialog form')!.dispatchEvent(
+      new Event('submit'),
+    );
     const generate = http.expectOne('/api/ssh-keys/generate');
     expect(generate.request.body).toEqual({ name: 'Homelab' });
     generate.flush(key(5, { name: 'Homelab' }));
@@ -161,7 +184,9 @@ describe('ConnectionsPanel', () => {
     http.expectOne('/api/hosts').flush([]);
     http.expectOne('/api/ssh-keys').flush([key(5, { name: 'Homelab' })]);
     await settle(fixture);
-    expect(el.querySelector<HTMLTextAreaElement>('#key-public')!.value).toBe('ssh-ed25519 AAAA5 releasewatcher');
+    expect(el.querySelector<HTMLTextAreaElement>('#key-public')!.value).toBe(
+      'ssh-ed25519 AAAA5 releasewatcher',
+    );
     expect(el.textContent).toContain('Key Homelab generated');
   });
 
@@ -217,10 +242,22 @@ describe('ConnectionsPanel', () => {
   });
 
   it('lists Docker endpoints with their state', async () => {
-    const { el } = await setup([], [], [
-      dockerEndpoint(),
-      dockerEndpoint({ id: 2, name: 'Pi', url: 'tcp://pi.lan:2375', isEnabled: false, engine: null, lastCheckedAt: null, lastError: 'Could not reach http://pi.lan:2375' }),
-    ]);
+    const { el } = await setup(
+      [],
+      [],
+      [
+        dockerEndpoint(),
+        dockerEndpoint({
+          id: 2,
+          name: 'Pi',
+          url: 'tcp://pi.lan:2375',
+          isEnabled: false,
+          engine: null,
+          lastCheckedAt: null,
+          lastError: 'Could not reach http://pi.lan:2375',
+        }),
+      ],
+    );
     expect(el.textContent).toContain('Docker endpoints');
     expect(el.textContent).toContain('tcp://pi.lan:2375');
     expect(el.textContent).toContain('Paused');
@@ -242,7 +279,11 @@ describe('ConnectionsPanel', () => {
     expect(el.querySelector('.test-result')?.textContent).toContain('12 running container(s)');
     el.querySelector<HTMLButtonElement>('app-docker-endpoint-dialog button[type=submit]')!.click();
     const add = http.expectOne((r) => r.method === 'POST' && r.url === '/api/docker/endpoints');
-    expect(add.request.body).toEqual({ name: 'socket-proxy', url: 'tcp://socket-proxy:2375', isEnabled: true });
+    expect(add.request.body).toEqual({
+      name: 'socket-proxy',
+      url: 'tcp://socket-proxy:2375',
+      isEnabled: true,
+    });
     add.flush(dockerEndpoint({ isChecking: true }));
     await settle(fixture);
     http.expectOne('/api/docker/endpoints').flush([dockerEndpoint()]);
@@ -271,12 +312,16 @@ describe('ConnectionsPanel', () => {
   });
   it('pauses a Docker endpoint with the switch in the dialog', async () => {
     const { http, fixture, el, button } = await setup([], [], [dockerEndpoint()]);
-    const row = [...el.querySelectorAll<HTMLElement>('.row')].find((r) => r.textContent?.includes('tcp://socket-proxy:2375'))!;
+    const row = [...el.querySelectorAll<HTMLElement>('.row')].find((r) =>
+      r.textContent?.includes('tcp://socket-proxy:2375'),
+    )!;
     button('Edit', row).click();
     await settle(fixture);
     el.querySelector<HTMLButtonElement>('app-docker-endpoint-dialog app-switch button')!.click();
     await settle(fixture);
-    el.querySelector<HTMLFormElement>('app-docker-endpoint-dialog form')!.dispatchEvent(new Event('submit'));
+    el.querySelector<HTMLFormElement>('app-docker-endpoint-dialog form')!.dispatchEvent(
+      new Event('submit'),
+    );
     const put = http.expectOne({ method: 'PUT', url: '/api/docker/endpoints/1' });
     expect(put.request.body.isEnabled).toBe(false);
     put.flush(dockerEndpoint({ isEnabled: false }));
@@ -285,5 +330,4 @@ describe('ConnectionsPanel', () => {
     await settle(fixture);
     expect(el.textContent).toContain('Paused');
   });
-
 });

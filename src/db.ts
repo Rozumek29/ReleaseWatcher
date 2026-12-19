@@ -10,7 +10,15 @@ import {
   type AdvisoryVulnerability,
   type SecurityAdvisory,
 } from './advisories.ts';
-import { fullName, PROVIDERS, type MachineAppRef, type RepositoryGroup, type RepositoryProvider, type RepositoryRef, type WatchedRepository } from './domain.ts';
+import {
+  fullName,
+  PROVIDERS,
+  type MachineAppRef,
+  type RepositoryGroup,
+  type RepositoryProvider,
+  type RepositoryRef,
+  type WatchedRepository,
+} from './domain.ts';
 import { isNameValue, parseJson, parseStringArray } from './json.ts';
 import { SecretBox, SecretDecryptionError } from './secret-box.ts';
 import { WEB_SOURCE_FORMATS, type WebSourceConfig, type WebSourceFormat } from './web-source/domain.ts';
@@ -118,7 +126,9 @@ function toWebSource(json: string | null): WebSourceConfig | null {
   const text = (v: unknown): string | null => (typeof v === 'string' ? v : null);
   return {
     url: value.url,
-    format: (WEB_SOURCE_FORMATS as readonly unknown[]).includes(value.format) ? (value.format as WebSourceFormat) : 'text',
+    format: (WEB_SOURCE_FORMATS as readonly unknown[]).includes(value.format)
+      ? (value.format as WebSourceFormat)
+      : 'text',
     items: text(value.items),
     version: text(value.version),
     date: text(value.date),
@@ -129,7 +139,11 @@ function toWebSource(json: string | null): WebSourceConfig | null {
 
 /** Provider of a row; an unknown value (written by a newer version) is read as GitHub's without a host. */
 const toProvider = (provider: string, host: string | null): RepositoryProvider =>
-  (PROVIDERS as readonly string[]).includes(provider) ? (provider as RepositoryProvider) : host === null ? 'github' : 'gitea';
+  (PROVIDERS as readonly string[]).includes(provider)
+    ? (provider as RepositoryProvider)
+    : host === null
+      ? 'github'
+      : 'gitea';
 
 const toEntity = (r: Row, secrets: SecretBox): WatchedRepository => ({
   id: r.id,
@@ -935,7 +949,8 @@ export interface InstalledVersionAppName extends MachineAppRef {
 }
 
 /** SQL condition: the installed version of the repository row is read from an app on a machine. */
-const FROM_MACHINE = '(installed_app_id IS NOT NULL OR installed_docker_id IS NOT NULL OR installed_home_assistant_id IS NOT NULL)';
+const FROM_MACHINE =
+  '(installed_app_id IS NOT NULL OR installed_docker_id IS NOT NULL OR installed_home_assistant_id IS NOT NULL)';
 
 /** SQLite-backed store of watched repositories (uses Bun's built-in bun:sqlite module). */
 export class RepositoryStore {
@@ -1030,7 +1045,10 @@ export class RepositoryStore {
   }
 
   listEnabled(): WatchedRepository[] {
-    return this.db.query<Row, []>('SELECT * FROM watched_repositories WHERE is_enabled = 1 ORDER BY id').all().map((r) => toEntity(r, this.secrets));
+    return this.db
+      .query<Row, []>('SELECT * FROM watched_repositories WHERE is_enabled = 1 ORDER BY id')
+      .all()
+      .map((r) => toEntity(r, this.secrets));
   }
 
   get(id: number): WatchedRepository | null {
@@ -1096,7 +1114,9 @@ export class RepositoryStore {
         repo.installedVersionField,
         repo.installedVersionFormat,
         repo.installedVersionPattern,
-        repo.installedVersionHeaders.length > 0 ? this.secrets.encrypt(JSON.stringify(repo.installedVersionHeaders)) : null,
+        repo.installedVersionHeaders.length > 0
+          ? this.secrets.encrypt(JSON.stringify(repo.installedVersionHeaders))
+          : null,
         repo.installedVersion,
         repo.installedVersionCheckedAt,
         repo.installedVersionError,
@@ -1126,7 +1146,9 @@ export class RepositoryStore {
   setInstalledVersionApp(repositoryId: number, app: MachineAppRef | null): void {
     if (app === null) {
       this.db
-        .query('UPDATE watched_repositories SET installed_app_id = NULL, installed_docker_id = NULL, installed_home_assistant_id = NULL WHERE id = ?')
+        .query(
+          'UPDATE watched_repositories SET installed_app_id = NULL, installed_docker_id = NULL, installed_home_assistant_id = NULL WHERE id = ?',
+        )
         .run(repositoryId);
     } else if (app.kind === 'app') {
       this.db
@@ -1168,7 +1190,13 @@ export class RepositoryStore {
 
   /** Names of the apps the installed versions are read from, with their machines, by repository id. */
   installedVersionApps(): Map<number, InstalledVersionAppName> {
-    type NameRow = { repository_id: number; kind: MachineAppRef['kind']; id: number; name: string; machine: string | null };
+    type NameRow = {
+      repository_id: number;
+      kind: MachineAppRef['kind'];
+      id: number;
+      name: string;
+      machine: string | null;
+    };
     const rows = this.db
       .query<NameRow, []>(
         `SELECT r.id AS repository_id, 'app' AS kind, a.id, a.name, c.name AS machine
@@ -1188,7 +1216,9 @@ export class RepositoryStore {
            JOIN home_assistant_connections n ON n.id = h.connection_id`,
       )
       .all();
-    return new Map(rows.map((r) => [r.repository_id, { kind: r.kind, id: r.id, name: r.name, machine: r.machine ?? '' }]));
+    return new Map(
+      rows.map((r) => [r.repository_id, { kind: r.kind, id: r.id, name: r.name, machine: r.machine ?? '' }]),
+    );
   }
 
   /**
@@ -1210,13 +1240,18 @@ export class RepositoryStore {
   /** Ids of the stored advisories of a repository. */
   advisoryIds(repositoryId: number): Set<string> {
     const rows = this.db
-      .query<Pick<AdvisoryRow, 'advisory_id'>, [number]>('SELECT advisory_id FROM repository_advisories WHERE repository_id = ?')
+      .query<Pick<AdvisoryRow, 'advisory_id'>, [number]>(
+        'SELECT advisory_id FROM repository_advisories WHERE repository_id = ?',
+      )
       .all(repositoryId);
     return new Set(rows.map((r) => r.advisory_id));
   }
 
   /** Ids and aliases of the stored advisories of a repository (of one source, or all) – for duplicate checks. */
-  listAdvisoryKeys(repositoryId: number, source?: AdvisorySource): Pick<SecurityAdvisory, 'id' | 'aliases' | 'cveId'>[] {
+  listAdvisoryKeys(
+    repositoryId: number,
+    source?: AdvisorySource,
+  ): Pick<SecurityAdvisory, 'id' | 'aliases' | 'cveId'>[] {
     const rows =
       source === undefined
         ? this.db
@@ -1293,12 +1328,21 @@ export class RepositoryStore {
          WHERE impact IS NULL OR repository_id IN (SELECT value FROM json_each(?))`,
       )
       .all(JSON.stringify(repositoryIds))
-      .map((r) => ({ repositoryId: r.repository_id, advisoryId: r.advisory_id, vulnerabilities: parseVulnerabilities(r.vulnerabilities) }));
+      .map((r) => ({
+        repositoryId: r.repository_id,
+        advisoryId: r.advisory_id,
+        vulnerabilities: parseVulnerabilities(r.vulnerabilities),
+      }));
   }
 
   /** Stores computed impacts in one transaction; unchanged rows are not written. */
   saveAdvisoryImpacts(
-    impacts: readonly { repositoryId: number; advisoryId: string; impact: number; affectedVersions: readonly string[] }[],
+    impacts: readonly {
+      repositoryId: number;
+      advisoryId: string;
+      impact: number;
+      affectedVersions: readonly string[];
+    }[],
   ): void {
     if (impacts.length === 0) {
       return;
@@ -1316,18 +1360,30 @@ export class RepositoryStore {
 
   /** Advisory summary per repository (all, or one), aggregated by SQLite from the stored impacts. */
   advisorySummaries(repositoryId?: number): Map<number, AdvisorySummary> {
-    type SummaryRow = { repository_id: number; total: number; affecting: number; affecting_rank: number | null; top_rank: number | null };
+    type SummaryRow = {
+      repository_id: number;
+      total: number;
+      affecting: number;
+      affecting_rank: number | null;
+      top_rank: number | null;
+    };
     const select = `SELECT repository_id, count(*) AS total, coalesce(sum(impact = 2), 0) AS affecting,
                            max(CASE WHEN impact = 2 THEN severity_rank END) AS affecting_rank, max(severity_rank) AS top_rank
                     FROM repository_advisories`;
     const rows =
       repositoryId === undefined
         ? this.db.query<SummaryRow, []>(`${select} GROUP BY repository_id`).all()
-        : this.db.query<SummaryRow, [number]>(`${select} WHERE repository_id = ? GROUP BY repository_id`).all(repositoryId);
+        : this.db
+            .query<SummaryRow, [number]>(`${select} WHERE repository_id = ? GROUP BY repository_id`)
+            .all(repositoryId);
     return new Map(
       rows.map((r) => [
         r.repository_id,
-        { total: r.total, affecting: r.affecting, highestSeverity: severityOfRank(r.affecting > 0 ? r.affecting_rank : r.top_rank) },
+        {
+          total: r.total,
+          affecting: r.affecting,
+          highestSeverity: severityOfRank(r.affecting > 0 ? r.affecting_rank : r.top_rank),
+        },
       ]),
     );
   }
@@ -1369,7 +1425,11 @@ export class RepositoryStore {
    * newest. Keyset pagination – `after` is the cursor of the last row of the previous page, so rows added or removed
    * meanwhile never shift the following pages. Returns up to `limit` rows and whether more follow.
    */
-  pageAdvisories(filter: AdvisoryFilter, after: AdvisoryCursor | null, limit: number): { rows: AdvisoryPageRow[]; hasMore: boolean } {
+  pageAdvisories(
+    filter: AdvisoryFilter,
+    after: AdvisoryCursor | null,
+    limit: number,
+  ): { rows: AdvisoryPageRow[]; hasMore: boolean } {
     const { where, params } = advisoryWhere(filter);
     if (after) {
       where.push('(a.impact, a.severity_rank, a.published_at, a.repository_id, a.advisory_id) < (?, ?, ?, ?, ?)');
@@ -1462,7 +1522,9 @@ export class RepositoryStore {
     const row = this.db.query<{ id: number }, [string]>('SELECT id FROM repository_groups WHERE name = ?').get(name);
     if (row) return row.id;
     return this.db
-      .query<{ id: number }, [string, string]>('INSERT INTO repository_groups (name, created_at) VALUES (?, ?) RETURNING id')
+      .query<{ id: number }, [string, string]>(
+        'INSERT INTO repository_groups (name, created_at) VALUES (?, ?) RETURNING id',
+      )
       .get(name, new Date().toISOString())!.id;
   }
 
@@ -1547,7 +1609,9 @@ export class RepositoryStore {
             .query('UPDATE watched_repositories SET access_token = ?, installed_version_headers = ? WHERE id = ?')
             .run(
               plain(r.access_token) ? this.secrets.encrypt(r.access_token) : r.access_token,
-              plain(r.installed_version_headers) ? this.secrets.encrypt(r.installed_version_headers) : r.installed_version_headers,
+              plain(r.installed_version_headers)
+                ? this.secrets.encrypt(r.installed_version_headers)
+                : r.installed_version_headers,
               r.id,
             );
         }

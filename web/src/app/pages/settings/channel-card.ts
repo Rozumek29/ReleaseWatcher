@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
@@ -84,7 +92,12 @@ export const CHANNELS: readonly ChannelDef[] = [
     description: 'Messages to your self-hosted Gotify server.',
     icon: 'server',
     fields: [
-      { key: 'gotifyUrl', label: 'Server URL', placeholder: 'https://gotify.example.com', hint: 'Address of your Gotify server.' },
+      {
+        key: 'gotifyUrl',
+        label: 'Server URL',
+        placeholder: 'https://gotify.example.com',
+        hint: 'Address of your Gotify server.',
+      },
       {
         key: 'gotifyToken',
         label: 'App token',
@@ -245,7 +258,10 @@ export class ChannelCard implements OnInit {
 
   /** Whether any value was saved here (then it can be removed). */
   protected savedHere(): boolean {
-    return this.channel().fields.some((f) => this.field(f.key)?.source === 'ui') || (this.state().headers?.length ?? 0) > 0;
+    return (
+      this.channel().fields.some((f) => this.field(f.key)?.source === 'ui') ||
+      (this.state().headers?.length ?? 0) > 0
+    );
   }
 
   protected changed(): boolean {
@@ -297,7 +313,9 @@ export class ChannelCard implements OnInit {
     try {
       const result = await firstValueFrom(this.api.sendTestNotification(name));
       if (result.failed.length > 0) {
-        this.toast.error(`Sending to ${title} failed. Check the settings – the server log has the details.`);
+        this.toast.error(
+          `Sending to ${title} failed. Check the settings – the server log has the details.`,
+        );
       } else if (result.sent.length === 0) {
         this.toast.error(`${title} is not configured.`);
       } else {
@@ -319,9 +337,12 @@ export class ChannelCard implements OnInit {
       this.saved.emit(settings);
       this.toast.success(successText);
     } catch (error) {
-      const fieldErrors = (error as { error?: { errors?: Record<string, string[]> } })?.error?.errors;
+      const fieldErrors = (error as { error?: { errors?: Record<string, string[]> } })?.error
+        ?.errors;
       if (fieldErrors) {
-        this.errors.set(Object.fromEntries(Object.entries(fieldErrors).map(([k, v]) => [k, v.join(' ')])));
+        this.errors.set(
+          Object.fromEntries(Object.entries(fieldErrors).map(([k, v]) => [k, v.join(' ')])),
+        );
       } else {
         this.toast.error(error);
       }
@@ -332,9 +353,17 @@ export class ChannelCard implements OnInit {
 
   private fill(state: ChannelSettings): void {
     this.values = Object.fromEntries(
-      this.channel().fields.map((f) => [f.key, f.secret ? '' : (state.settings[f.key]?.value ?? f.options?.[0] ?? '')]),
+      this.channel().fields.map((f) => [
+        f.key,
+        f.secret ? '' : (state.settings[f.key]?.value ?? f.options?.[0] ?? ''),
+      ]),
     );
-    this.headers = (state.headers ?? []).map((h) => ({ id: this.nextHeaderId++, name: h.name, value: '', saved: h.hasValue }));
+    this.headers = (state.headers ?? []).map((h) => ({
+      id: this.nextHeaderId++,
+      name: h.name,
+      value: '',
+      saved: h.hasValue,
+    }));
     this.savedValues = this.formValues();
   }
 

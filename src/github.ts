@@ -40,7 +40,11 @@ interface GitHubAdvisoryDto {
   updated_at: string | null;
   withdrawn_at: string | null;
   vulnerabilities:
-    | { package: { name: string | null } | null; vulnerable_version_range: string | null; patched_versions: string | null }[]
+    | {
+        package: { name: string | null } | null;
+        vulnerable_version_range: string | null;
+        patched_versions: string | null;
+      }[]
     | null;
 }
 
@@ -69,9 +73,13 @@ export class GitHubReleaseSource implements ReleaseSource {
     // The /rate_limit endpoint itself does not count against the quota.
     const response = await this.request('/rate_limit');
     await ensureOk(response);
-    const data = (await response.json()) as { resources?: { core?: { limit: number; remaining: number; reset: number } } };
+    const data = (await response.json()) as {
+      resources?: { core?: { limit: number; remaining: number; reset: number } };
+    };
     const core = data.resources?.core;
-    return core ? { limit: core.limit, remaining: core.remaining, resetAt: new Date(core.reset * 1000).toISOString() } : null;
+    return core
+      ? { limit: core.limit, remaining: core.remaining, resetAt: new Date(core.reset * 1000).toISOString() }
+      : null;
   }
 
   async repositoryExists(repo: RepositoryRef, token?: string | null): Promise<boolean> {
@@ -99,18 +107,16 @@ export class GitHubReleaseSource implements ReleaseSource {
     if (tags) {
       // The tags API has no dates (each would cost a request for its commit); tags are ordered by version instead.
       const dtos = (await response.json()) as GitHubTagDto[];
-      const releases = dtos.map(
-        (d): ReleaseInfo => ({
-          tag: d.name,
-          name: null,
-          htmlUrl: releasePageUrl(repo, d.name),
-          body: null,
-          isPrerelease: isPrereleaseTag(d.name),
-          publishedAt: '',
-          authorLogin: null,
-          authorAvatarUrl: null,
-        }),
-      );
+      const releases = dtos.map((d): ReleaseInfo => ({
+        tag: d.name,
+        name: null,
+        htmlUrl: releasePageUrl(repo, d.name),
+        body: null,
+        isPrerelease: isPrereleaseTag(d.name),
+        publishedAt: '',
+        authorLogin: null,
+        authorAvatarUrl: null,
+      }));
       return { releases, etag: response.headers.get('etag'), notModified: false, order };
     }
 
@@ -126,18 +132,16 @@ export class GitHubReleaseSource implements ReleaseSource {
     }
     const releases = dtos
       .filter((d) => !d.draft && d.published_at)
-      .map(
-        (d): ReleaseInfo => ({
-          tag: d.tag_name,
-          name: d.name?.trim() ? d.name : null,
-          htmlUrl: d.html_url,
-          body: d.body,
-          isPrerelease: d.prerelease,
-          publishedAt: d.published_at!,
-          authorLogin: d.author?.login ?? null,
-          authorAvatarUrl: d.author?.avatar_url ?? null,
-        }),
-      );
+      .map((d): ReleaseInfo => ({
+        tag: d.tag_name,
+        name: d.name?.trim() ? d.name : null,
+        htmlUrl: d.html_url,
+        body: d.body,
+        isPrerelease: d.prerelease,
+        publishedAt: d.published_at!,
+        authorLogin: d.author?.login ?? null,
+        authorAvatarUrl: d.author?.avatar_url ?? null,
+      }));
 
     return { releases, etag: etagOfPage, notModified: false, order };
   }
@@ -152,9 +156,12 @@ export class GitHubReleaseSource implements ReleaseSource {
     return (await response.json()) as GitHubReleaseDto;
   }
 
-  async getSecurityAdvisories(repo: RepositoryRef, etag: string | null, token?: string | null): Promise<AdvisoryFetchResult> {
-    const path =
-      `${this.repoPath(repo)}/security-advisories?state=published&sort=published&direction=desc&per_page=${ADVISORIES_PER_PAGE}`;
+  async getSecurityAdvisories(
+    repo: RepositoryRef,
+    etag: string | null,
+    token?: string | null,
+  ): Promise<AdvisoryFetchResult> {
+    const path = `${this.repoPath(repo)}/security-advisories?state=published&sort=published&direction=desc&per_page=${ADVISORIES_PER_PAGE}`;
     const response = await this.request(path, etag ? { 'If-None-Match': etag } : {}, token);
 
     if (response.status === 304) {
@@ -165,25 +172,23 @@ export class GitHubReleaseSource implements ReleaseSource {
     const dtos = (await response.json()) as GitHubAdvisoryDto[];
     const advisories = dtos
       .filter((d) => !d.withdrawn_at && d.published_at)
-      .map(
-        (d): SecurityAdvisory => ({
-          id: d.ghsa_id,
-          source: 'github',
-          aliases: [],
-          cveId: d.cve_id ?? null,
-          summary: d.summary?.trim() || d.ghsa_id,
-          severity: normalizeSeverity(d.severity),
-          cvssScore: d.cvss_severities?.cvss_v4?.score || d.cvss_severities?.cvss_v3?.score || d.cvss?.score || null,
-          htmlUrl: d.html_url,
-          publishedAt: d.published_at!,
-          updatedAt: d.updated_at ?? null,
-          vulnerabilities: (d.vulnerabilities ?? []).map((v) => ({
-            packageName: v.package?.name ?? null,
-            vulnerableRange: v.vulnerable_version_range?.trim() || null,
-            patchedVersions: v.patched_versions?.trim() || null,
-          })),
-        }),
-      );
+      .map((d): SecurityAdvisory => ({
+        id: d.ghsa_id,
+        source: 'github',
+        aliases: [],
+        cveId: d.cve_id ?? null,
+        summary: d.summary?.trim() || d.ghsa_id,
+        severity: normalizeSeverity(d.severity),
+        cvssScore: d.cvss_severities?.cvss_v4?.score || d.cvss_severities?.cvss_v3?.score || d.cvss?.score || null,
+        htmlUrl: d.html_url,
+        publishedAt: d.published_at!,
+        updatedAt: d.updated_at ?? null,
+        vulnerabilities: (d.vulnerabilities ?? []).map((v) => ({
+          packageName: v.package?.name ?? null,
+          vulnerableRange: v.vulnerable_version_range?.trim() || null,
+          patchedVersions: v.patched_versions?.trim() || null,
+        })),
+      }));
 
     return { advisories, etag: response.headers.get('etag'), notModified: false };
   }
@@ -193,8 +198,13 @@ export class GitHubReleaseSource implements ReleaseSource {
   }
 
   /** `tokenOverride` (a repository's own token) wins over the global token. */
-  private request(path: string, headers: Record<string, string> = {}, tokenOverride?: string | null): Promise<Response> {
-    const token = tokenOverride || (typeof this.options.token === 'function' ? this.options.token() : this.options.token);
+  private request(
+    path: string,
+    headers: Record<string, string> = {},
+    tokenOverride?: string | null,
+  ): Promise<Response> {
+    const token =
+      tokenOverride || (typeof this.options.token === 'function' ? this.options.token() : this.options.token);
     return this.fetch(new URL(path, this.options.apiBaseUrl), {
       headers: {
         Accept: 'application/vnd.github+json',
@@ -212,8 +222,8 @@ async function ensureOk(response: Response): Promise<void> {
   if (response.ok) {
     return;
   }
-  const rateLimited = (response.status === 403 || response.status === 429) &&
-    response.headers.get('x-ratelimit-remaining') === '0';
+  const rateLimited =
+    (response.status === 403 || response.status === 429) && response.headers.get('x-ratelimit-remaining') === '0';
   const message = rateLimited
     ? 'GitHub API rate limit exceeded. Set GITHUB_TOKEN to raise the limit.'
     : `GitHub API returned ${response.status}: ${truncate(await response.text(), 300)}`;

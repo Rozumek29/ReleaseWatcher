@@ -1,11 +1,27 @@
-<dialog #dialog class="dialog" (close)="close()" appBackdropClose [keepOpen]="appFormDirty() || containerChanged()" (backdropClose)="close()" aria-labelledby="ct-settings-title">
+<dialog
+  #dialog
+  class="dialog"
+  (close)="close()"
+  appBackdropClose
+  [keepOpen]="appFormDirty() || containerChanged()"
+  (backdropClose)="close()"
+  aria-labelledby="ct-settings-title"
+>
   @if (container(); as c) {
     <div class="dialog-card">
       <header class="dialog-head">
         <span class="head-icon"><app-icon name="box" /></span>
         <div class="head-text">
           <h2 id="ct-settings-title">
-            {{ c.kind === 'node' ? 'Host settings' : c.kind === 'server' ? 'Server settings' : c.kind === 'vm' ? 'Virtual machine settings' : 'Container settings' }}
+            {{
+              c.kind === 'node'
+                ? 'Host settings'
+                : c.kind === 'server'
+                  ? 'Server settings'
+                  : c.kind === 'vm'
+                    ? 'Virtual machine settings'
+                    : 'Container settings'
+            }}
           </h2>
           <p class="mono">{{ label(c) }}</p>
         </div>
@@ -18,13 +34,28 @@
         <form id="ct-settings-form" class="ct-form" (ngSubmit)="save()">
           <div class="field">
             <label for="ct-name">Name</label>
-            <input id="ct-name" class="input" name="name" [(ngModel)]="name" autocomplete="off" required />
+            <input
+              id="ct-name"
+              class="input"
+              name="name"
+              [(ngModel)]="name"
+              autocomplete="off"
+              required
+            />
           </div>
 
           <div class="switches">
-            <app-switch label="Active (scheduled checks)" [checked]="isEnabled" (toggled)="isEnabled = !isEnabled" />
+            <app-switch
+              label="Active (scheduled checks)"
+              [checked]="isEnabled"
+              (toggled)="isEnabled = !isEnabled"
+            />
             @if (c.capabilities.packagesOptional) {
-              <app-switch label="System packages" [checked]="packagesEnabled" (toggled)="packagesEnabled = !packagesEnabled" />
+              <app-switch
+                label="System packages"
+                [checked]="packagesEnabled"
+                (toggled)="packagesEnabled = !packagesEnabled"
+              />
             }
             <app-switch
               label="Docker containers"
@@ -37,25 +68,28 @@
           @if (c.kind === 'node') {
             <p class="group-hint">
               The host is checked with <code>apt list --upgradable</code> and upgraded with
-              <code>apt-get dist-upgrade</code> (required for Proxmox VE). There is no backup before host upgrades,
-              and the host is never rebooted automatically – the Machines page offers a restart when one is needed.
+              <code>apt-get dist-upgrade</code> (required for Proxmox VE). There is no backup before
+              host upgrades, and the host is never rebooted automatically – the Machines page offers
+              a restart when one is needed.
             </p>
           } @else if (c.kind === 'server') {
             <p class="group-hint">
-              Commands run directly on the server over SSH ({{ c.hostName }} – address and key under Settings →
-              Connections). System packages are checked and upgraded with the package manager found on it (apt, dnf,
-              yum, zypper, apk or pacman), without a backup. The server is never rebooted automatically – a restart is
-              offered when one is needed.
+              Commands run directly on the server over SSH ({{ c.hostName }} – address and key under
+              Settings → Connections). System packages are checked and upgraded with the package
+              manager found on it (apt, dnf, yum, zypper, apk or pacman), without a backup. The
+              server is never rebooted automatically – a restart is offered when one is needed.
             </p>
           } @else {
             @if (c.kind === 'vm') {
               <p class="group-hint">
                 Commands run through the QEMU guest agent (<code>qm guest exec</code>): install
-                <code>qemu-guest-agent</code> in the virtual machine and enable “QEMU Guest Agent” in its Proxmox
-                options. The output of an update appears when it has finished.
+                <code>qemu-guest-agent</code> in the virtual machine and enable “QEMU Guest Agent”
+                in its Proxmox options. The output of an update appears when it has finished.
               </p>
               <div class="field">
-                <label for="ct-ha-url">Home Assistant URL <span class="optional">Home Assistant OS only</span></label>
+                <label for="ct-ha-url"
+                  >Home Assistant URL <span class="optional">Home Assistant OS only</span></label
+                >
                 <input
                   id="ct-ha-url"
                   class="input mono"
@@ -66,9 +100,9 @@
                   spellcheck="false"
                 />
                 <span class="hint">
-                  Home Assistant OS is found automatically. Without URL and token, integration updates come from the
-                  states Home Assistant saves every 15 minutes and only Core, the Supervisor and apps can be updated
-                  from here.
+                  Home Assistant OS is found automatically. Without URL and token, integration
+                  updates come from the states Home Assistant saves every 15 minutes and only Core,
+                  the Supervisor and apps can be updated from here.
                 </span>
               </div>
               <div class="field">
@@ -80,25 +114,38 @@
                     name="homeAssistantToken"
                     [type]="showToken() ? 'text' : 'password'"
                     [(ngModel)]="homeAssistantToken"
-                    [placeholder]="removeToken ? 'removed when saved' : (c.homeAssistant?.tokenMasked ?? 'eyJhbGciOi…')"
+                    [placeholder]="
+                      removeToken
+                        ? 'removed when saved'
+                        : (c.homeAssistant?.tokenMasked ?? 'eyJhbGciOi…')
+                    "
                     [disabled]="removeToken"
                     autocomplete="off"
                     spellcheck="false"
                   />
-                  <button type="button" class="btn btn-ghost btn-sm" (click)="showToken.set(!showToken())">
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-sm"
+                    (click)="showToken.set(!showToken())"
+                  >
                     {{ showToken() ? 'Hide' : 'Show' }}
                   </button>
                   @if (c.homeAssistant?.hasToken) {
-                    <button type="button" class="btn btn-ghost btn-sm" (click)="removeToken = !removeToken; homeAssistantToken = ''">
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-sm"
+                      (click)="removeToken = !removeToken; homeAssistantToken = ''"
+                    >
                       {{ removeToken ? 'Keep' : 'Remove' }}
                     </button>
                   }
                 </div>
                 <span class="hint">
-                  In Home Assistant: your profile → Security → Long-lived access tokens → Create token. With it,
-                  integration updates are read live (and can be installed when installing is switched on below). It is
-                  stored encrypted and sent only to the URL above. Home Assistant tokens cannot be limited to reading – a
-                  user without administrator rights keeps it as small as possible.
+                  In Home Assistant: your profile → Security → Long-lived access tokens → Create
+                  token. With it, integration updates are read live (and can be installed when
+                  installing is switched on below). It is stored encrypted and sent only to the URL
+                  above. Home Assistant tokens cannot be limited to reading – a user without
+                  administrator rights keeps it as small as possible.
                   @if (c.homeAssistant?.hasToken) {
                     Leave empty to keep the current one.
                   }
@@ -111,9 +158,9 @@
                   (toggled)="homeAssistantInstall = !homeAssistantInstall"
                 />
                 <span class="hint">
-                  Off: updates are only checked and reported – you install them in Home Assistant. On: Core, the
-                  Supervisor and apps are updated with the <code>ha</code> CLI and integrations through the API (needs
-                  the token).
+                  Off: updates are only checked and reported – you install them in Home Assistant.
+                  On: Core, the Supervisor and apps are updated with the <code>ha</code> CLI and
+                  integrations through the API (needs the token).
                 </span>
               </div>
             }
@@ -125,11 +172,13 @@
               />
               <span class="hint">
                 @if (c.kind === 'vm') {
-                  Checks (scheduled ones too) and updates start a stopped virtual machine with <code>qm start</code>,
-                  wait up to three minutes for its guest agent and shut it down again afterwards.
+                  Checks (scheduled ones too) and updates start a stopped virtual machine with
+                  <code>qm start</code>, wait up to three minutes for its guest agent and shut it
+                  down again afterwards.
                 } @else {
-                  Checks (scheduled ones too) and updates start a stopped container with <code>pct start</code>, wait
-                  up to a minute for its network and shut it down again afterwards.
+                  Checks (scheduled ones too) and updates start a stopped container with
+                  <code>pct start</code>, wait up to a minute for its network and shut it down again
+                  afterwards.
                 }
                 When off, a stopped guest is only reported and cannot be updated.
               </span>
@@ -149,53 +198,57 @@
                 } @else {
                   the node's backup storage (not chosen yet – Settings → Connections → node → Edit)
                 }
-                before package upgrades and application updates. You can still change it for every single update.
+                before package upgrades and application updates. You can still change it for every
+                single update.
               </span>
             </div>
 
             @if (c.capabilities.updateResources) {
-            <div class="field">
-              <div class="form-row resources">
-                <div class="field resource-field">
-                  <label for="ct-update-cores">CPU cores during updates</label>
-                  <input
-                    id="ct-update-cores"
-                    class="input"
-                    type="number"
-                    name="updateCores"
-                    min="1"
-                    max="512"
-                    step="1"
-                    [(ngModel)]="updateCores"
-                    placeholder="unchanged"
-                  />
+              <div class="field">
+                <div class="form-row resources">
+                  <div class="field resource-field">
+                    <label for="ct-update-cores">CPU cores during updates</label>
+                    <input
+                      id="ct-update-cores"
+                      class="input"
+                      type="number"
+                      name="updateCores"
+                      min="1"
+                      max="512"
+                      step="1"
+                      [(ngModel)]="updateCores"
+                      placeholder="unchanged"
+                    />
+                  </div>
+                  <div class="field resource-field">
+                    <label for="ct-update-memory"
+                      >Memory during updates <span class="optional">MiB</span></label
+                    >
+                    <input
+                      id="ct-update-memory"
+                      class="input"
+                      type="number"
+                      name="updateMemoryMb"
+                      min="64"
+                      step="256"
+                      [(ngModel)]="updateMemoryMb"
+                      placeholder="unchanged"
+                    />
+                  </div>
                 </div>
-                <div class="field resource-field">
-                  <label for="ct-update-memory">Memory during updates <span class="optional">MiB</span></label>
-                  <input
-                    id="ct-update-memory"
-                    class="input"
-                    type="number"
-                    name="updateMemoryMb"
-                    min="64"
-                    step="256"
-                    [(ngModel)]="updateMemoryMb"
-                    placeholder="unchanged"
-                  />
-                </div>
-              </div>
-              <span class="hint">
-                Raised with <code>pct set</code> before package upgrades and application updates – e.g. for an update that
-                compiles Rust – and set back to the previous values afterwards, also when the update fails. Values are
-                only raised, never lowered. Leave empty to keep the container's own values.
-              </span>
-              @if (c.resourcesRaised) {
-                <span class="hint warning">
-                  Resources are raised right now – they are restored when the update finishes (or on the next start of
-                  ReleaseWatcher if restoring failed).
+                <span class="hint">
+                  Raised with <code>pct set</code> before package upgrades and application updates –
+                  e.g. for an update that compiles Rust – and set back to the previous values
+                  afterwards, also when the update fails. Values are only raised, never lowered.
+                  Leave empty to keep the container's own values.
                 </span>
-              }
-            </div>
+                @if (c.resourcesRaised) {
+                  <span class="hint warning">
+                    Resources are raised right now – they are restored when the update finishes (or
+                    on the next start of ReleaseWatcher if restoring failed).
+                  </span>
+                }
+              </div>
             }
           }
 
@@ -211,8 +264,9 @@
               spellcheck="false"
             />
             <span class="hint">
-              Leave empty to use the global schedule. Format: <code>minute hour day month weekday</code>,
-              e.g. <code>30 4 * * *</code> (daily at 4:30) or <code>&#64;daily</code>.
+              Leave empty to use the global schedule. Format:
+              <code>minute hour day month weekday</code>, e.g. <code>30 4 * * *</code> (daily at
+              4:30) or <code>&#64;daily</code>.
             </span>
           </div>
         </form>
@@ -239,7 +293,9 @@
                   @if (appForm()?.id === a.id) {
                     <!-- Edited in place, so the form is next to the application even in a long list. -->
                     <li class="app-row editing">
-                      <ng-container *ngTemplateOutlet="appFormTemplate; context: { $implicit: appForm() }" />
+                      <ng-container
+                        *ngTemplateOutlet="appFormTemplate; context: { $implicit: appForm() }"
+                      />
                     </li>
                   } @else {
                     <li class="app-row">
@@ -257,13 +313,37 @@
                       <div class="app-actions">
                         @if (confirmDeleteAppId() === a.id) {
                           <span class="confirm-text">Remove?</span>
-                          <button type="button" class="btn btn-sm btn-danger-ghost" (click)="deleteApp(a)">Yes</button>
-                          <button type="button" class="btn btn-sm btn-ghost" (click)="confirmDeleteAppId.set(null)">No</button>
+                          <button
+                            type="button"
+                            class="btn btn-sm btn-danger-ghost"
+                            (click)="deleteApp(a)"
+                          >
+                            Yes
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn-sm btn-ghost"
+                            (click)="confirmDeleteAppId.set(null)"
+                          >
+                            No
+                          </button>
                         } @else {
-                          <button type="button" class="icon-btn" (click)="editApp(a)" [attr.aria-label]="'Edit ' + a.name" title="Edit">
+                          <button
+                            type="button"
+                            class="icon-btn"
+                            (click)="editApp(a)"
+                            [attr.aria-label]="'Edit ' + a.name"
+                            title="Edit"
+                          >
                             <app-icon name="sliders" [size]="15" />
                           </button>
-                          <button type="button" class="icon-btn" (click)="confirmDeleteAppId.set(a.id)" [attr.aria-label]="'Remove ' + a.name" title="Remove">
+                          <button
+                            type="button"
+                            class="icon-btn"
+                            (click)="confirmDeleteAppId.set(a.id)"
+                            [attr.aria-label]="'Remove ' + a.name"
+                            title="Remove"
+                          >
                             <app-icon name="trash" [size]="15" />
                           </button>
                         }
@@ -286,7 +366,12 @@
                 <button type="button" class="btn btn-secondary btn-sm" (click)="newApp()">
                   <app-icon name="plus" [size]="14" /> Add application
                 </button>
-                <button type="button" class="btn btn-ghost btn-sm" (click)="detectApps()" [disabled]="detecting()">
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-sm"
+                  (click)="detectApps()"
+                  [disabled]="detecting()"
+                >
                   <app-icon name="refresh" [size]="14" [class.spin]="detecting()" />
                   {{ detecting() ? 'Detecting…' : 'Detect applications' }}
                 </button>
@@ -300,15 +385,21 @@
               <div class="detected" aria-live="polite">
                 <div class="detected-head">
                   <strong>Found in the container</strong>
-                  <button type="button" class="icon-btn" (click)="detected.set(null)" aria-label="Hide found applications" title="Hide">
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    (click)="detected.set(null)"
+                    aria-label="Hide found applications"
+                    title="Hide"
+                  >
                     <app-icon name="close" [size]="15" />
                   </button>
                 </div>
                 @if (found.length === 0) {
                   <p class="muted small">
                     No applications found. Detection looks for community-scripts containers
-                    (<code>/usr/bin/update</code>) and version files such as <code>~/.vaultwarden</code> or
-                    <code>/opt/app_version.txt</code>.
+                    (<code>/usr/bin/update</code>) and version files such as
+                    <code>~/.vaultwarden</code> or <code>/opt/app_version.txt</code>.
                   </p>
                 } @else {
                   <ul class="apps">
@@ -332,7 +423,12 @@
                           @if (d.alreadyAdded) {
                             <span class="badge badge-success">Added</span>
                           } @else {
-                            <button type="button" class="btn btn-sm" (click)="addDetected(d)" [disabled]="addingDetected().has(d.name)">
+                            <button
+                              type="button"
+                              class="btn btn-sm"
+                              (click)="addDetected(d)"
+                              [disabled]="addingDetected().has(d.name)"
+                            >
                               {{ addingDetected().has(d.name) ? 'Adding…' : 'Add' }}
                             </button>
                           }
@@ -341,8 +437,9 @@
                     }
                   </ul>
                   <p class="muted small">
-                    Adding watches the repository (its releases are notified like any other) and links it as the
-                    latest version. Edit the application afterwards to change its commands.
+                    Adding watches the repository (its releases are notified like any other) and
+                    links it as the latest version. Edit the application afterwards to change its
+                    commands.
                   </p>
                 }
               </div>
@@ -359,13 +456,20 @@
         @if (appFormDirty()) {
           <!-- "Save container" does not save the application form, so point at it. -->
           <app-unsaved-changes text="Unsaved application – ">
-            <button type="button" class="link-btn" (click)="showAppForm()">{{ appForm()?.id === null ? 'add' : 'save' }} or cancel it</button>
+            <button type="button" class="link-btn" (click)="showAppForm()">
+              {{ appForm()?.id === null ? 'add' : 'save' }} or cancel it
+            </button>
           </app-unsaved-changes>
         } @else if (containerChanged()) {
           <app-unsaved-changes />
         }
         <button type="button" class="btn btn-ghost" (click)="close()">Close</button>
-        <button type="submit" form="ct-settings-form" class="btn" [disabled]="saving() || !name.trim()">
+        <button
+          type="submit"
+          form="ct-settings-form"
+          class="btn"
+          [disabled]="saving() || !name.trim()"
+        >
           {{ saving() ? 'Saving…' : 'Save container' }}
         </button>
       </footer>
@@ -375,22 +479,56 @@
     <div class="app-form" role="group" aria-label="Application">
       <div class="field">
         <label for="app-name">Name</label>
-        <input id="app-name" class="input" [ngModel]="f.name" (ngModelChange)="setField('name', $event)" placeholder="Vaultwarden" autocomplete="off" />
+        <input
+          id="app-name"
+          class="input"
+          [ngModel]="f.name"
+          (ngModelChange)="setField('name', $event)"
+          placeholder="Vaultwarden"
+          autocomplete="off"
+        />
       </div>
       <div class="field">
         <label for="app-version">Version command <span class="optional">optional</span></label>
-        <input id="app-version" class="input mono" [ngModel]="f.versionCommand" (ngModelChange)="setField('versionCommand', $event)" placeholder="cat /opt/vaultwarden_version.txt" autocomplete="off" spellcheck="false" />
+        <input
+          id="app-version"
+          class="input mono"
+          [ngModel]="f.versionCommand"
+          (ngModelChange)="setField('versionCommand', $event)"
+          placeholder="cat /opt/vaultwarden_version.txt"
+          autocomplete="off"
+          spellcheck="false"
+        />
       </div>
       @if (!f.versionCommand.trim()) {
         <div class="field">
-          <label for="app-installed">Installed version <span class="optional">optional</span></label>
-          <input id="app-installed" class="input mono" [ngModel]="f.installedVersion" (ngModelChange)="setField('installedVersion', $event)" placeholder="1.34.1" maxlength="100" autocomplete="off" spellcheck="false" />
-          <span class="hint">Without a version command, enter the version you run – or use <em>Mark as installed</em> after updating.</span>
+          <label for="app-installed"
+            >Installed version <span class="optional">optional</span></label
+          >
+          <input
+            id="app-installed"
+            class="input mono"
+            [ngModel]="f.installedVersion"
+            (ngModelChange)="setField('installedVersion', $event)"
+            placeholder="1.34.1"
+            maxlength="100"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <span class="hint"
+            >Without a version command, enter the version you run – or use
+            <em>Mark as installed</em> after updating.</span
+          >
         </div>
       }
       <div class="field">
         <label for="app-source">Latest version from</label>
-        <select id="app-source" class="input" [ngModel]="f.latestSource" (ngModelChange)="setField('latestSource', $event)">
+        <select
+          id="app-source"
+          class="input"
+          [ngModel]="f.latestSource"
+          (ngModelChange)="setField('latestSource', $event)"
+        >
           <option value="none">Nothing (no comparison)</option>
           <option value="repository">A watched repository</option>
           <option value="command">A command</option>
@@ -399,10 +537,17 @@
       @if (f.latestSource === 'repository') {
         <div class="field">
           <label for="app-repo">Repository</label>
-          <select id="app-repo" class="input" [ngModel]="f.repositoryId" (ngModelChange)="setField('repositoryId', $event)">
+          <select
+            id="app-repo"
+            class="input"
+            [ngModel]="f.repositoryId"
+            (ngModelChange)="setField('repositoryId', $event)"
+          >
             <option [ngValue]="null" disabled>Choose a repository…</option>
             @for (r of sortedRepositories(); track r.id) {
-              <option [ngValue]="r.id">{{ repoLabel(r) }}{{ r.lastSeenTag ? ' (' + r.lastSeenTag + ')' : '' }}</option>
+              <option [ngValue]="r.id">
+                {{ repoLabel(r) }}{{ r.lastSeenTag ? ' (' + r.lastSeenTag + ')' : '' }}
+              </option>
             }
           </select>
           @if (repositories().length === 0) {
@@ -413,31 +558,66 @@
       @if (f.latestSource === 'command') {
         <div class="field">
           <label for="app-latest">Latest version command</label>
-          <input id="app-latest" class="input mono" [ngModel]="f.latestCommand" (ngModelChange)="setField('latestCommand', $event)" placeholder="curl -fsSL https://… | jq -r .version" autocomplete="off" spellcheck="false" />
+          <input
+            id="app-latest"
+            class="input mono"
+            [ngModel]="f.latestCommand"
+            (ngModelChange)="setField('latestCommand', $event)"
+            placeholder="curl -fsSL https://… | jq -r .version"
+            autocomplete="off"
+            spellcheck="false"
+          />
           <span class="hint">Runs inside the container; the first output line is the version.</span>
         </div>
       }
       <div class="field">
         <label for="app-update">Update command <span class="optional">optional</span></label>
-        <input id="app-update" class="input mono" [ngModel]="f.updateCommand" (ngModelChange)="setField('updateCommand', $event)" placeholder="update   or   cd /opt/app && ./pull.sh" autocomplete="off" spellcheck="false" />
+        <input
+          id="app-update"
+          class="input mono"
+          [ngModel]="f.updateCommand"
+          (ngModelChange)="setField('updateCommand', $event)"
+          placeholder="update   or   cd /opt/app && ./pull.sh"
+          autocomplete="off"
+          spellcheck="false"
+        />
       </div>
       <div class="form-row">
-        <app-switch label="Use a terminal (TTY)" [checked]="f.useTty" (toggled)="setField('useTty', !f.useTty)" />
+        <app-switch
+          label="Use a terminal (TTY)"
+          [checked]="f.useTty"
+          (toggled)="setField('useTty', !f.useTty)"
+        />
         <div class="field timeout-field">
           <label for="app-timeout">Timeout (s)</label>
-          <input id="app-timeout" class="input" type="number" min="10" max="21600" [ngModel]="f.timeoutSeconds" (ngModelChange)="setField('timeoutSeconds', $event)" />
+          <input
+            id="app-timeout"
+            class="input"
+            type="number"
+            min="10"
+            max="21600"
+            [ngModel]="f.timeoutSeconds"
+            (ngModelChange)="setField('timeoutSeconds', $event)"
+          />
         </div>
       </div>
       <span class="hint">
-        Enable the terminal for interactive scripts such as the community-scripts <code>update</code> command.
-        Updates are only started manually.
+        Enable the terminal for interactive scripts such as the community-scripts
+        <code>update</code> command. Updates are only started manually.
       </span>
       @if (appError(); as e) {
         <div class="save-error"><app-icon name="alert" [size]="14" /> {{ e }}</div>
       }
       <div class="app-form-actions">
-        <button type="button" class="btn btn-ghost btn-sm" (click)="appForm.set(null)">Cancel</button>
-        <button type="button" class="btn btn-sm" (click)="saveApp()" [disabled]="savingApp() || !f.name.trim()">
+        <button type="button" class="btn btn-ghost btn-sm" (click)="appForm.set(null)">
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm"
+          (click)="saveApp()"
+          [disabled]="savingApp() || !f.name.trim()"
+        >
           {{ savingApp() ? 'Saving…' : f.id === null ? 'Add application' : 'Save application' }}
         </button>
       </div>

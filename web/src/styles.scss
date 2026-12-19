@@ -63,13 +63,90 @@
  * Keep the names in sync with ACCENTS in core/preferences.service.ts.
  */
 $accent-presets: (
-  'indigo': (light: (#5865f2, #4752c4, #eceefe), dark: (#6d78f6, #a3aaff, #252848)),
-  'blue': (light: (#2563eb, #1d4ed8, #e8effd), dark: (#3b7cf0, #9cc0ff, #1a2a46)),
-  'teal': (light: (#0f766e, #115e59, #ddf2ef), dark: (#14877d, #6fd8cc, #123230)),
-  'green': (light: (#15803d, #166534, #e1f3e7), dark: (#1f8a4c, #74d69a, #16301f)),
-  'orange': (light: (#c2410c, #9a3412, #fdebe1), dark: (#d4580f, #ffa66e, #3a2214)),
-  'rose': (light: (#e11d48, #be123c, #fde7ec), dark: (#de3158, #ff8fa8, #3d1822)),
-  'violet': (light: (#7c3aed, #6d28d9, #f1eafd), dark: (#8b5cf6, #c4b0ff, #2c2148)),
+  'indigo': (
+    light: (
+      #5865f2,
+      #4752c4,
+      #eceefe,
+    ),
+    dark: (
+      #6d78f6,
+      #a3aaff,
+      #252848,
+    ),
+  ),
+  'blue': (
+    light: (
+      #2563eb,
+      #1d4ed8,
+      #e8effd,
+    ),
+    dark: (
+      #3b7cf0,
+      #9cc0ff,
+      #1a2a46,
+    ),
+  ),
+  'teal': (
+    light: (
+      #0f766e,
+      #115e59,
+      #ddf2ef,
+    ),
+    dark: (
+      #14877d,
+      #6fd8cc,
+      #123230,
+    ),
+  ),
+  'green': (
+    light: (
+      #15803d,
+      #166534,
+      #e1f3e7,
+    ),
+    dark: (
+      #1f8a4c,
+      #74d69a,
+      #16301f,
+    ),
+  ),
+  'orange': (
+    light: (
+      #c2410c,
+      #9a3412,
+      #fdebe1,
+    ),
+    dark: (
+      #d4580f,
+      #ffa66e,
+      #3a2214,
+    ),
+  ),
+  'rose': (
+    light: (
+      #e11d48,
+      #be123c,
+      #fde7ec,
+    ),
+    dark: (
+      #de3158,
+      #ff8fa8,
+      #3d1822,
+    ),
+  ),
+  'violet': (
+    light: (
+      #7c3aed,
+      #6d28d9,
+      #f1eafd,
+    ),
+    dark: (
+      #8b5cf6,
+      #c4b0ff,
+      #2c2148,
+    ),
+  ),
 );
 
 @mixin accent($tones) {
@@ -136,7 +213,13 @@ html {
 
 body {
   margin: 0;
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family:
+    'Inter',
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
   font-size: 15px;
   line-height: 1.5;
   background: var(--bg);
@@ -202,7 +285,9 @@ code {
   color: var(--text);
   font: inherit;
   font-size: 0.92rem;
-  transition: border-color 0.12s, box-shadow 0.12s;
+  transition:
+    border-color 0.12s,
+    box-shadow 0.12s;
 
   &::placeholder {
     color: var(--text-muted);
@@ -260,7 +345,10 @@ code {
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 0.12s, border-color 0.12s, opacity 0.12s;
+  transition:
+    background 0.12s,
+    border-color 0.12s,
+    opacity 0.12s;
 
   &:hover:not(:disabled) {
     background: var(--accent-strong);

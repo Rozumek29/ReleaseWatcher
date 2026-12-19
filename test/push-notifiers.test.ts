@@ -69,7 +69,10 @@ describe('simple messages', () => {
     const message = buildMessage([{ type: 'release', release: sample }]);
     const html = renderBody(message, TELEGRAM_HTML, 1000);
     assert.match(html, /faster &amp; better/);
-    assert.match(html, /<a href="https:\/\/github\.com\/immich-app\/immich\/releases\/tag\/v1\.2\.0">Open release<\/a>/);
+    assert.match(
+      html,
+      /<a href="https:\/\/github\.com\/immich-app\/immich\/releases\/tag\/v1\.2\.0">Open release<\/a>/,
+    );
     assert.match(renderBody(message, MARKDOWN, 1000), /## Changes/);
   });
 
@@ -85,8 +88,31 @@ describe('simple messages', () => {
   it('builds a digest with linked lines and a high priority for failed updates', () => {
     const message = buildMessage([
       { type: 'release', release: sample },
-      { type: 'update-result', result: { vmid: 105, targetKind: 'lxc', containerName: 'nextcloud', kind: 'packages-upgrade', appName: null, succeeded: false, detail: null } },
-      { type: 'docker-updates', docker: { images: [{ image: 'nginx:1.27', installedVersion: '1.27.2', latestVersion: '1.27.3', containers: [{ name: 'web', source: 'NAS' }] }] } },
+      {
+        type: 'update-result',
+        result: {
+          vmid: 105,
+          targetKind: 'lxc',
+          containerName: 'nextcloud',
+          kind: 'packages-upgrade',
+          appName: null,
+          succeeded: false,
+          detail: null,
+        },
+      },
+      {
+        type: 'docker-updates',
+        docker: {
+          images: [
+            {
+              image: 'nginx:1.27',
+              installedVersion: '1.27.2',
+              latestVersion: '1.27.3',
+              containers: [{ name: 'web', source: 'NAS' }],
+            },
+          ],
+        },
+      },
     ]);
     assert.equal(message.title, 'ReleaseWatcher: 1 new release, 1 new Docker image, 1 update failed');
     assert.equal(message.priority, 'high');
@@ -125,7 +151,10 @@ describe('push channels', () => {
     const fetcher = (async (_input: string | URL | Request, init?: RequestInit) => {
       bodies.push(String(init?.body));
       return bodies.length === 1
-        ? new Response(`{"errorDescription":"Error 1366 (22007): Incorrect string value: '\\\\xF0\\\\x9F\\\\x8E\\\\x89'"}`, { status: 500 })
+        ? new Response(
+            `{"errorDescription":"Error 1366 (22007): Incorrect string value: '\\\\xF0\\\\x9F\\\\x8E\\\\x89'"}`,
+            { status: 500 },
+          )
         : new Response('{}');
     }) as typeof fetch;
     const party = { ...sample, release: { ...sample.release, name: 'Party 🎉', body: '🚀 Features\n- ❤️ faster 👨‍👩‍👧' } };
@@ -175,7 +204,10 @@ describe('push channels', () => {
 
   it('posts the events as JSON to a generic webhook', async () => {
     const { fetch, requests } = fakeFetch();
-    await new WebhookNotifier({ url: 'https://n8n.example.com/webhook/x', fetch }).notifyDigest([{ type: 'release', release: sample }, containerEvent]);
+    await new WebhookNotifier({ url: 'https://n8n.example.com/webhook/x', fetch }).notifyDigest([
+      { type: 'release', release: sample },
+      containerEvent,
+    ]);
     const body = JSON.parse(requests[0]!.body);
     assert.equal(body.source, 'releasewatcher');
     assert.equal(body.type, 'digest');

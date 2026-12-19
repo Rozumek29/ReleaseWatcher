@@ -86,7 +86,12 @@ export class ContainerScheduler {
       .listEnabledSchedules()
       .filter((container) => this.service.shellFor(container).isConfigured && this.scheduleOf(container)?.matches(now));
     // Nothing due: resolve right away instead of waiting for manual checks (keeps the run sequence moving).
-    return due.length === 0 ? Promise.resolve() : this.queueAll(due.map((c) => c.id), 'schedule');
+    return due.length === 0
+      ? Promise.resolve()
+      : this.queueAll(
+          due.map((c) => c.id),
+          'schedule',
+        );
   }
 
   /** Queues a check of all enabled containers that can be reached (manual "check all"). Resolves when the queue is empty. */
@@ -170,7 +175,9 @@ export class ContainerScheduler {
     this.timer = setTimeout(() => {
       this.timer = null;
       const now = new Date();
-      this.sequence(now, () => this.tick(now)).catch((error: unknown) => this.log.error({ err: error }, 'Container scheduler failed'));
+      this.sequence(now, () => this.tick(now)).catch((error: unknown) =>
+        this.log.error({ err: error }, 'Container scheduler failed'),
+      );
       this.arm();
     }, delay);
   }

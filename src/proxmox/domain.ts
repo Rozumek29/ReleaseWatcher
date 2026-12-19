@@ -12,7 +12,8 @@ export const GUEST_KINDS = ['lxc', 'vm'] as const satisfies readonly TargetKind[
 /** A guest on the node: a container or a virtual machine. */
 export type GuestKind = (typeof GUEST_KINDS)[number];
 /** True for a guest on a Proxmox node (commands run through `pct exec` / `qm guest exec`). */
-export const isGuestKind = (kind: TargetKind): kind is GuestKind => (GUEST_KINDS as readonly TargetKind[]).includes(kind);
+export const isGuestKind = (kind: TargetKind): kind is GuestKind =>
+  (GUEST_KINDS as readonly TargetKind[]).includes(kind);
 
 /**
  * What ReleaseWatcher can do with a target of one kind. Code branches on these instead of on `kind`, so a new kind
@@ -189,7 +190,15 @@ export interface ContainerApp {
   createdAt: string;
 }
 
-export const RUN_KINDS = ['check', 'packages-upgrade', 'app-update', 'restart', 'home-assistant-update', 'flatpak-update', 'snap-update'] as const;
+export const RUN_KINDS = [
+  'check',
+  'packages-upgrade',
+  'app-update',
+  'restart',
+  'home-assistant-update',
+  'flatpak-update',
+  'snap-update',
+] as const;
 export type RunKind = (typeof RUN_KINDS)[number];
 export type RunStatus = 'running' | 'succeeded' | 'failed';
 export type RunTrigger = 'manual' | 'schedule';
@@ -357,7 +366,7 @@ export function parseGuestExecResult(output: string): GuestExecResult | null {
   if (typeof json !== 'object' || json === null || !('exited' in json || 'pid' in json)) {
     return null;
   }
-  const text = (key: string) => (typeof json[key] === 'string' ? (json[key]) : '');
+  const text = (key: string) => (typeof json[key] === 'string' ? json[key] : '');
   let combined = text('out-data') + text('err-data');
   if (json['out-truncated'] === 1 || json['err-truncated'] === 1 || json['out-truncated'] === true) {
     combined += '\n[output truncated by the QEMU guest agent]\n';
@@ -409,11 +418,17 @@ const base64 = (text: string): string => Buffer.from(text, 'utf8').toString('bas
  * a small supervisor whose process ID goes to `<dir>/pid`: like systemd it stops the whole process group after
  * `timeoutSeconds` and, when the command has finished, whatever it left running.
  */
-export function detachedStartCommand(unit: string, command: string, options: { tty: boolean; timeoutSeconds: number }): string {
+export function detachedStartCommand(
+  unit: string,
+  command: string,
+  options: { tty: boolean; timeoutSeconds: number },
+): string {
   const dir = `${DETACHED_DIR}/${unit}`;
   const seconds = Math.max(1, Math.round(options.timeoutSeconds));
   const run = options.tty ? `script -qefc 'sh ${dir}/command' /dev/null` : `sh ${dir}/command`;
-  const wrapper = [`${run} </dev/null >${dir}/log 2>&1`, `echo $? >${dir}/rc.tmp && mv ${dir}/rc.tmp ${dir}/rc`].join('\n');
+  const wrapper = [`${run} </dev/null >${dir}/log 2>&1`, `echo $? >${dir}/rc.tmp && mv ${dir}/rc.tmp ${dir}/rc`].join(
+    '\n',
+  );
   // `$$` is the supervisor, the leader of the process group setsid created.
   const supervisor = [
     `/bin/sh ${dir}/run &`,
@@ -499,7 +514,11 @@ export function detectInteractivePrompt(output: string): string | null {
   if (/<\s*(?:Ok|Yes|No|Cancel|Exit[- ]Script)\s*>/i.test(text)) {
     return 'an interactive menu (whiptail/dialog)';
   }
-  const end = text.replace(/\s+$/, '').split(/[\r\n]/).at(-1) ?? '';
+  const end =
+    text
+      .replace(/\s+$/, '')
+      .split(/[\r\n]/)
+      .at(-1) ?? '';
   if (/[[(]\s*y(?:es)?\s*\/\s*n(?:o)?\s*[\])]\s*[:?]?$/i.test(end) || /\[default=\w+\]\s*\?$/i.test(end)) {
     return `a question waiting for an answer ("${end.trim().slice(-120)}")`;
   }
@@ -605,7 +624,8 @@ export function pctSetResourcesCommand(vmid: number, change: ResourceChange): st
 export function describeResources(change: ResourceChange): string {
   const parts: string[] = [];
   if (change.cores !== undefined) parts.push(change.cores === null ? 'cores: unlimited' : `${change.cores} cores`);
-  if (change.memoryMb !== undefined) parts.push(change.memoryMb === null ? 'memory: default' : `${change.memoryMb} MiB memory`);
+  if (change.memoryMb !== undefined)
+    parts.push(change.memoryMb === null ? 'memory: default' : `${change.memoryMb} MiB memory`);
   return parts.join(', ');
 }
 
@@ -683,7 +703,10 @@ export const shutdownGuestCommand = (target: GuestTarget): string =>
  * until it is ready again.
  */
 export const restartGuestCommand = (target: GuestTarget): string =>
-  [`${guestCli(target.kind)} reboot ${target.vmid} --timeout ${SHUTDOWN_TIMEOUT_SECONDS} || exit $?`, ...waitUntilReadyLines(target)].join('\n');
+  [
+    `${guestCli(target.kind)} reboot ${target.vmid} --timeout ${SHUTDOWN_TIMEOUT_SECONDS} || exit $?`,
+    ...waitUntilReadyLines(target),
+  ].join('\n');
 
 /** Seconds between scheduling a restart of the Proxmox host and the restart itself. */
 export const NODE_RESTART_DELAY_SECONDS = 15;
@@ -796,7 +819,8 @@ export const packageManagerLabel = (manager: PackageManager | null): string => m
  */
 export const PACKAGE_LIST_MARKER = '---releasewatcher-packages---';
 
-const NO_PACKAGE_MANAGER = 'echo "No supported package manager found (apt, dnf, yum, zypper, apk or pacman)" >&2; exit 127';
+const NO_PACKAGE_MANAGER =
+  'echo "No supported package manager found (apt, dnf, yum, zypper, apk or pacman)" >&2; exit 127';
 
 /** Sets `dup` on openSUSE Tumbleweed and Slowroll, which are upgraded with `zypper dup` instead of `zypper update`. */
 const ZYPPER_DUP = `dup=; case "$(. /etc/os-release 2>/dev/null; echo "$ID")" in *tumbleweed*|*slowroll*) dup=--dup ;; esac`;
@@ -990,7 +1014,10 @@ export function parseOsRelease(output: string): OsRelease | null {
   // release of the Debian version os-release names.
   const debianVersion = get(`${OS_EXTRA_PREFIX}DEBIAN_VERSION`);
   const pointVersion =
-    id === 'debian' && versionId && debianVersion && /^\d+(\.\d+)*$/.test(debianVersion) &&
+    id === 'debian' &&
+    versionId &&
+    debianVersion &&
+    /^\d+(\.\d+)*$/.test(debianVersion) &&
     (debianVersion === versionId || debianVersion.startsWith(`${versionId}.`))
       ? debianVersion
       : null;
@@ -1018,7 +1045,13 @@ export function osLabel(os: OsRelease): string {
 
 /** Human-readable name of a check/update target in logs and notifications. */
 export const targetLabel = (c: Pick<Container, 'kind' | 'vmid' | 'name'>): string =>
-  c.kind === 'node' ? 'the Proxmox host' : c.kind === 'vm' ? `VM ${c.vmid}` : c.kind === 'server' ? c.name : `CT ${c.vmid}`;
+  c.kind === 'node'
+    ? 'the Proxmox host'
+    : c.kind === 'vm'
+      ? `VM ${c.vmid}`
+      : c.kind === 'server'
+        ? c.name
+        : `CT ${c.vmid}`;
 
 /** {@link targetLabel} at the start of a sentence ("The Proxmox host", "CT 101"); a server keeps its own name. */
 export const targetTitle = (c: Pick<Container, 'kind' | 'vmid' | 'name'>): string => {
@@ -1256,7 +1289,10 @@ export const APP_STORE_UPDATE_SCRIPTS: Readonly<Record<AppStore, string>> = {
 /** Shows a commit next to equal versions, so an update that only changes the build is visible. */
 function withBuild(pkg: { current: string | null; currentBuild: string | null; next: string; nextBuild: string }) {
   if (pkg.current !== null && pkg.current === pkg.next && pkg.currentBuild !== pkg.nextBuild) {
-    return { currentVersion: `${pkg.current} (${pkg.currentBuild ?? '?'})`, newVersion: `${pkg.next} (${pkg.nextBuild})` };
+    return {
+      currentVersion: `${pkg.current} (${pkg.currentBuild ?? '?'})`,
+      newVersion: `${pkg.next} (${pkg.nextBuild})`,
+    };
   }
   return { currentVersion: pkg.current, newVersion: pkg.next };
 }
@@ -1308,7 +1344,12 @@ export function parseSnapUpdates(list: string, installed: string): PackageUpdate
     const before = current.get(name!);
     return {
       name: name!,
-      ...withBuild({ current: before?.version ?? null, currentBuild: before ? `rev ${before.rev}` : null, next: version!, nextBuild: `rev ${rev}` }),
+      ...withBuild({
+        current: before?.version ?? null,
+        currentBuild: before ? `rev ${before.rev}` : null,
+        next: version!,
+        nextBuild: `rev ${rev}`,
+      }),
     };
   });
 }
@@ -1345,7 +1386,8 @@ export function parseAppStoreCheck(output: string): AppStoreCheck {
       continue;
     }
     const installed = sections.get(`${store}-installed`) ?? '';
-    result.stores[store] = store === 'flatpak' ? parseFlatpakUpdates(list, installed) : parseSnapUpdates(list, installed);
+    result.stores[store] =
+      store === 'flatpak' ? parseFlatpakUpdates(list, installed) : parseSnapUpdates(list, installed);
   }
   return result;
 }
@@ -1361,13 +1403,11 @@ export function firstLine(output: string): string | null {
 
 /** Removes ANSI escape sequences and carriage-return redraws produced by interactive scripts. */
 export function cleanOutput(text: string): string {
-  return (
-    stripTerminalCodes(text)
-      .replace(/\r\n/g, '\n')
-      .split('\n')
-      .map((line) => line.split('\r').filter(Boolean).at(-1) ?? '')
-      .join('\n')
-  );
+  return stripTerminalCodes(text)
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .map((line) => line.split('\r').filter(Boolean).at(-1) ?? '')
+    .join('\n');
 }
 
 /** Unfinished line kept by {@link OutputCleaner} above which only its last redraw is kept. */
@@ -1414,7 +1454,9 @@ export function pendingSignature(
 ): string | null {
   const parts = [
     ...container.packageUpdates.map((p) => `pkg:${p.name}=${p.newVersion}`),
-    ...APP_STORES.flatMap((store) => (container.appStores[store] ?? []).map((p) => `${store}:${p.name}=${p.newVersion}`)),
+    ...APP_STORES.flatMap((store) =>
+      (container.appStores[store] ?? []).map((p) => `${store}:${p.name}=${p.newVersion}`),
+    ),
     ...(container.homeAssistant?.updates ?? []).map((u) => `ha:${u.id}=${u.latestVersion}`),
     ...apps.filter((a) => appUpdateAvailable(a)).map((a) => `app:${a.id}=${a.latestVersion}`),
   ].toSorted();
@@ -1500,7 +1542,8 @@ export function buildCheckScript(target: GuestTarget | null, steps: readonly Che
     if (target === null) {
       node.push(`sh -lc ${decoded}`);
     } else {
-      const total = steps.reduce((sum, s) => sum + Math.max(1, Math.round(s.timeoutSeconds)), 0) + GUEST_CHECK_GRACE_SECONDS;
+      const total =
+        steps.reduce((sum, s) => sum + Math.max(1, Math.round(s.timeoutSeconds)), 0) + GUEST_CHECK_GRACE_SECONDS;
       const exec =
         target.kind === 'vm'
           ? `qm guest exec ${target.vmid} --timeout ${total} -- sh -lc ${decoded} 2>&1`
@@ -1540,7 +1583,10 @@ function parseSections(output: string, token: string): { status: StepResult | nu
       continue;
     }
     if (current && line.startsWith(`${token} end `)) {
-      const [id, code] = line.slice(token.length + 5).trim().split(' ');
+      const [id, code] = line
+        .slice(token.length + 5)
+        .trim()
+        .split(' ');
       if (id === current.id) {
         let text = current.lines.join('\n');
         if (current.id !== 'status' && text.endsWith('\n')) {

@@ -78,9 +78,11 @@ if (existsSync(databasePath)) {
     db.close();
   }
 }
-const node = values.node ?? saved['proxmoxHost'] ?? process.env['PROXMOX_HOST'] ?? fail(
-  'Unknown Proxmox node – pass --node <host> (or add it under Settings → Connections of your local instance).',
-);
+const node =
+  values.node ??
+  saved['proxmoxHost'] ??
+  process.env['PROXMOX_HOST'] ??
+  fail('Unknown Proxmox node – pass --node <host> (or add it under Settings → Connections of your local instance).');
 const user = values.user ?? saved['proxmoxUser'] ?? 'root';
 const port = values.port ?? saved['proxmoxPort'] ?? '22';
 if (!/^[A-Za-z0-9][A-Za-z0-9.:_-]*$/.test(node) || !/^[A-Za-z_][A-Za-z0-9_.-]*$/.test(user) || !/^\d+$/.test(port)) {
@@ -112,7 +114,10 @@ try {
   // 2. Stage the files (text files with LF line endings – they run on Linux). The executable is mostly the Bun
   //    runtime (~110 MB); zstd halves the upload and the Proxmox node (which uses zstd for backups) unpacks it.
   step('Compressing the executable');
-  await Bun.write(join(staging, 'releasewatcher-linux-x64.zst'), await Bun.zstdCompress(await Bun.file(binary).bytes(), { level: 9 }));
+  await Bun.write(
+    join(staging, 'releasewatcher-linux-x64.zst'),
+    await Bun.zstdCompress(await Bun.file(binary).bytes(), { level: 9 }),
+  );
   for (const [from, to] of [
     ['deploy/install.sh', 'install.sh'],
     ['deploy/releasewatcher.service', 'releasewatcher.service'],
@@ -137,7 +142,16 @@ try {
   // 3. SSH options: an explicit key or the user's normal ssh setup
   // BatchMode: a rejected key would otherwise fall back to a password prompt that never shows under Bun.spawnSync
   // on Windows, and the deploy would hang silently instead of failing.
-  const sshOptions = ['-p', port, '-o', 'StrictHostKeyChecking=accept-new', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10'];
+  const sshOptions = [
+    '-p',
+    port,
+    '-o',
+    'StrictHostKeyChecking=accept-new',
+    '-o',
+    'BatchMode=yes',
+    '-o',
+    'ConnectTimeout=10',
+  ];
   if (values.identity) {
     sshOptions.push('-i', resolve(values.identity), '-o', 'IdentitiesOnly=yes');
   }
@@ -149,14 +163,18 @@ try {
   const scp = useWindowsSsh ? join(windowsOpenSsh, 'scp.exe') : 'scp';
   const target = `${user}@${node}`;
   const remoteDir = `/tmp/releasewatcher-deploy-${process.pid}`;
-  const run = (cmd: string[], cwd = staging) => Bun.spawnSync(cmd, { cwd, stdin: 'inherit', stdout: 'inherit', stderr: 'inherit' });
+  const run = (cmd: string[], cwd = staging) =>
+    Bun.spawnSync(cmd, { cwd, stdin: 'inherit', stdout: 'inherit', stderr: 'inherit' });
 
   // 4. Upload to the node (relative paths: scp would read "C:\…" as a host name)
   step(`Uploading to ${target}`);
   if (run([ssh, ...sshOptions, target, `mkdir -p ${remoteDir}`]).exitCode !== 0) {
     fail(`Cannot connect to ${target} over SSH.`);
   }
-  if (run([scp, '-q', ...sshOptions.map((o) => (o === '-p' ? '-P' : o)), ...uploads, `${target}:${remoteDir}/`]).exitCode !== 0) {
+  if (
+    run([scp, '-q', ...sshOptions.map((o) => (o === '-p' ? '-P' : o)), ...uploads, `${target}:${remoteDir}/`])
+      .exitCode !== 0
+  ) {
     fail('Upload to the node failed.');
   }
 

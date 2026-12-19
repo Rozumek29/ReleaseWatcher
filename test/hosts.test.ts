@@ -16,14 +16,20 @@ interface Harness {
   store: RepositoryStore;
   shell: FakeShell;
   keyTool: FakeKeyTool;
-  request: (method: string, url: string, payload?: unknown) => Promise<{ status: number; json: () => any; text: string }>;
+  request: (
+    method: string,
+    url: string,
+    payload?: unknown,
+  ) => Promise<{ status: number; json: () => any; text: string }>;
 }
 
 let current: Harness | null = null;
 
 async function start(options: { store?: RepositoryStore; env?: Record<string, string> } = {}): Promise<Harness> {
   const store = options.store ?? new RepositoryStore(':memory:');
-  const shell = new FakeShell().on(/pveversion/, { output: 'pve-manager/9.1.1\n' }).on(/^uname -a$/, { output: 'Linux vps 6.1\n' });
+  const shell = new FakeShell()
+    .on(/pveversion/, { output: 'pve-manager/9.1.1\n' })
+    .on(/^uname -a$/, { output: 'Linux vps 6.1\n' });
   const keyTool = new FakeKeyTool();
   const app = await buildApp({
     store,
@@ -57,7 +63,15 @@ afterEach(async () => {
 
 describe('host validation', () => {
   it('rejects addresses and users that could become ssh options', () => {
-    const valid = { type: 'server' as const, name: 'vps', address: 'vps.example.com', port: 22, user: 'admin', sshKeyId: null, backupStorage: null };
+    const valid = {
+      type: 'server' as const,
+      name: 'vps',
+      address: 'vps.example.com',
+      port: 22,
+      user: 'admin',
+      sshKeyId: null,
+      backupStorage: null,
+    };
     assert.deepEqual(validateHost(valid), {});
     assert.ok(validateHost({ ...valid, address: '-oProxyCommand=x' }).address);
     assert.ok(validateHost({ ...valid, user: '-l' }).user);
@@ -74,14 +88,28 @@ describe('shell pool', () => {
     const store = new RepositoryStore(':memory:');
     const hosts = new HostStore(store.database, store.secretBox);
     const keyId = hosts.addKey({ name: 'k', privateKey: TEST_PRIVATE_KEY, publicKey: null, fingerprint: null });
-    const host = hosts.addHost({ type: 'server', name: 'vps', address: 'vps.lan', port: 22, user: 'root', sshKeyId: null, backupStorage: null });
+    const host = hosts.addHost({
+      type: 'server',
+      name: 'vps',
+      address: 'vps.lan',
+      port: 22,
+      user: 'root',
+      sshKeyId: null,
+      backupStorage: null,
+    });
     const pool = new ShellPool({ hosts, knownHostsFile: 'kh' });
     const shell = pool.forHost(host.id);
     assert.equal(shell.isConfigured, false); // no key yet
     hosts.saveHost({ ...host, sshKeyId: keyId, port: 2222 });
     assert.equal(shell.isConfigured, true);
     assert.equal(pool.forHost(host.id), shell);
-    assert.deepEqual(pool.options(host.id), { host: 'vps.lan', port: 2222, user: 'root', privateKey: TEST_PRIVATE_KEY, knownHostsFile: 'kh' });
+    assert.deepEqual(pool.options(host.id), {
+      host: 'vps.lan',
+      port: 2222,
+      user: 'root',
+      privateKey: TEST_PRIVATE_KEY,
+      knownHostsFile: 'kh',
+    });
     assert.equal(pool.forHost(null).isConfigured, false);
     assert.equal(pool.forHost(999).isConfigured, false);
     pool.dispose();
@@ -91,7 +119,10 @@ describe('shell pool', () => {
 describe('SSH keys API', () => {
   it('saves a pasted key and never returns its private part', async () => {
     const { request, store } = await start();
-    const response = await request('POST', '/api/ssh-keys', { name: 'Main key', privateKey: `${TEST_PRIVATE_KEY}\r\n` });
+    const response = await request('POST', '/api/ssh-keys', {
+      name: 'Main key',
+      privateKey: `${TEST_PRIVATE_KEY}\r\n`,
+    });
     assert.equal(response.status, 201);
     const key = response.json();
     assert.equal(key.name, 'Main key');
@@ -112,11 +143,19 @@ describe('SSH keys API', () => {
     const duplicate = await request('POST', '/api/ssh-keys', { name: 'main', privateKey: TEST_PRIVATE_KEY });
     assert.equal(duplicate.status, 400);
     assert.ok(duplicate.json().errors.name);
-    assert.ok((await request('POST', '/api/ssh-keys', { name: 'Other', privateKey: 'password123' })).json().errors.privateKey);
+    assert.ok(
+      (await request('POST', '/api/ssh-keys', { name: 'Other', privateKey: 'password123' })).json().errors.privateKey,
+    );
     const encrypted = TEST_PRIVATE_KEY.replace('\n', '\nProc-Type: 4,ENCRYPTED\n');
-    assert.match((await request('POST', '/api/ssh-keys', { name: 'Other', privateKey: encrypted })).json().errors.privateKey[0], /passphrase/);
+    assert.match(
+      (await request('POST', '/api/ssh-keys', { name: 'Other', privateKey: encrypted })).json().errors.privateKey[0],
+      /passphrase/,
+    );
     keyTool.invalid.add(TEST_PRIVATE_KEY.replace('not-a-real', 'broken'));
-    const invalid = await request('POST', '/api/ssh-keys', { name: 'Other', privateKey: TEST_PRIVATE_KEY.replace('not-a-real', 'broken') });
+    const invalid = await request('POST', '/api/ssh-keys', {
+      name: 'Other',
+      privateKey: TEST_PRIVATE_KEY.replace('not-a-real', 'broken'),
+    });
     assert.equal(invalid.status, 400);
     assert.match(invalid.json().errors.privateKey[0], /not a valid private key/);
   });
@@ -129,7 +168,9 @@ describe('SSH keys API', () => {
     const key = generated.json();
     assert.ok(key.publicKey);
     assert.equal((await request('PUT', `/api/ssh-keys/${key.id}`, { name: 'Renamed' })).json().name, 'Renamed');
-    const host = (await request('POST', '/api/hosts', { type: 'server', name: 'vps', address: 'vps.lan', sshKeyId: key.id })).json();
+    const host = (
+      await request('POST', '/api/hosts', { type: 'server', name: 'vps', address: 'vps.lan', sshKeyId: key.id })
+    ).json();
     assert.equal((await request('GET', '/api/ssh-keys')).json()[0].hostCount, 1);
     const inUse = await request('DELETE', `/api/ssh-keys/${key.id}`);
     assert.equal(inUse.status, 409);
@@ -169,7 +210,10 @@ describe('hosts API', () => {
     );
     const edited = await h.request('PUT', `/api/hosts/${host.id}`, { name: 'pve', port: 2222, user: 'admin' });
     assert.equal(edited.status, 200);
-    assert.deepEqual([edited.json().name, edited.json().port, edited.json().user, edited.json().address], ['pve', 2222, 'admin', 'pve.lan']);
+    assert.deepEqual(
+      [edited.json().name, edited.json().port, edited.json().user, edited.json().address],
+      ['pve', 2222, 'admin', 'pve.lan'],
+    );
     assert.equal((await h.request('PUT', `/api/hosts/${host.id}`, { type: 'server' })).status, 400);
     assert.equal((await h.request('GET', '/api/hosts')).json().length, 1);
     assert.equal((await h.request('DELETE', `/api/hosts/${host.id}`)).status, 204);
@@ -179,7 +223,13 @@ describe('hosts API', () => {
   it('validates hosts', async () => {
     const h = await start();
     assert.ok((await h.request('POST', '/api/hosts', { type: 'cloud', address: 'x' })).json().errors.type);
-    const invalid = await h.request('POST', '/api/hosts', { type: 'server', address: '-oProxyCommand=x', port: 0, user: '-l', sshKeyId: 99 });
+    const invalid = await h.request('POST', '/api/hosts', {
+      type: 'server',
+      address: '-oProxyCommand=x',
+      port: 0,
+      user: '-l',
+      sshKeyId: 99,
+    });
     assert.equal(invalid.status, 400);
     assert.deepEqual(Object.keys(invalid.json().errors).sort(), ['address', 'port', 'sshKeyId', 'user']);
   });
@@ -187,7 +237,9 @@ describe('hosts API', () => {
   it('keeps a host with watched machines', async () => {
     const h = await start();
     const key = await addKey(h);
-    const host = (await h.request('POST', '/api/hosts', { type: 'proxmox', address: 'pve.lan', sshKeyId: key.id })).json();
+    const host = (
+      await h.request('POST', '/api/hosts', { type: 'proxmox', address: 'pve.lan', sshKeyId: key.id })
+    ).json();
     h.shell.on(/^hostname$/, { output: 'pve\n' });
     assert.equal((await h.request('POST', '/api/targets/node')).status, 201);
     assert.equal((await h.request('GET', '/api/hosts')).json()[0].targetCount, 1);
@@ -199,8 +251,12 @@ describe('hosts API', () => {
   it('tests the connection and forgets the pinned host key', async () => {
     const h = await start();
     const key = await addKey(h);
-    const node = (await h.request('POST', '/api/hosts', { type: 'proxmox', address: 'pve.lan', sshKeyId: key.id })).json();
-    const vps = (await h.request('POST', '/api/hosts', { type: 'server', address: 'vps.lan', port: 2222, sshKeyId: key.id })).json();
+    const node = (
+      await h.request('POST', '/api/hosts', { type: 'proxmox', address: 'pve.lan', sshKeyId: key.id })
+    ).json();
+    const vps = (
+      await h.request('POST', '/api/hosts', { type: 'server', address: 'vps.lan', port: 2222, sshKeyId: key.id })
+    ).json();
     const noKey = (await h.request('POST', '/api/hosts', { type: 'server', address: 'other.lan' })).json();
     assert.equal(noKey.configured, false);
 

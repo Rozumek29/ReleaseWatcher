@@ -91,6 +91,12 @@ describe('validateHeaders', () => {
     assert.equal(validateHeaders([{ name: 'X-Api-Key', value: 'k' }]), null);
     assert.match(validateHeaders([{ name: 'Bad Name', value: 'x' }])!, /not a valid header name/);
     assert.match(validateHeaders([{ name: 'X', value: 'a\r\nInjected: 1' }])!, /invalid/);
-    assert.match(validateHeaders([{ name: 'X', value: '1' }, { name: 'x', value: '2' }])!, /twice/);
+    assert.match(
+      validateHeaders([
+        { name: 'X', value: '1' },
+        { name: 'x', value: '2' },
+      ])!,
+      /twice/,
+    );
   });
 });

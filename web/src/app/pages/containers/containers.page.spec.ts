@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Container, Run } from '../../core/models';
-import { settle } from '../../testing';
+import { settle, visibleText } from '../../testing';
 import { ContainersPage } from './containers.page';
 import { dockerContainer, dockerOverview } from '../docker/fixtures';
 import { container, homeAssistant, proxmoxSettings } from './fixtures';
@@ -43,7 +43,9 @@ describe('ContainersPage', () => {
 
   /** Picks a container in the list, which shows it in the detail pane. */
   const select = async (fixture: Parameters<typeof settle>[0], el: HTMLElement, name: string) => {
-    [...el.querySelectorAll<HTMLButtonElement>('.ct-item')].find((b) => b.textContent?.includes(name))!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('.ct-item')]
+      .find((b) => b.textContent?.includes(name))!
+      .click();
     await settle(fixture);
   };
 
@@ -60,7 +62,9 @@ describe('ContainersPage', () => {
 
     // The package list is collapsed until requested.
     expect(el.querySelector('app-system-packages')).toBeNull();
-    [...el.querySelectorAll<HTMLButtonElement>('.link-btn')].find((b) => b.textContent?.includes('upgradable'))!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('.link-btn')]
+      .find((b) => b.textContent?.includes('upgradable'))!
+      .click();
     await settle(fixture);
     expect(el.querySelector('app-system-packages')?.textContent).toContain('libssl3');
   });
@@ -78,40 +82,65 @@ describe('ContainersPage', () => {
       }),
     ]);
     const stores = [...el.querySelectorAll('.store-item')];
-    expect(stores.map((s) => s.querySelector('.item-name')?.textContent?.trim())).toEqual(['Flatpak', 'Snap']);
+    expect(stores.map((s) => s.querySelector('.item-name')?.textContent?.trim())).toEqual([
+      'Flatpak',
+      'Snap',
+    ]);
     expect(stores[1]?.textContent).toContain('no pending updates');
     expect(el.textContent).toContain('1 update(s)');
 
     stores[0]!.querySelector<HTMLButtonElement>('.link-btn')!.click();
     await settle(fixture);
-    expect(el.querySelector('.store-item app-system-packages')?.textContent).toContain('org.gnome.Calculator');
+    expect(el.querySelector('.store-item app-system-packages')?.textContent).toContain(
+      'org.gnome.Calculator',
+    );
 
-    [...stores[0]!.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === 'Update')!.click();
+    [...stores[0]!.querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => b.textContent?.trim() === 'Update')!
+      .click();
     await settle(fixture);
     expect(el.textContent).toContain('Update 1 Flatpak application(s)?');
-    [...el.querySelectorAll<HTMLButtonElement>('.store-item button')].find((b) => b.textContent?.trim() === 'Yes')!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('.store-item button')]
+      .find((b) => b.textContent?.trim() === 'Yes')!
+      .click();
     const request = http.expectOne('/api/targets/1/flatpak-update');
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({ backup: true });
   });
 
   it('names the package manager of a machine and its upgrade command', async () => {
-    const { fixture, el } = await create([container({ kind: 'server', packageManager: 'apk', capabilities: { ...container().capabilities, backup: null } })]);
+    const { fixture, el } = await create([
+      container({
+        kind: 'server',
+        packageManager: 'apk',
+        capabilities: { ...container().capabilities, backup: null },
+      }),
+    ]);
     expect(el.querySelector('.item-name')?.textContent).toContain('apk');
 
-    [...el.querySelectorAll<HTMLButtonElement>('.item button')].find((b) => b.textContent?.trim() === 'Upgrade')!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('.item button')]
+      .find((b) => b.textContent?.trim() === 'Upgrade')!
+      .click();
     await settle(fixture);
     expect(el.textContent).toContain('apk upgrade, no backup');
   });
 
   it('calls the packages of a machine not checked yet "System packages"', async () => {
-    const { el } = await create([container({ packageManager: null, packageUpdates: [], lastCheckedAt: null })]);
+    const { el } = await create([
+      container({ packageManager: null, packageUpdates: [], lastCheckedAt: null }),
+    ]);
     expect(el.querySelector('.item-name')?.textContent).toContain('System packages');
   });
 
   it('shows the Docker containers found on a machine', async () => {
-    const { fixture, el } = await create([container({ docker: { enabled: true, engine: 'docker 27.3.1', error: null } })]);
-    http.expectOne('/api/docker').flush(dockerOverview({ containers: [dockerContainer({ source: { kind: 'target', id: 1, name: 'vaultwarden' } })] }));
+    const { fixture, el } = await create([
+      container({ docker: { enabled: true, engine: 'docker 27.3.1', error: null } }),
+    ]);
+    http.expectOne('/api/docker').flush(
+      dockerOverview({
+        containers: [dockerContainer({ source: { kind: 'target', id: 1, name: 'vaultwarden' } })],
+      }),
+    );
     await settle(fixture);
     const block = el.querySelector('.docker-block')!;
     expect(block.textContent).toContain('docker 27.3.1');
@@ -155,30 +184,45 @@ describe('ContainersPage', () => {
     // The integration waits for a token: no Update button on its row, a hint with a link to the settings instead.
     const rows = [...el.querySelectorAll<HTMLElement>('.item')];
     const dahua = rows.find((r) => r.textContent?.includes('Dahua'))!;
-    expect([...dahua.querySelectorAll('button')].some((b) => b.textContent?.includes('Update'))).toBe(false);
-    expect(el.textContent).toContain('Integration updates can be installed after you add an access token.');
+    expect(
+      [...dahua.querySelectorAll('button')].some((b) => b.textContent?.includes('Update')),
+    ).toBe(false);
+    expect(el.textContent).toContain(
+      'Integration updates can be installed after you add an access token.',
+    );
     // An update Home Assistant cannot install explains why, even without a token.
     expect(el.textContent).toContain('Home Assistant only announces this update');
     expect(el.textContent).not.toContain('Add a Home Assistant access token in the settings');
     // Only one installable update: no "Update all" for Home Assistant.
     expect(el.querySelector('.ha-item .item-actions')).toBeNull();
 
-    const mosquitto = rows.find((r) => r.textContent?.includes('Mosquitto broker') && !r.classList.contains('ha-item'))!;
-    [...mosquitto.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Update'))!.click();
+    const mosquitto = rows.find(
+      (r) => r.textContent?.includes('Mosquitto broker') && !r.classList.contains('ha-item'),
+    )!;
+    [...mosquitto.querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => b.textContent?.includes('Update'))!
+      .click();
     await settle(fixture);
     http.expectNone('/api/targets/1/home-assistant-update');
     expect(el.textContent).toContain('Update Mosquitto broker?');
     el.querySelector<HTMLInputElement>('.backup-check input')!.click();
 
-    [...el.querySelectorAll<HTMLButtonElement>('.item button')].find((b) => b.textContent?.trim() === 'Yes')!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('.item button')]
+      .find((b) => b.textContent?.trim() === 'Yes')!
+      .click();
     const request = http.expectOne('/api/targets/1/home-assistant-update');
     expect(request.request.body).toEqual({ backup: false, ids: ['app:core_mosquitto'] });
-    request.flush(run({ kind: 'home-assistant-update', status: 'running', finishedAt: null, exitCode: null }), {
-      status: 202,
-      statusText: 'Accepted',
-    });
+    request.flush(
+      run({ kind: 'home-assistant-update', status: 'running', finishedAt: null, exitCode: null }),
+      {
+        status: 202,
+        statusText: 'Accepted',
+      },
+    );
     await settle(fixture);
-    http.expectOne('/api/runs/9').flush(run({ kind: 'home-assistant-update', output: '» Updating Mosquitto broker\n' }));
+    http
+      .expectOne('/api/runs/9')
+      .flush(run({ kind: 'home-assistant-update', output: '» Updating Mosquitto broker\n' }));
     await settle(fixture);
     expect(el.querySelector('.run-status')?.textContent).toContain('Succeeded');
     http.expectOne('/api/targets').flush([vm]);
@@ -188,33 +232,69 @@ describe('ContainersPage', () => {
   });
 
   it('only reports Home Assistant updates when installing from ReleaseWatcher is switched off', async () => {
-    const blocked = 'Installing from ReleaseWatcher is switched off for this virtual machine – install it in Home Assistant.';
+    const blocked =
+      'Installing from ReleaseWatcher is switched off for this virtual machine – install it in Home Assistant.';
     const ha = homeAssistant({ installEnabled: false, url: 'http://ha:8123' });
     ha.updates = ha.updates.map((u) => ({ ...u, installBlocker: blocked }));
     const { el } = await create([
-      container({ kind: 'vm', vmid: 111, name: 'ha', packagesEnabled: false, packageUpdates: [], apps: [], homeAssistant: ha }),
+      container({
+        kind: 'vm',
+        vmid: 111,
+        name: 'ha',
+        packagesEnabled: false,
+        packageUpdates: [],
+        apps: [],
+        homeAssistant: ha,
+      }),
     ]);
     expect(el.textContent).toContain('Mosquitto broker');
     expect(el.textContent).toContain('install in Home Assistant');
-    expect(el.querySelector<HTMLAnchorElement>('.ha-item a')?.href).toBe('http://ha:8123/config/updates');
+    expect(el.querySelector<HTMLAnchorElement>('.ha-item a')?.href).toBe(
+      'http://ha:8123/config/updates',
+    );
     // No update buttons and no per-row or token hints.
-    const haRows = [...el.querySelectorAll<HTMLElement>('.item')].filter((r) => /Mosquitto|Dahua|Frigate/.test(r.textContent ?? ''));
-    expect(haRows.some((r) => [...r.querySelectorAll('button')].some((b) => b.textContent?.includes('Update')))).toBe(false);
+    const haRows = [...el.querySelectorAll<HTMLElement>('.item')].filter((r) =>
+      /Mosquitto|Dahua|Frigate/.test(r.textContent ?? ''),
+    );
+    expect(
+      haRows.some((r) =>
+        [...r.querySelectorAll('button')].some((b) => b.textContent?.includes('Update')),
+      ),
+    ).toBe(false);
     expect(el.textContent).not.toContain('switched off for this virtual machine');
     expect(el.textContent).not.toContain('after you add an access token');
   });
 
   it('offers "Update all" for several installable Home Assistant updates and shows live reads', async () => {
-    const ha = homeAssistant({ hasToken: true, url: 'http://ha:8123', tokenMasked: 'eyJh…abcd', entitiesSavedAt: null });
-    ha.updates = ha.updates.filter((u) => u.installable).map((u) => ({ ...u, installBlocker: null }));
+    const ha = homeAssistant({
+      hasToken: true,
+      url: 'http://ha:8123',
+      tokenMasked: 'eyJh…abcd',
+      entitiesSavedAt: null,
+    });
+    ha.updates = ha.updates
+      .filter((u) => u.installable)
+      .map((u) => ({ ...u, installBlocker: null }));
     const { fixture, el } = await create([
-      container({ kind: 'vm', vmid: 111, name: 'ha', packagesEnabled: false, packageUpdates: [], apps: [], homeAssistant: ha }),
+      container({
+        kind: 'vm',
+        vmid: 111,
+        name: 'ha',
+        packagesEnabled: false,
+        packageUpdates: [],
+        apps: [],
+        homeAssistant: ha,
+      }),
     ]);
     expect(el.textContent).toContain('integrations read live through the API');
-    [...el.querySelectorAll<HTMLButtonElement>('.ha-item button')].find((b) => b.textContent?.includes('Update all'))!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('.ha-item button')]
+      .find((b) => b.textContent?.includes('Update all'))!
+      .click();
     await settle(fixture);
     expect(el.textContent).toContain('Install 2 Home Assistant update(s)?');
-    [...el.querySelectorAll<HTMLButtonElement>('.ha-item button')].find((b) => b.textContent?.trim() === 'Yes')!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('.ha-item button')]
+      .find((b) => b.textContent?.trim() === 'Yes')!
+      .click();
     const request = http.expectOne('/api/targets/1/home-assistant-update');
     expect(request.request.body).toEqual({ backup: true });
     request.flush({ message: 'busy' }, { status: 409, statusText: 'Conflict' });
@@ -225,8 +305,24 @@ describe('ContainersPage', () => {
     const { el } = await create([
       container({ id: 1, vmid: 101, name: 'vaultwarden', hostId: 2, hostName: 'pve2', apps: [] }),
       container({ id: 2, vmid: 100, name: 'nextcloud', hostId: 1, hostName: 'pve1', apps: [] }),
-      container({ id: 3, kind: 'node', vmid: 0, name: 'pve1', hostId: 1, hostName: 'pve1', apps: [] }),
-      container({ id: 4, kind: 'server', vmid: 0, name: 'Hetzner VPS', hostId: 3, hostName: 'Hetzner VPS', apps: [] }),
+      container({
+        id: 3,
+        kind: 'node',
+        vmid: 0,
+        name: 'pve1',
+        hostId: 1,
+        hostName: 'pve1',
+        apps: [],
+      }),
+      container({
+        id: 4,
+        kind: 'server',
+        vmid: 0,
+        name: 'Hetzner VPS',
+        hostId: 3,
+        hostName: 'Hetzner VPS',
+        apps: [],
+      }),
     ]);
     const headings = [...el.querySelectorAll('.ct-group')].map((g) =>
       [...g.querySelectorAll('span')].map((s) => s.textContent?.trim()).join(' '),
@@ -237,7 +333,10 @@ describe('ContainersPage', () => {
   });
 
   it('keeps a flat list for a single node', async () => {
-    const { el } = await create([container({ id: 1 }), container({ id: 2, vmid: 102, name: 'jellyfin' })]);
+    const { el } = await create([
+      container({ id: 1 }),
+      container({ id: 2, vmid: 102, name: 'jellyfin' }),
+    ]);
     expect(el.querySelector('.ct-group')).toBeNull();
     expect(el.querySelector('h1')?.textContent).toBe('Machines');
   });
@@ -254,7 +353,9 @@ describe('ContainersPage', () => {
       label: 'Debian 12.8 (bookworm)',
     };
     const { el } = await create([container({ id: 1, os })]);
-    const meta = [...el.querySelectorAll<HTMLElement>('.detail .meta-item')].find((m) => m.textContent?.includes('Debian'));
+    const meta = [...el.querySelectorAll<HTMLElement>('.detail .meta-item')].find((m) =>
+      m.textContent?.includes('Debian'),
+    );
     expect(meta?.textContent?.trim()).toBe('Debian 12.8 (bookworm)');
     expect(meta?.title).toBe('Debian GNU/Linux 12 (bookworm)');
   });
@@ -280,7 +381,9 @@ describe('ContainersPage', () => {
 
     await select(fixture, el, 'Hetzner VPS');
     expect(el.querySelector('.title-line')?.textContent).toContain('Server');
-    const restart = [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Restart server'))!;
+    const restart = [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+      b.textContent?.includes('Restart server'),
+    )!;
     expect(restart.disabled).toBe(false);
 
     buttons.find((b) => b.textContent?.includes('Add server'))!.click();
@@ -294,9 +397,9 @@ describe('ContainersPage', () => {
   it('disables the actions of a target whose host has no SSH key', async () => {
     const { fixture, el } = await create([container({ configured: false })]);
     await select(fixture, el, 'vaultwarden');
-    const check = [...el.querySelectorAll<HTMLButtonElement>('.row-head button, .actions button')].find(
-      (b) => b.textContent?.trim() === 'Check',
-    );
+    const check = [
+      ...el.querySelectorAll<HTMLButtonElement>('.row-head button, .actions button'),
+    ].find((b) => b.textContent?.trim() === 'Check');
     expect(check?.disabled).toBe(true);
     const all = [...el.querySelectorAll<HTMLButtonElement>('.header-actions button')];
     expect(all.find((b) => b.textContent?.includes('Check all'))!.disabled).toBe(true);
@@ -311,12 +414,14 @@ describe('ContainersPage', () => {
   it('asks before upgrading apt packages and opens the run log', async () => {
     const { fixture, el } = await create([container()]);
     // The package list stays expanded while upgrading.
-    [...el.querySelectorAll<HTMLButtonElement>('.link-btn')].find((b) => b.textContent?.includes('upgradable'))!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('.link-btn')]
+      .find((b) => b.textContent?.includes('upgradable'))!
+      .click();
     await settle(fixture);
     expect(el.querySelector('app-system-packages')).not.toBeNull();
 
-    const upgrade = [...el.querySelectorAll<HTMLButtonElement>('.item button')].find((b) =>
-      b.textContent?.trim() === 'Upgrade',
+    const upgrade = [...el.querySelectorAll<HTMLButtonElement>('.item button')].find(
+      (b) => b.textContent?.trim() === 'Upgrade',
     )!;
     upgrade.click();
     await settle(fixture);
@@ -328,18 +433,25 @@ describe('ContainersPage', () => {
     expect(el.querySelector('.backup-check')?.textContent).toContain('→ pbs');
     backup.click();
 
-    [...el.querySelectorAll<HTMLButtonElement>('.item button')].find((b) => b.textContent?.trim() === 'Yes')!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('.item button')]
+      .find((b) => b.textContent?.trim() === 'Yes')!
+      .click();
     const request = http.expectOne('/api/targets/1/packages-upgrade');
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({ backup: false });
-    request.flush(run({ kind: 'packages-upgrade', status: 'running', finishedAt: null, exitCode: null }), {
-      status: 202,
-      statusText: 'Accepted',
-    });
+    request.flush(
+      run({ kind: 'packages-upgrade', status: 'running', finishedAt: null, exitCode: null }),
+      {
+        status: 202,
+        statusText: 'Accepted',
+      },
+    );
     await settle(fixture);
 
     // The log dialog fetches the run; a finished run reloads the page data.
-    http.expectOne('/api/runs/9').flush(run({ kind: 'packages-upgrade', output: 'Setting up curl (8.1) ...\n' }));
+    http
+      .expectOne('/api/runs/9')
+      .flush(run({ kind: 'packages-upgrade', output: 'Setting up curl (8.1) ...\n' }));
     await settle(fixture);
     expect(el.querySelector('.output')?.textContent).toContain('Setting up curl');
     expect(el.querySelector('.run-status')?.textContent).toContain('Succeeded');
@@ -375,7 +487,9 @@ describe('ContainersPage', () => {
     http.expectNone('/api/targets/1/restart');
     expect(el.querySelector('.restart-line')?.textContent).toContain('Restart CT 101?');
 
-    [...el.querySelectorAll<HTMLButtonElement>('.restart-line button')].find((b) => b.textContent?.trim() === 'Yes')!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('.restart-line button')]
+      .find((b) => b.textContent?.trim() === 'Yes')!
+      .click();
     const request = http.expectOne('/api/targets/1/restart');
     expect(request.request.method).toBe('POST');
     request.flush(run({ kind: 'restart', status: 'running', finishedAt: null, exitCode: null }), {
@@ -387,7 +501,9 @@ describe('ContainersPage', () => {
     await settle(fixture);
     expect(el.querySelector('.run-status')?.textContent).toContain('Succeeded');
 
-    http.expectOne('/api/targets').flush([container({ packageUpdates: [], apps: [], updatesAvailable: 0 })]);
+    http
+      .expectOne('/api/targets')
+      .flush([container({ packageUpdates: [], apps: [], updatesAvailable: 0 })]);
     http.expectOne('/api/settings').flush(proxmoxSettings(true));
     http.expectOne('/api/status').flush({});
     await settle(fixture);
@@ -397,8 +513,23 @@ describe('ContainersPage', () => {
 
   it('warns that restarting the Proxmox host stops its guests and hides restarts of stopped containers', async () => {
     const { fixture, el } = await create([
-      container({ id: 2, kind: 'node', vmid: 0, name: 'pve', apps: [], packageUpdates: [], updatesAvailable: 0, restartReasons: ['Kernel 6.8.12-5-pve is installed, 6.8.12-4-pve is running'] }),
-      container({ id: 3, vmid: 103, name: 'idle', status: 'stopped', restartReasons: ['Requested by an upgraded package'] }),
+      container({
+        id: 2,
+        kind: 'node',
+        vmid: 0,
+        name: 'pve',
+        apps: [],
+        packageUpdates: [],
+        updatesAvailable: 0,
+        restartReasons: ['Kernel 6.8.12-5-pve is installed, 6.8.12-4-pve is running'],
+      }),
+      container({
+        id: 3,
+        vmid: 103,
+        name: 'idle',
+        status: 'stopped',
+        restartReasons: ['Requested by an upgraded package'],
+      }),
     ]);
     await select(fixture, el, 'pve');
     const button = [...el.querySelectorAll<HTMLButtonElement>('.restart-line button')].find((b) =>
@@ -415,10 +546,18 @@ describe('ContainersPage', () => {
   it('updates the containers ticked after the first click on "Update", leaving out the host', async () => {
     const node = container({ id: 2, kind: 'node', vmid: 0, name: 'pve', apps: [] });
     const disabled = container({ id: 3, vmid: 103, name: 'off', isEnabled: false });
-    const second = container({ id: 4, vmid: 104, name: 'second', packageUpdates: [], updatesAvailable: 1 });
+    const second = container({
+      id: 4,
+      vmid: 104,
+      name: 'second',
+      packageUpdates: [],
+      updatesAvailable: 1,
+    });
     const { fixture, el } = await create([container(), node, disabled, second]);
     const headerButton = (text: string) =>
-      [...el.querySelectorAll<HTMLButtonElement>('.header-actions button')].find((b) => b.textContent?.trim().startsWith(text))!;
+      [...el.querySelectorAll<HTMLButtonElement>('.header-actions button')].find((b) =>
+        b.textContent?.trim().startsWith(text),
+      )!;
     const checkboxes = () => [...el.querySelectorAll<HTMLInputElement>('.ct-list .pick input')];
 
     expect(checkboxes()).toHaveLength(0);
@@ -428,13 +567,17 @@ describe('ContainersPage', () => {
     // Only containers with pending updates get a checkbox, all of them ticked.
     expect(checkboxes()).toHaveLength(2);
     expect(checkboxes().every((c) => c.checked)).toBe(true);
-    expect(el.querySelector('.header-actions')?.textContent).toContain('2 of 2 container(s) selected');
+    expect(el.querySelector('.header-actions')?.textContent).toContain(
+      '2 of 2 container(s) selected',
+    );
     const backup = el.querySelector<HTMLInputElement>('.header-actions .backup-check input')!;
     expect(backup.checked).toBe(true);
 
     checkboxes()[1]!.click();
     await settle(fixture);
-    expect(el.querySelector('.header-actions')?.textContent).toContain('1 of 2 container(s) selected');
+    expect(el.querySelector('.header-actions')?.textContent).toContain(
+      '1 of 2 container(s) selected',
+    );
     headerButton('Select all').click();
     await settle(fixture);
     headerButton('Select none').click();
@@ -455,7 +598,9 @@ describe('ContainersPage', () => {
     await settle(fixture);
     expect(checkboxes()).toHaveLength(0);
 
-    http.expectOne('/api/targets').flush([container({ packageUpdates: [], apps: [], updatesAvailable: 0 }), node]);
+    http
+      .expectOne('/api/targets')
+      .flush([container({ packageUpdates: [], apps: [], updatesAvailable: 0 }), node]);
     http.expectOne('/api/settings').flush(proxmoxSettings(true));
     await settle(fixture);
     http.expectOne('/api/status').flush({});
@@ -467,7 +612,9 @@ describe('ContainersPage', () => {
   it('leaves the container choice for "Update" with Cancel', async () => {
     const { fixture, el } = await create([container()]);
     const headerButton = (text: string) =>
-      [...el.querySelectorAll<HTMLButtonElement>('.header-actions button')].find((b) => b.textContent?.trim().startsWith(text))!;
+      [...el.querySelectorAll<HTMLButtonElement>('.header-actions button')].find((b) =>
+        b.textContent?.trim().startsWith(text),
+      )!;
     headerButton('Update').click();
     await settle(fixture);
     expect(el.querySelectorAll('.ct-list .pick input')).toHaveLength(1);
@@ -479,11 +626,19 @@ describe('ContainersPage', () => {
   });
 
   it('updates everything in one container after a confirmation', async () => {
-    const single = container({ id: 4, vmid: 104, name: 'single', packageUpdates: [], updatesAvailable: 1 });
+    const single = container({
+      id: 4,
+      vmid: 104,
+      name: 'single',
+      packageUpdates: [],
+      updatesAvailable: 1,
+    });
     const { fixture, el } = await create([container(), single]);
     const detail = () => el.querySelector<HTMLElement>('.detail')!;
     const detailButton = (text: string) =>
-      [...detail().querySelectorAll<HTMLButtonElement>('.actions button')].find((b) => b.textContent?.includes(text));
+      [...detail().querySelectorAll<HTMLButtonElement>('.actions button')].find((b) =>
+        b.textContent?.includes(text),
+      );
     // Only a container with more than one pending update gets the button.
     await select(fixture, el, 'single');
     expect(detailButton('Update all')).toBeUndefined();
@@ -491,8 +646,12 @@ describe('ContainersPage', () => {
     await select(fixture, el, 'vaultwarden');
     detailButton('Update all (2)')!.click();
     await settle(fixture);
-    expect(detail().querySelector('.actions')?.textContent).toContain('Run 2 update(s) one after another?');
-    expect(detail().querySelector<HTMLInputElement>('.actions .backup-check input')!.checked).toBe(true);
+    expect(detail().querySelector('.actions')?.textContent).toContain(
+      'Run 2 update(s) one after another?',
+    );
+    expect(detail().querySelector<HTMLInputElement>('.actions .backup-check input')!.checked).toBe(
+      true,
+    );
     detail().querySelector<HTMLInputElement>('.actions .backup-check input')!.click();
 
     detailButton('Yes')!.click();
@@ -506,7 +665,11 @@ describe('ContainersPage', () => {
     await settle(fixture);
     http.expectOne('/api/status').flush({});
     // Like a single update, the live log of the running update opens.
-    http.expectOne('/api/runs/9').flush(run({ kind: 'packages-upgrade', status: 'running', finishedAt: null, exitCode: null }));
+    http
+      .expectOne('/api/runs/9')
+      .flush(
+        run({ kind: 'packages-upgrade', status: 'running', finishedAt: null, exitCode: null }),
+      );
     await settle(fixture);
     expect(detail().textContent).toContain('Working…');
     expect(detailButton('Update all')!.disabled).toBe(true);
@@ -514,7 +677,10 @@ describe('ContainersPage', () => {
   });
 
   it('opens the live log from the "Working…" badge and follows the next update of "Update all"', async () => {
-    const { fixture, el } = await create([container({ isBusy: true, activeRunId: 9 }), container({ id: 2, vmid: 102, name: 'queued', isBusy: true })]);
+    const { fixture, el } = await create([
+      container({ isBusy: true, activeRunId: 9 }),
+      container({ id: 2, vmid: 102, name: 'queued', isBusy: true }),
+    ]);
     // Waiting for its turn in "update all" – nothing to show yet.
     await select(fixture, el, 'queued');
     expect(el.querySelector('.detail .badge-btn')).toBeNull();
@@ -524,7 +690,11 @@ describe('ContainersPage', () => {
     try {
       el.querySelector<HTMLButtonElement>('.detail .badge-btn')!.click();
       await vi.advanceTimersByTimeAsync(0);
-      http.expectOne('/api/runs/9').flush(run({ kind: 'packages-upgrade', status: 'running', finishedAt: null, exitCode: null }));
+      http
+        .expectOne('/api/runs/9')
+        .flush(
+          run({ kind: 'packages-upgrade', status: 'running', finishedAt: null, exitCode: null }),
+        );
       await vi.advanceTimersByTimeAsync(0);
       expect(el.querySelector('.run-dialog h2')?.textContent).toContain('Package upgrade');
 
@@ -536,9 +706,16 @@ describe('ContainersPage', () => {
       http.expectOne('/api/targets').flush([container({ isBusy: true, activeRunId: 10 })]);
       http.expectOne('/api/settings').flush(proxmoxSettings(true));
       await vi.advanceTimersByTimeAsync(0);
-      http
-        .expectOne('/api/runs/10')
-        .flush(run({ id: 10, kind: 'app-update', appId: 7, status: 'running', finishedAt: null, exitCode: null }));
+      http.expectOne('/api/runs/10').flush(
+        run({
+          id: 10,
+          kind: 'app-update',
+          appId: 7,
+          status: 'running',
+          finishedAt: null,
+          exitCode: null,
+        }),
+      );
       await vi.advanceTimersByTimeAsync(0);
       expect(el.querySelector('.run-dialog h2')?.textContent).toContain('Application update');
     } finally {
@@ -594,10 +771,22 @@ describe('ContainersPage', () => {
 
   it('marks the latest version as installed for an app without a version command', async () => {
     const base = container().apps[0]!;
-    const manual = { ...base, id: 2, name: 'Manual', versionCommand: null, installedVersion: '1.30.0', latestVersion: '1.32.0', updateAvailable: true };
-    const { fixture, el } = await create([container({ apps: [{ ...base, id: 1, name: 'Scripted' }, manual] })]);
+    const manual = {
+      ...base,
+      id: 2,
+      name: 'Manual',
+      versionCommand: null,
+      installedVersion: '1.30.0',
+      latestVersion: '1.32.0',
+      updateAvailable: true,
+    };
+    const { fixture, el } = await create([
+      container({ apps: [{ ...base, id: 1, name: 'Scripted' }, manual] }),
+    ]);
     const markButtons = () =>
-      [...el.querySelectorAll<HTMLButtonElement>('.item button')].filter((b) => b.textContent?.includes('Mark as installed'));
+      [...el.querySelectorAll<HTMLButtonElement>('.item button')].filter((b) =>
+        b.textContent?.includes('Mark as installed'),
+      );
     expect(markButtons().length).toBe(1); // only the app without a version command
 
     markButtons()[0]!.click();
@@ -607,7 +796,12 @@ describe('ContainersPage', () => {
     request.flush({ ...manual, installedVersion: '1.32.0', updateAvailable: false });
     await settle(fixture);
     http.expectOne('/api/targets/1').flush(
-      container({ apps: [{ ...base, id: 1, name: 'Scripted' }, { ...manual, installedVersion: '1.32.0', updateAvailable: false }] }),
+      container({
+        apps: [
+          { ...base, id: 1, name: 'Scripted' },
+          { ...manual, installedVersion: '1.32.0', updateAvailable: false },
+        ],
+      }),
     );
     await settle(fixture);
     http.match('/api/status').forEach((r) => r.flush(null));
@@ -618,14 +812,16 @@ describe('ContainersPage', () => {
   it('adds a container picked from the node', async () => {
     const { fixture, el } = await create([]);
 
-    [...el.querySelectorAll<HTMLButtonElement>('.header-actions button')].find((b) => b.textContent?.includes('Add container'))!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('.header-actions button')]
+      .find((b) => b.textContent?.includes('Add container'))!
+      .click();
     http.expectOne('/api/proxmox/guests').flush([
       { kind: 'lxc', vmid: 101, status: 'running', name: 'vaultwarden', added: true },
       { kind: 'lxc', vmid: 102, status: 'running', name: 'jellyfin', added: false },
     ]);
     await settle(fixture);
 
-    const options = [...el.querySelectorAll('#vmid option')].map((o) => o.textContent);
+    const options = [...el.querySelectorAll('#vmid option')].map((o) => visibleText(o));
     expect(options).toEqual(['CT 102 · jellyfin (running)']);
     expect(el.querySelector('.vm-hint')).toBeNull();
 
@@ -659,21 +855,38 @@ describe('ContainersPage', () => {
     await settle(fixture);
     const el = fixture.nativeElement as HTMLElement;
 
-    [...el.querySelectorAll<HTMLButtonElement>('.header-actions button')].find((b) => b.textContent?.includes('Add container'))!.click();
-    http.expectOne('/api/proxmox/guests?hostId=1').flush([{ kind: 'lxc', vmid: 100, status: 'running', name: 'vw', added: false }]);
+    [...el.querySelectorAll<HTMLButtonElement>('.header-actions button')]
+      .find((b) => b.textContent?.includes('Add container'))!
+      .click();
+    http
+      .expectOne('/api/proxmox/guests?hostId=1')
+      .flush([{ kind: 'lxc', vmid: 100, status: 'running', name: 'vw', added: false }]);
     await settle(fixture);
     const node = el.querySelector<HTMLSelectElement>('#add-node')!;
-    expect([...node.options].map((o) => o.textContent)).toEqual(['pve1', 'pve2']);
+    expect([...node.options].map((o) => visibleText(o))).toEqual(['pve1', 'pve2']);
     node.value = node.options[1]!.value;
     node.dispatchEvent(new Event('change'));
-    http.expectOne('/api/proxmox/guests?hostId=2').flush([{ kind: 'lxc', vmid: 100, status: 'running', name: 'jf', added: false }]);
+    http
+      .expectOne('/api/proxmox/guests?hostId=2')
+      .flush([{ kind: 'lxc', vmid: 100, status: 'running', name: 'jf', added: false }]);
     await settle(fixture);
-    expect([...el.querySelectorAll('#vmid option')].map((o) => o.textContent)).toEqual(['CT 100 · jf (running)']);
+    expect([...el.querySelectorAll('#vmid option')].map((o) => visibleText(o))).toEqual([
+      'CT 100 · jf (running)',
+    ]);
 
     el.querySelector<HTMLButtonElement>('.add-form button[type=submit]')!.click();
     const request = http.expectOne('/api/targets');
     expect(request.request.body).toEqual({ vmid: 100, name: null, hostId: 2 });
-    request.flush(container({ id: 2, vmid: 100, name: 'jf', hostId: 2, hostName: 'pve2', backupStorage: 'pbs2' }));
+    request.flush(
+      container({
+        id: 2,
+        vmid: 100,
+        name: 'jf',
+        hostId: 2,
+        hostName: 'pve2',
+        backupStorage: 'pbs2',
+      }),
+    );
     await settle(fixture);
     http.expectOne('/api/status').flush({});
   });
@@ -681,16 +894,29 @@ describe('ContainersPage', () => {
   it('adds a virtual machine with a hint about the guest agent and labels it as a VM', async () => {
     const { fixture, el } = await create([]);
 
-    [...el.querySelectorAll<HTMLButtonElement>('.header-actions button')].find((b) => b.textContent?.includes('Add container'))!.click();
-    http.expectOne('/api/proxmox/guests').flush([{ kind: 'vm', vmid: 137, status: 'running', name: 'debian', added: false }]);
+    [...el.querySelectorAll<HTMLButtonElement>('.header-actions button')]
+      .find((b) => b.textContent?.includes('Add container'))!
+      .click();
+    http
+      .expectOne('/api/proxmox/guests')
+      .flush([{ kind: 'vm', vmid: 137, status: 'running', name: 'debian', added: false }]);
     await settle(fixture);
 
-    expect([...el.querySelectorAll('#vmid option')].map((o) => o.textContent)).toEqual(['VM 137 · debian (running)']);
+    expect([...el.querySelectorAll('#vmid option')].map((o) => visibleText(o))).toEqual([
+      'VM 137 · debian (running)',
+    ]);
     expect(el.querySelector('.vm-hint')?.textContent).toContain('qemu-guest-agent');
 
     el.querySelector<HTMLButtonElement>('.add-form button[type=submit]')!.click();
     http.expectOne('/api/targets').flush(
-      container({ id: 5, kind: 'vm', vmid: 137, name: 'debian', isBusy: true, restartReasons: [] }),
+      container({
+        id: 5,
+        kind: 'vm',
+        vmid: 137,
+        name: 'debian',
+        isBusy: true,
+        restartReasons: [],
+      }),
     );
     await settle(fixture);
     http.expectOne('/api/status').flush({});
@@ -702,7 +928,9 @@ describe('ContainersPage', () => {
   it('adds all containers of the node at once', async () => {
     const { fixture, el } = await create([]);
 
-    [...el.querySelectorAll<HTMLButtonElement>('.header-actions button')].find((b) => b.textContent?.includes('Add container'))!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('.header-actions button')]
+      .find((b) => b.textContent?.includes('Add container'))!
+      .click();
     http.expectOne('/api/proxmox/guests').flush([
       { kind: 'lxc', vmid: 101, status: 'running', name: 'vaultwarden', added: false },
       { kind: 'lxc', vmid: 102, status: 'stopped', name: 'jellyfin', added: false },
@@ -750,13 +978,24 @@ describe('ContainersPage', () => {
   it('adds the Proxmox host and upgrades it without a backup', async () => {
     const { fixture, el } = await create([container()]);
 
-    [...el.querySelectorAll<HTMLButtonElement>('.header-actions button')].find((b) => b.textContent?.includes('Add container'))!.click();
-    http.expectOne('/api/proxmox/guests').flush([{ vmid: 101, status: 'running', name: 'vaultwarden', added: true }]);
+    [...el.querySelectorAll<HTMLButtonElement>('.header-actions button')]
+      .find((b) => b.textContent?.includes('Add container'))!
+      .click();
+    http
+      .expectOne('/api/proxmox/guests')
+      .flush([{ vmid: 101, status: 'running', name: 'vaultwarden', added: true }]);
     await settle(fixture);
     el.querySelector<HTMLButtonElement>('.node-row button')!.click();
     const request = http.expectOne('/api/targets/node');
     expect(request.request.method).toBe('POST');
-    const node = container({ id: 5, kind: 'node', vmid: 0, name: 'pve', apps: [], updatesAvailable: 1 });
+    const node = container({
+      id: 5,
+      kind: 'node',
+      vmid: 0,
+      name: 'pve',
+      apps: [],
+      updatesAvailable: 1,
+    });
     request.flush(node, { status: 201, statusText: 'Created' });
     await settle(fixture);
     http.expectOne('/api/status').flush({});
@@ -766,21 +1005,38 @@ describe('ContainersPage', () => {
     expect(row.querySelector('.title-line')?.textContent).toContain('Host');
     expect(row.querySelector('.vmid')).toBeNull();
     expect(row.textContent).not.toContain('No applications configured');
-    expect(row.querySelector('[title=Remove]')?.getAttribute('aria-label')).toBe('Remove Proxmox host');
+    expect(row.querySelector('[title=Remove]')?.getAttribute('aria-label')).toBe(
+      'Remove Proxmox host',
+    );
 
-    [...row.querySelectorAll<HTMLButtonElement>('.item button')].find((b) => b.textContent?.includes('Upgrade'))!.click();
+    [...row.querySelectorAll<HTMLButtonElement>('.item button')]
+      .find((b) => b.textContent?.includes('Upgrade'))!
+      .click();
     await settle(fixture);
     expect(row.querySelector('.backup-check')).toBeNull();
     expect(row.textContent).toContain('dist-upgrade, no backup');
-    [...row.querySelectorAll<HTMLButtonElement>('.item button')].find((b) => b.textContent?.trim() === 'Yes')!.click();
+    [...row.querySelectorAll<HTMLButtonElement>('.item button')]
+      .find((b) => b.textContent?.trim() === 'Yes')!
+      .click();
     const upgrade = http.expectOne('/api/targets/5/packages-upgrade');
     expect(upgrade.request.body).toEqual({ backup: false });
-    upgrade.flush(run({ targetId: 5, kind: 'packages-upgrade', status: 'running', finishedAt: null, exitCode: null }), {
-      status: 202,
-      statusText: 'Accepted',
-    });
+    upgrade.flush(
+      run({
+        targetId: 5,
+        kind: 'packages-upgrade',
+        status: 'running',
+        finishedAt: null,
+        exitCode: null,
+      }),
+      {
+        status: 202,
+        statusText: 'Accepted',
+      },
+    );
     await settle(fixture);
-    http.expectOne('/api/runs/9').flush(run({ targetId: 5, kind: 'packages-upgrade', status: 'running', finishedAt: null }));
+    http
+      .expectOne('/api/runs/9')
+      .flush(run({ targetId: 5, kind: 'packages-upgrade', status: 'running', finishedAt: null }));
     await settle(fixture);
     expect(el.querySelector('app-run-log-dialog')?.textContent).toContain('Proxmox host (pve)');
   });
@@ -798,15 +1054,46 @@ describe('ContainersPage', () => {
   it('filters, searches and sorts the list and shows the selected container in the detail pane', async () => {
     const base = container().apps[0]!;
     const { fixture, el } = await create([
-      container({ id: 1, vmid: 103, name: 'zigbee', packageUpdates: [], apps: [], updatesAvailable: 0 }),
-      container({ id: 2, vmid: 102, name: 'broken', lastError: 'ssh failed', packageUpdates: [], apps: [], updatesAvailable: 0 }),
+      container({
+        id: 1,
+        vmid: 103,
+        name: 'zigbee',
+        packageUpdates: [],
+        apps: [],
+        updatesAvailable: 0,
+      }),
+      container({
+        id: 2,
+        vmid: 102,
+        name: 'broken',
+        lastError: 'ssh failed',
+        packageUpdates: [],
+        apps: [],
+        updatesAvailable: 0,
+      }),
       container({ id: 3, vmid: 101, name: 'vaultwarden' }),
-      container({ id: 4, vmid: 104, name: 'media', isEnabled: false, apps: [{ ...base, name: 'Jellyfin' }] }),
-      container({ id: 5, kind: 'node', vmid: 0, name: 'pve', apps: [], packageUpdates: [], updatesAvailable: 0 }),
+      container({
+        id: 4,
+        vmid: 104,
+        name: 'media',
+        isEnabled: false,
+        apps: [{ ...base, name: 'Jellyfin' }],
+      }),
+      container({
+        id: 5,
+        kind: 'node',
+        vmid: 0,
+        name: 'pve',
+        apps: [],
+        packageUpdates: [],
+        updatesAvailable: 0,
+      }),
     ]);
     const names = () => [...el.querySelectorAll('.ct-name')].map((n) => n.textContent?.trim());
     const tab = (label: string) =>
-      [...el.querySelectorAll<HTMLButtonElement>('.tab')].find((t) => t.textContent?.includes(label))!;
+      [...el.querySelectorAll<HTMLButtonElement>('.tab')].find((t) =>
+        t.textContent?.includes(label),
+      )!;
 
     // Needs attention first: the host on top, then errors, updates, fine, paused.
     expect(names()).toEqual(['pve', 'broken', 'vaultwarden', 'zigbee', 'media']);
@@ -838,7 +1125,9 @@ describe('ContainersPage', () => {
     // Arrow keys move the selection.
     await select(fixture, el, 'broken');
     expect(el.querySelector('.detail')?.textContent).toContain('ssh failed');
-    el.querySelector('.ct-list')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    el.querySelector('.ct-list')!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+    );
     await settle(fixture);
     expect(el.querySelector('.detail .name')?.textContent).toContain('media');
     expect(el.querySelector('.ct-item.selected')?.textContent).toContain('media');

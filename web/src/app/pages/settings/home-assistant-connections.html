@@ -3,10 +3,18 @@
     <span class="section-icon"><app-icon name="home" /></span>
     <div class="section-title">
       <h2 id="home-assistant-title">Home Assistant</h2>
-      <p>Instances whose update entities are read – Core, add-ons, integrations and cards that name their repository.</p>
+      <p>
+        Instances whose update entities are read – Core, add-ons, integrations and cards that name
+        their repository.
+      </p>
     </div>
     <div class="head-actions">
-      <button type="button" class="btn btn-sm" (click)="editing.set({ connection: null })" [disabled]="connections() === null">
+      <button
+        type="button"
+        class="btn btn-sm"
+        (click)="editing.set({ connection: null })"
+        [disabled]="connections() === null"
+      >
         <app-icon name="plus" [size]="14" /> Add connection
       </button>
     </div>
@@ -23,7 +31,9 @@
                 <span class="badge">Paused</span>
               }
               @if (c.installEnabled) {
-                <span class="badge" title="Updates can be installed from the Home Assistant page">Installs updates</span>
+                <span class="badge" title="Updates can be installed from the Home Assistant page"
+                  >Installs updates</span
+                >
               }
               @if (c.lastError) {
                 <span class="badge badge-danger"><app-icon name="alert" [size]="12" /> Error</span>
@@ -43,16 +53,42 @@
           </div>
           <div class="row-actions">
             @if (confirming() === c.id) {
-              <span class="confirm-text">Remove {{ c.name }}? Its components are no longer shown.</span>
+              <span class="confirm-text"
+                >Remove {{ c.name }}? Its components are no longer shown.</span
+              >
               <button type="button" class="btn btn-sm" (click)="remove(c)">Yes</button>
-              <button type="button" class="btn btn-sm btn-ghost" (click)="confirming.set(null)">No</button>
+              <button type="button" class="btn btn-sm btn-ghost" (click)="confirming.set(null)">
+                No
+              </button>
             } @else {
-              <button type="button" class="btn btn-sm btn-secondary" (click)="check(c)" [disabled]="busy().has(c.id) || c.isChecking">
-                <app-icon name="refresh" [size]="14" [class.spin]="busy().has(c.id) || c.isChecking" />
+              <button
+                type="button"
+                class="btn btn-sm btn-secondary"
+                (click)="check(c)"
+                [disabled]="busy().has(c.id) || c.isChecking"
+              >
+                <app-icon
+                  name="refresh"
+                  [size]="14"
+                  [class.spin]="busy().has(c.id) || c.isChecking"
+                />
                 {{ busy().has(c.id) || c.isChecking ? 'Checking…' : 'Check now' }}
               </button>
-              <button type="button" class="btn btn-sm btn-ghost" (click)="editing.set({ connection: c })" [disabled]="busy().has(c.id)">Edit</button>
-              <button type="button" class="btn btn-sm btn-danger-ghost" (click)="confirming.set(c.id)" [disabled]="busy().has(c.id)" title="Remove connection">
+              <button
+                type="button"
+                class="btn btn-sm btn-ghost"
+                (click)="editing.set({ connection: c })"
+                [disabled]="busy().has(c.id)"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-danger-ghost"
+                (click)="confirming.set(c.id)"
+                [disabled]="busy().has(c.id)"
+                title="Remove connection"
+              >
                 Remove
               </button>
             }
@@ -65,8 +101,8 @@
         <div class="empty-row">
           <app-icon name="home" [size]="20" />
           <p>
-            No Home Assistant yet. Add one with its address (<code>http://homeassistant.local:8123</code>) and a
-            long-lived access token.
+            No Home Assistant yet. Add one with its address
+            (<code>http://homeassistant.local:8123</code>) and a long-lived access token.
           </p>
         </div>
       }
@@ -74,12 +110,17 @@
       <div class="skeleton row-skeleton"></div>
     }
     <p class="hint">
-      Nothing is changed in Home Assistant unless you switch on <em>Install updates from ReleaseWatcher</em> for a
-      connection. A long-lived access token cannot be limited to reading, so create it for a user without administrator
-      rights; only installing needs an administrator's token. What was read is shown on the
+      Nothing is changed in Home Assistant unless you switch on
+      <em>Install updates from ReleaseWatcher</em> for a connection. A long-lived access token
+      cannot be limited to reading, so create it for a user without administrator rights; only
+      installing needs an administrator's token. What was read is shown on the
       <strong>Home Assistant</strong> page.
     </p>
   </div>
 </section>
 
-<app-home-assistant-connection-dialog [data]="editing()" (saved)="saved($event, editing()?.connection === null)" (closed)="editing.set(null)" />
+<app-home-assistant-connection-dialog
+  [data]="editing()"
+  (saved)="saved($event, editing()?.connection === null)"
+  (closed)="editing.set(null)"
+/>

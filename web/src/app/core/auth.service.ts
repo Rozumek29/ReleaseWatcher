@@ -103,7 +103,9 @@ export class AuthService {
 
   async login(username: string, password: string): Promise<void> {
     this.state.set(
-      await firstValueFrom(this.http.post<AuthState>(`${this.baseUrl}/login`, { username, password })),
+      await firstValueFrom(
+        this.http.post<AuthState>(`${this.baseUrl}/login`, { username, password }),
+      ),
     );
   }
 
@@ -136,7 +138,9 @@ export class AuthService {
   }
 
   async updateOidcSettings(update: OidcSettingsUpdate): Promise<OidcSettings> {
-    const settings = await firstValueFrom(this.http.put<OidcSettings>(`${this.baseUrl}/oidc`, update));
+    const settings = await firstValueFrom(
+      this.http.put<OidcSettings>(`${this.baseUrl}/oidc`, update),
+    );
     await this.load(); // the sign-in button (oidcLogin) may have changed
     return settings;
   }
@@ -171,7 +175,9 @@ export class AuthService {
   }
 
   async updateAccount(update: AccountUpdate): Promise<void> {
-    this.state.set(await firstValueFrom(this.http.put<AuthState>(`${this.baseUrl}/account`, update)));
+    this.state.set(
+      await firstValueFrom(this.http.put<AuthState>(`${this.baseUrl}/account`, update)),
+    );
   }
 
   listPasskeys(): Promise<PasskeyInfo[]> {
@@ -193,12 +199,16 @@ export class AuthService {
 
   renamePasskey(id: string, name: string): Promise<PasskeyInfo[]> {
     return firstValueFrom(
-      this.http.patch<PasskeyInfo[]>(`${this.baseUrl}/passkeys/${encodeURIComponent(id)}`, { name }),
+      this.http.patch<PasskeyInfo[]>(`${this.baseUrl}/passkeys/${encodeURIComponent(id)}`, {
+        name,
+      }),
     );
   }
 
   async deletePasskey(id: string): Promise<void> {
-    await firstValueFrom(this.http.delete<void>(`${this.baseUrl}/passkeys/${encodeURIComponent(id)}`));
+    await firstValueFrom(
+      this.http.delete<void>(`${this.baseUrl}/passkeys/${encodeURIComponent(id)}`),
+    );
   }
 
   listSessions(): Promise<SessionInfo[]> {
@@ -211,7 +221,9 @@ export class AuthService {
   }
 
   async endSession(id: string): Promise<void> {
-    await firstValueFrom(this.http.delete<void>(`${this.baseUrl}/sessions/${encodeURIComponent(id)}`));
+    await firstValueFrom(
+      this.http.delete<void>(`${this.baseUrl}/sessions/${encodeURIComponent(id)}`),
+    );
   }
 
   listApiTokens(): Promise<ApiTokenInfo[]> {

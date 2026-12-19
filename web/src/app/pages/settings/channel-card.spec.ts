@@ -27,7 +27,12 @@ async function setup(state: ChannelSettings) {
   fixture.componentInstance.saved.subscribe((s) => saved.push(s));
   fixture.detectChanges();
   await settle(fixture);
-  return { fixture, http: TestBed.inject(HttpTestingController), el: fixture.nativeElement as HTMLElement, saved };
+  return {
+    fixture,
+    http: TestBed.inject(HttpTestingController),
+    el: fixture.nativeElement as HTMLElement,
+    saved,
+  };
 }
 
 const button = (el: HTMLElement, text: string) =>
@@ -51,7 +56,10 @@ describe('ChannelCard', () => {
     el.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
 
     const save = http.expectOne('/api/settings');
-    expect(save.request.body).toEqual({ telegramBotToken: '123456789:AAEsecret', telegramChatId: '-100123' });
+    expect(save.request.body).toEqual({
+      telegramBotToken: '123456789:AAEsecret',
+      telegramChatId: '-100123',
+    });
     save.flush({ channels: { telegram: savedState } });
     await settle(fixture);
     expect(saved.length).toBe(1);
@@ -87,7 +95,10 @@ describe('ChannelCard', () => {
     await settle(fixture);
 
     button(el, 'Remove').click();
-    expect(http.expectOne('/api/settings').request.body).toEqual({ telegramBotToken: null, telegramChatId: null });
+    expect(http.expectOne('/api/settings').request.body).toEqual({
+      telegramBotToken: null,
+      telegramChatId: null,
+    });
   });
 
   it('saves the webhook method and headers, keeping saved header values', async () => {
@@ -96,10 +107,15 @@ describe('ChannelCard', () => {
       providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
     const fixture = TestBed.createComponent(ChannelCard);
-    fixture.componentRef.setInput('channel', CHANNELS.find((c) => c.name === 'webhook')!);
+    fixture.componentRef.setInput(
+      'channel',
+      CHANNELS.find((c) => c.name === 'webhook')!,
+    );
     fixture.componentRef.setInput('state', {
       configured: true,
-      settings: { webhookUrl: { value: 'https://n8n…1234', secret: true, configured: true, source: 'ui' } },
+      settings: {
+        webhookUrl: { value: 'https://n8n…1234', secret: true, configured: true, source: 'ui' },
+      },
       headers: [{ name: 'Authorization', hasValue: true }],
     } satisfies ChannelSettings);
     fixture.detectChanges();

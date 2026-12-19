@@ -149,16 +149,14 @@ describe('AddRepositoryDialog', () => {
   it('shows why the repository could not be read', async () => {
     await type('add-repo', 'owner/missing');
     await submit();
-    http
-      .expectOne({ method: 'POST', url: '/api/repositories' })
-      .flush(
-        {
-          status: 502,
-          title: 'Bad Gateway',
-          detail: 'GitHub answered 404: the repository does not exist.',
-        },
-        { status: 502, statusText: 'Bad Gateway' },
-      );
+    http.expectOne({ method: 'POST', url: '/api/repositories' }).flush(
+      {
+        status: 502,
+        title: 'Bad Gateway',
+        detail: 'GitHub answered 404: the repository does not exist.',
+      },
+      { status: 502, statusText: 'Bad Gateway' },
+    );
     await settle(fixture);
     expect(el.querySelector('.save-error')?.textContent).toContain('does not exist');
     expect(el.querySelector('#add-repo')).not.toBeNull();

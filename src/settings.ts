@@ -256,7 +256,7 @@ export class SettingsService {
 
   get current(): Settings {
     const o = this.overrides;
-    const flag = (key: SettingKey  ): boolean =>
+    const flag = (key: SettingKey): boolean =>
       o[key] !== undefined ? o[key] === 'true' : (this.defaults[key] as boolean);
     return {
       discordWebhookUrl: o.discordWebhookUrl ?? this.defaults.discordWebhookUrl,
@@ -274,7 +274,8 @@ export class SettingsService {
           : this.defaults.containerCheckConcurrency,
       backupBeforeUpdate: flag('backupBeforeUpdate'),
       runHistoryChecks: o.runHistoryChecks !== undefined ? Number(o.runHistoryChecks) : this.defaults.runHistoryChecks,
-      runHistoryUpdates: o.runHistoryUpdates !== undefined ? Number(o.runHistoryUpdates) : this.defaults.runHistoryUpdates,
+      runHistoryUpdates:
+        o.runHistoryUpdates !== undefined ? Number(o.runHistoryUpdates) : this.defaults.runHistoryUpdates,
       smtpHost: o.smtpHost ?? this.defaults.smtpHost,
       smtpPort: o.smtpPort !== undefined ? Number(o.smtpPort) : this.defaults.smtpPort,
       smtpSecurity: (o.smtpSecurity as SmtpSecurity | undefined) ?? this.defaults.smtpSecurity,
@@ -481,7 +482,10 @@ export function validateSetting(key: SettingKey, value: string): void {
       return;
     case 'emailFrom':
       if (!parseAddress(value)) {
-        throw new SettingsValidationError(key, 'Enter an address like alerts@example.com or "ReleaseWatcher <alerts@example.com>".');
+        throw new SettingsValidationError(
+          key,
+          'Enter an address like alerts@example.com or "ReleaseWatcher <alerts@example.com>".',
+        );
       }
       return;
     case 'emailTo': {

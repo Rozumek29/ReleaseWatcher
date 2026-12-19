@@ -55,7 +55,10 @@ export function runCommands(
       if (error) reject(error);
       else resolve(value);
     };
-    const timer = setTimeout(() => finish(new HomeAssistantApiError('Home Assistant did not answer in time.')), options.timeoutMs);
+    const timer = setTimeout(
+      () => finish(new HomeAssistantApiError('Home Assistant did not answer in time.')),
+      options.timeoutMs,
+    );
     const send = (command: SocketCommand) => ws.send(JSON.stringify({ id: ++id, ...command }));
     try {
       ws = open(websocketUrl(connection.url));
@@ -67,7 +70,13 @@ export function runCommands(
     ws.onerror = () => finish(new HomeAssistantApiError(`Could not reach Home Assistant at ${connection.url}.`));
     ws.onclose = () => finish(new HomeAssistantApiError('Home Assistant closed the connection.'));
     ws.onmessage = (event) => {
-      let message: { type?: string; id?: number; success?: boolean; result?: unknown; error?: { code?: string; message?: string } };
+      let message: {
+        type?: string;
+        id?: number;
+        success?: boolean;
+        result?: unknown;
+        error?: { code?: string; message?: string };
+      };
       try {
         message = JSON.parse(String(event.data)) as typeof message;
       } catch {
@@ -76,14 +85,18 @@ export function runCommands(
       if (message.type === 'auth_required') {
         ws.send(JSON.stringify({ type: 'auth', access_token: connection.token }));
       } else if (message.type === 'auth_invalid') {
-        const error = new HomeAssistantApiError('Home Assistant rejected the access token – create a new long-lived access token in your profile.');
+        const error = new HomeAssistantApiError(
+          'Home Assistant rejected the access token – create a new long-lived access token in your profile.',
+        );
         error.unauthorized = true;
         finish(error);
       } else if (message.type === 'auth_ok') {
         send(first);
       } else if (message.type === 'result' && message.id === id) {
         if (!message.success) {
-          const error = new HomeAssistantApiError(`Home Assistant refused ${message.error?.message ? `the request: ${message.error.message}` : 'the request'}.`);
+          const error = new HomeAssistantApiError(
+            `Home Assistant refused ${message.error?.message ? `the request: ${message.error.message}` : 'the request'}.`,
+          );
           error.unauthorized = message.error?.code === 'unauthorized';
           finish(error);
           return;
@@ -130,13 +143,20 @@ export async function addonProjectUrls(
     const bySlug = new Map<string, string>();
     for (const entry of registry) {
       const id = typeof entry.unique_id === 'string' ? entry.unique_id : '';
-      if (entry.platform === 'hassio' && typeof entry.entity_id === 'string' && entry.entity_id.startsWith('update.') && id.endsWith('_version_latest')) {
+      if (
+        entry.platform === 'hassio' &&
+        typeof entry.entity_id === 'string' &&
+        entry.entity_id.startsWith('update.') &&
+        id.endsWith('_version_latest')
+      ) {
         bySlug.set(id.slice(0, -'_version_latest'.length), entry.entity_id);
       }
     }
     const text = (value: unknown): string | null => (typeof value === 'string' && value.trim() ? value.trim() : null);
     const stores = new Map<string, { source: string | null; url: string | null }>();
-    for (const store of Array.isArray(result) ? (result as { slug?: unknown; source?: unknown; url?: unknown }[]) : []) {
+    for (const store of Array.isArray(result)
+      ? (result as { slug?: unknown; source?: unknown; url?: unknown }[])
+      : []) {
       const slug = text(store.slug);
       if (slug) stores.set(slug, { source: text(store.source), url: text(store.url) });
     }
@@ -206,11 +226,23 @@ export async function pendingRestarts(
 ): Promise<string[]> {
   try {
     const result = (await runCommands(connection, { type: 'repairs/list_issues' }, () => null, options)) as {
-      issues?: { domain?: unknown; translation_key?: unknown; ignored?: unknown; translation_placeholders?: { name?: unknown } | null }[];
+      issues?: {
+        domain?: unknown;
+        translation_key?: unknown;
+        ignored?: unknown;
+        translation_placeholders?: { name?: unknown } | null;
+      }[];
     } | null;
     return (result?.issues ?? [])
-      .filter((i) => (i.domain === 'marketplace' || i.domain === 'hacs') && i.translation_key === 'restart_required' && i.ignored !== true)
-      .map((i) => (typeof i.translation_placeholders?.name === 'string' ? i.translation_placeholders.name : 'An integration'));
+      .filter(
+        (i) =>
+          (i.domain === 'marketplace' || i.domain === 'hacs') &&
+          i.translation_key === 'restart_required' &&
+          i.ignored !== true,
+      )
+      .map((i) =>
+        typeof i.translation_placeholders?.name === 'string' ? i.translation_placeholders.name : 'An integration',
+      );
   } catch {
     return [];
   }

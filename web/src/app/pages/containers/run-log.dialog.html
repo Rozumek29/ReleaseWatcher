@@ -1,4 +1,11 @@
-<dialog #dialog class="dialog run-dialog" (close)="close()" appBackdropClose (backdropClose)="close()" aria-labelledby="run-title">
+<dialog
+  #dialog
+  class="dialog run-dialog"
+  (close)="close()"
+  appBackdropClose
+  (backdropClose)="close()"
+  aria-labelledby="run-title"
+>
   @if (target(); as t) {
     <div class="dialog-card">
       <header class="dialog-head">
@@ -11,7 +18,10 @@
                 · {{ name }}
               }
             </h2>
-            <p>{{ label(t.container) }} ({{ t.container.name }}) · started {{ r.startedAt | date: 'medium' }}</p>
+            <p>
+              {{ label(t.container) }} ({{ t.container.name }}) · started
+              {{ r.startedAt | date: 'medium' }}
+            </p>
           } @else {
             <h2 id="run-title">History</h2>
             <p>{{ label(t.container) }} ({{ t.container.name }}) · latest checks and updates</p>
@@ -31,24 +41,32 @@
           <div class="run-status">
             @switch (r.status) {
               @case ('running') {
-                <span class="badge badge-accent"><app-icon name="refresh" [size]="12" class="spin" /> Running…</span>
+                <span class="badge badge-accent"
+                  ><app-icon name="refresh" [size]="12" class="spin" /> Running…</span
+                >
               }
               @case ('succeeded') {
-                <span class="badge badge-success"><app-icon name="check" [size]="12" /> Succeeded</span>
+                <span class="badge badge-success"
+                  ><app-icon name="check" [size]="12" /> Succeeded</span
+                >
               }
               @case ('failed') {
                 <span class="badge badge-danger"><app-icon name="alert" [size]="12" /> Failed</span>
               }
             }
             @if (r.exitCode !== null && r.status !== 'running') {
-              <span class="muted">exit code <span class="mono">{{ r.exitCode }}</span></span>
+              <span class="muted"
+                >exit code <span class="mono">{{ r.exitCode }}</span></span
+              >
             }
             @if (duration(r); as d) {
               <span class="muted">took {{ d }}</span>
             }
             <span class="muted">{{ r.trigger === 'schedule' ? 'scheduled' : 'manual' }}</span>
           </div>
-          <pre #output class="output" (scroll)="onScroll(output)" aria-label="Command output">{{ r.output || (r.status === 'running' ? 'Waiting for output…' : 'No output.') }}</pre>
+          <pre #output class="output" (scroll)="onScroll(output)" aria-label="Command output">{{
+            r.output || (r.status === 'running' ? 'Waiting for output…' : 'No output.')
+          }}</pre>
         } @else if (history(); as runs) {
           @if (runs.length === 0) {
             <p class="muted">Nothing has run in this container yet.</p>
@@ -64,8 +82,12 @@
                         · {{ name }}
                       }
                     </span>
-                    <span class="muted">{{ r.trigger === 'schedule' ? 'scheduled' : 'manual' }}</span>
-                    <span class="muted run-time" [title]="r.startedAt | date: 'medium'">{{ r.startedAt | relativeTime }}</span>
+                    <span class="muted">{{
+                      r.trigger === 'schedule' ? 'scheduled' : 'manual'
+                    }}</span>
+                    <span class="muted run-time" [title]="r.startedAt | date: 'medium'">{{
+                      r.startedAt | relativeTime
+                    }}</span>
                   </button>
                 </li>
               }

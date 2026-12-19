@@ -149,7 +149,11 @@ export interface SecurityAdvisory {
   htmlUrl: string;
   publishedAt: string;
   updatedAt: string | null;
-  vulnerabilities: { packageName: string | null; vulnerableRange: string | null; patchedVersions: string | null }[];
+  vulnerabilities: {
+    packageName: string | null;
+    vulnerableRange: string | null;
+    patchedVersions: string | null;
+  }[];
   /** True when an installed version is affected, false when all are known to be safe, otherwise null. */
   affectsInstalled: boolean | null;
   /** Installed versions inside the vulnerable ranges. */
@@ -819,7 +823,14 @@ export interface DiscoveredContainer {
   added: boolean;
 }
 
-export type RunKind = 'check' | 'packages-upgrade' | 'app-update' | 'restart' | 'home-assistant-update' | 'flatpak-update' | 'snap-update';
+export type RunKind =
+  | 'check'
+  | 'packages-upgrade'
+  | 'app-update'
+  | 'restart'
+  | 'home-assistant-update'
+  | 'flatpak-update'
+  | 'snap-update';
 export type RunStatus = 'running' | 'succeeded' | 'failed';
 
 export interface RunSummary {
@@ -1077,7 +1088,13 @@ export interface DockerContainer {
   installedVersionSource: 'tag' | 'label' | 'digest' | null;
   /** Linked through its labels (true) or chosen by hand (false). */
   linkAuto: boolean;
-  repository: { id: number; fullName: string; url: string; latestVersion: string | null; iconUrls: string[] } | null;
+  repository: {
+    id: number;
+    fullName: string;
+    url: string;
+    latestVersion: string | null;
+    iconUrls: string[];
+  } | null;
   /** Repository named by the labels that is not watched yet (`owner/name`, `host/owner/name` outside GitHub). */
   suggestedRepository: string | null;
   /** The linked repository has a newer release than the installed version; null = unknown. */
@@ -1136,7 +1153,11 @@ export interface BackupFile {
   exportedAt: string;
   settings: Record<string, string | number | boolean>;
   repositories: { owner: string; name: string }[];
-  hosts: { type: string; name: string; targets: { kind: string; name: string; apps: unknown[] }[] }[];
+  hosts: {
+    type: string;
+    name: string;
+    targets: { kind: string; name: string; apps: unknown[] }[];
+  }[];
   dockerEndpoints: { name: string; url: string }[];
   /** Secrets that were configured but left out. */
   secretsOmitted: string[];
@@ -1225,7 +1246,13 @@ export interface HomeAssistantComponent {
   /** Why the last installation from ReleaseWatcher failed. */
   installError: string | null;
   /** The watched repository the component names; null = not watched. */
-  repository: { id: number; fullName: string; url: string; latestVersion: string | null; iconUrls: string[] } | null;
+  repository: {
+    id: number;
+    fullName: string;
+    url: string;
+    latestVersion: string | null;
+    iconUrls: string[];
+  } | null;
   /** Repository the component names that is not watched yet (offered as "Watch"); null = already watched. */
   suggestedRepository: string | null;
   /** The repository has a newer release than the installed version; null = not watched or not comparable. */

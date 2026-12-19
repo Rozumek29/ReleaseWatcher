@@ -21,7 +21,13 @@ export function describeCron(expression: string): string {
   const [minute, hour, day, month, weekday] = parts as [string, string, string, string, string];
   const everyDay = day === '*' && month === '*' && weekday === '*';
   if (!everyDay) {
-    if (/^\d+$/.test(minute) && /^\d+$/.test(hour) && day === '*' && month === '*' && weekday === '0') {
+    if (
+      /^\d+$/.test(minute) &&
+      /^\d+$/.test(hour) &&
+      day === '*' &&
+      month === '*' &&
+      weekday === '0'
+    ) {
       return `Weekly on Sunday at ${pad(hour)}:${pad(minute)}`;
     }
     return normalized;

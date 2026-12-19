@@ -40,7 +40,9 @@
   @if (errors.url; as e) {
     <span class="error">{{ e }}</span>
   }
-  <span class="hint">A release notes page, an RSS or Atom feed, or a JSON API that lists versions.</span>
+  <span class="hint"
+    >A release notes page, an RSS or Atom feed, or a JSON API that lists versions.</span
+  >
 </div>
 
 <div class="field">
@@ -74,7 +76,9 @@
 @if (copy(); as c) {
   <div class="pair">
     <div class="field">
-      <label [attr.for]="id('items')">Items {{ c.kind }} <span class="optional">optional</span></label>
+      <label [attr.for]="id('items')"
+        >Items {{ c.kind }} <span class="optional">optional</span></label
+      >
       <input
         [id]="id('items')"
         class="input mono"
@@ -100,14 +104,17 @@
             Element of each release: <code>item</code> in RSS, <code>entry</code> in Atom.
           }
           @default {
-            CSS selector of each release, e.g. <code>.release</code>. Leave empty when the page shows one version.
+            CSS selector of each release, e.g. <code>.release</code>. Leave empty when the page
+            shows one version.
           }
         }
       </span>
     </div>
 
     <div class="field">
-      <label [attr.for]="id('version')">Version {{ c.kind }} <span class="optional">optional</span></label>
+      <label [attr.for]="id('version')"
+        >Version {{ c.kind }} <span class="optional">optional</span></label
+      >
       <input
         [id]="id('version')"
         class="input mono"
@@ -129,12 +136,12 @@
             Path inside each item, e.g. <code>version</code> or <code>versions[0]</code>.
           }
           @case ('xml') {
-            Element inside each item, e.g. <code>title</code>, <code>&gt; title</code> for a direct child or
-            <code>media:title</code> with a namespace.
+            Element inside each item, e.g. <code>title</code>, <code>&gt; title</code> for a direct
+            child or <code>media:title</code> with a namespace.
           }
           @default {
-            Inside each item, e.g. <code>dt a.gdoc-props__title</code> on the TrueNAS release notes or
-            <code>&gt; h2</code> for a direct child.
+            Inside each item, e.g. <code>dt a.gdoc-props__title</code> on the TrueNAS release notes
+            or <code>&gt; h2</code> for a direct child.
           }
         }
         Leave empty to use the item's own text.
@@ -142,7 +149,9 @@
     </div>
 
     <div class="field">
-      <label [attr.for]="id('date')">Date {{ c.kind }} <span class="optional">optional</span></label>
+      <label [attr.for]="id('date')"
+        >Date {{ c.kind }} <span class="optional">optional</span></label
+      >
       <input
         [id]="id('date')"
         class="input mono"
@@ -160,12 +169,15 @@
       }
       <span class="hint">
         Inside each item; a <code>datetime</code> attribute is preferred. In a list like
-        <code>published, updated</code> the first selector that finds something wins. Without dates the highest version is the newest.
+        <code>published, updated</code> the first selector that finds something wins. Without dates
+        the highest version is the newest.
       </span>
     </div>
 
     <div class="field">
-      <label [attr.for]="id('link')">Link {{ c.kind }} <span class="optional">optional</span></label>
+      <label [attr.for]="id('link')"
+        >Link {{ c.kind }} <span class="optional">optional</span></label
+      >
       <input
         [id]="id('link')"
         class="input mono"
@@ -182,8 +194,13 @@
         <span class="error">{{ e }}</span>
       }
       <span class="hint">
-        Link to the release notes inside each item, e.g. <code>{{ c.link }}</code>@if (d.format() !== 'json') {; an
-        <code>href</code> attribute is preferred}.
+        @if (d.format() !== 'json') {
+          Link to the release notes inside each item, e.g. <code>{{ c.link }}</code
+          >; an <code>href</code> attribute is preferred.
+        } @else {
+          Link to the release notes inside each item, e.g. <code>{{ c.link }}</code
+          >.
+        }
       </span>
     </div>
   </div>
@@ -204,7 +221,11 @@
     (ngModelChange)="d.pattern.set($event)"
     [class.invalid]="!!errors.versionPattern"
     [attr.aria-invalid]="!!errors.versionPattern"
-    [placeholder]="d.isText() ? 'UniFi Network Application (\\d+\\.\\d+\\.\\d+)' : 'v(\\d+\\.\\d+\\.\\d+) Release Notes'"
+    [placeholder]="
+      d.isText()
+        ? 'UniFi Network Application (\\d+\\.\\d+\\.\\d+)'
+        : 'v(\\d+\\.\\d+\\.\\d+) Release Notes'
+    "
     maxlength="500"
     autocomplete="off"
     spellcheck="false"
@@ -221,9 +242,9 @@
       A regular expression that picks the version out of the text found, e.g.
       <code>v(\d+\.\d+\.\d+) Release Notes</code> for the titles of an RSS feed.
     }
-    The version is the group named <code>version</code>, else the first group, else the whole match; letter case is
-    ignored. A pre-release suffix right after the group is kept: <code>Latest:\s*([\d.]+)</code> reads
-    <code>27-RC.1</code> from <em>Latest: 27-RC.1</em>.
+    The version is the group named <code>version</code>, else the first group, else the whole match;
+    letter case is ignored. A pre-release suffix right after the group is kept:
+    <code>Latest:\s*([\d.]+)</code> reads <code>27-RC.1</code> from <em>Latest: 27-RC.1</em>.
   </span>
 </div>
 
@@ -246,14 +267,24 @@
     @if (errors.userAgent; as e) {
       <span class="error">{{ e }}</span>
     }
-    <span class="hint">Some sites block automated requests – a browser's User-Agent may help. Leave empty for the default.</span>
+    <span class="hint"
+      >Some sites block automated requests – a browser's User-Agent may help. Leave empty for the
+      default.</span
+    >
   </div>
 } @else {
-  <button type="button" class="link-btn more" (click)="userAgentOpen.set(true)">Blocked by the site? Set a User-Agent</button>
+  <button type="button" class="link-btn more" (click)="userAgentOpen.set(true)">
+    Blocked by the site? Set a User-Agent
+  </button>
 }
 
 <div class="test-row">
-  <button type="button" class="btn btn-secondary btn-sm" (click)="test()" [disabled]="testing() || !d.url().trim()">
+  <button
+    type="button"
+    class="btn btn-secondary btn-sm"
+    (click)="test()"
+    [disabled]="testing() || !d.url().trim()"
+  >
     <app-icon name="refresh" [size]="14" [class.spin]="testing()" />
     {{ testing() ? 'Testing…' : 'Test' }}
   </button>
@@ -275,21 +306,29 @@
 @if (d.preview(); as p) {
   <section class="preview fade-in" aria-label="Test result">
     <p class="preview-meta">
-      <span>Read {{ size(p.bytes) }} of <span class="mono">{{ p.contentType }}</span> – looks like {{ formatLabel(p.detectedFormat) }}.</span>
+      <span
+        >Read {{ size(p.bytes) }} of <span class="mono">{{ p.contentType }}</span> – looks like
+        {{ formatLabel(p.detectedFormat) }}.</span
+      >
       @if (p.detectedFormat !== d.format()) {
-        <button type="button" class="btn btn-secondary btn-sm" (click)="useFormat(p.detectedFormat)">
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm"
+          (click)="useFormat(p.detectedFormat)"
+        >
           Use {{ formatLabel(p.detectedFormat) }}
         </button>
       }
     </p>
     @if (p.releases.length === 0) {
       <p class="preview-empty">
-        Nothing matched – check the {{ d.isText() ? 'version pattern' : 'selectors and the version pattern' }}.
+        Nothing matched – check the
+        {{ d.isText() ? 'version pattern' : 'selectors and the version pattern' }}.
       </p>
     } @else {
       <p class="preview-meta">
-        {{ p.releases.length }} {{ p.releases.length === 1 ? 'version' : 'versions' }} found, newest by
-        {{ p.order === 'date' ? 'date' : 'version number' }}:
+        {{ p.releases.length }} {{ p.releases.length === 1 ? 'version' : 'versions' }} found, newest
+        by {{ p.order === 'date' ? 'date' : 'version number' }}:
       </p>
       <ul class="releases">
         @for (r of p.releases; track $index) {
@@ -307,10 +346,22 @@
               }
             </span>
             @if (r.publishedAt) {
-              <time class="release-date" [attr.datetime]="r.publishedAt" [title]="r.publishedAt | date: 'medium'">{{ r.publishedAt | date: 'mediumDate' }}</time>
+              <time
+                class="release-date"
+                [attr.datetime]="r.publishedAt"
+                [title]="r.publishedAt | date: 'medium'"
+                >{{ r.publishedAt | date: 'mediumDate' }}</time
+              >
             }
             @if (r.url) {
-              <a class="icon-btn" [href]="r.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Open ' + r.version" title="Open the release">
+              <a
+                class="icon-btn"
+                [href]="r.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                [attr.aria-label]="'Open ' + r.version"
+                title="Open the release"
+              >
                 <app-icon name="external" [size]="14" />
               </a>
             }

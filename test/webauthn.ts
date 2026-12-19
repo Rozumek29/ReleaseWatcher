@@ -73,7 +73,9 @@ export class SoftwarePasskey {
       this.credentialId,
       cose,
     ]);
-    const clientDataJSON = Buffer.from(JSON.stringify({ type: 'webauthn.create', challenge: options.challenge, origin }));
+    const clientDataJSON = Buffer.from(
+      JSON.stringify({ type: 'webauthn.create', challenge: options.challenge, origin }),
+    );
     return {
       id: b64url(this.credentialId),
       rawId: b64url(this.credentialId),

@@ -70,7 +70,10 @@ if (process.argv.includes('--enable-password-login')) {
 }
 const seeded = store.seedNewDatabase(localVersionUrl(config.host, config.port));
 if (seeded) {
-  log.info({ repository: `${seeded.owner}/${seeded.name}` }, 'New database – watching ReleaseWatcher itself for new releases');
+  log.info(
+    { repository: `${seeded.owner}/${seeded.name}` },
+    'New database – watching ReleaseWatcher itself for new releases',
+  );
 }
 const settings = new SettingsService(store, config);
 const notifiers = createNotifiers(config, settings);
@@ -118,7 +121,10 @@ app.scheduler.start();
 // Updates keep running on the node while ReleaseWatcher restarts – re-attach to them and restore raised resources.
 app.containers.recover().catch((err: unknown) => log.error({ err }, 'Re-attaching to running updates failed'));
 if (!config.publicUrl && !config.trustProxy) {
-  log.info({}, 'Passkeys need HTTPS with a host name – put the app behind a reverse proxy and set PUBLIC_URL to use them');
+  log.info(
+    {},
+    'Passkeys need HTTPS with a host name – put the app behind a reverse proxy and set PUBLIC_URL to use them',
+  );
 }
 log.info(
   {

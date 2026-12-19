@@ -69,7 +69,8 @@ describe('AppearancePanel', () => {
   it('hides a page from the sidebar and shows it again', async () => {
     const { fixture, el } = await render();
     const navigation = TestBed.inject(NavigationService);
-    const toggle = (label: string) => el.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+    const toggle = (label: string) =>
+      el.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
     // Settings cannot be hidden.
     expect(toggle('Hide Settings')).toBeNull();
 

@@ -7,9 +7,19 @@ import { silentLogger } from '../src/log.ts';
 import { PACKAGE_LIST_MARKER, capabilities } from '../src/proxmox/domain.ts';
 import { ContainerStore } from '../src/proxmox/store.ts';
 import { SettingsService } from '../src/settings.ts';
-import { addProxmoxHost, FakeShell, FakeSource, guestJson, HAOS_PROBE_OUTPUT, haState, RecordingNotifier, release } from './helpers.ts';
+import {
+  addProxmoxHost,
+  FakeShell,
+  FakeSource,
+  guestJson,
+  HAOS_PROBE_OUTPUT,
+  haState,
+  RecordingNotifier,
+  release,
+} from './helpers.ts';
 
-const PCT_LIST = 'VMID       Status     Lock         Name\n101        running                 vaultwarden\n102        stopped                 old\n';
+const PCT_LIST =
+  'VMID       Status     Lock         Name\n101        running                 vaultwarden\n102        stopped                 old\n';
 const QM_LIST =
   '      VMID NAME                 STATUS     MEM(MiB)   BOOTDISK(GiB) PID\n       137 debian               running    4096              32.00 1667\n';
 /** Output of DISCOVER_COMMAND: `pct list`, a marker, `qm list`. */
@@ -95,7 +105,9 @@ describe('containers API', () => {
 
   it('creates the new tables with indexes', () => {
     const indexes = store.database
-      .query<{ name: string }, []>("SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'idx_%' ORDER BY name")
+      .query<{ name: string }, []>(
+        "SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'idx_%' ORDER BY name",
+      )
       .all()
       .map((r) => r.name);
     assert.deepEqual(indexes, [
@@ -137,7 +149,9 @@ describe('containers API', () => {
 
   it('checks, updates and restarts a virtual machine through the QEMU guest agent', async () => {
     shell.on(/^qm status 137$/, { output: 'status: running\n' });
-    shell.on(/^qm guest exec 137 -- sh -lc .*reboot-required/, { output: 'kernel 6.12.48-amd64 6.12.57-amd64\nstale sshd\n' });
+    shell.on(/^qm guest exec 137 -- sh -lc .*reboot-required/, {
+      output: 'kernel 6.12.48-amd64 6.12.57-amd64\nstale sshd\n',
+    });
     const response = await request('POST', '/api/targets', { vmid: 137 });
     assert.equal(response.status, 201);
     const vm = response.json();
@@ -154,7 +168,10 @@ describe('containers API', () => {
       'Kernel 6.12.57-amd64 is installed, 6.12.48-amd64 is running',
       'Processes use upgraded files: sshd',
     ]);
-    assert.equal(shell.commands.some((c) => c.startsWith('pct') && !c.startsWith('pct list')), false);
+    assert.equal(
+      shell.commands.some((c) => c.startsWith('pct') && !c.startsWith('pct list')),
+      false,
+    );
     assert.equal(notifier.containerSent.at(-1)?.targetKind, 'vm');
 
     // apt upgrade runs detached on the node through the agent; the log shows the command's output, not the JSON.
@@ -196,7 +213,10 @@ describe('containers API', () => {
     assert.deepEqual([saved.json().updateCores, saved.json().updateMemoryMb], [null, null]);
     await request('DELETE', `/api/targets/${vm.id}`);
     const added = (await request('POST', '/api/targets/add-all')).json();
-    assert.deepEqual(added.map((c: { kind: string; vmid: number }) => `${c.kind}:${c.vmid}`), ['lxc:101', 'lxc:102']);
+    assert.deepEqual(
+      added.map((c: { kind: string; vmid: number }) => `${c.kind}:${c.vmid}`),
+      ['lxc:101', 'lxc:102'],
+    );
   });
 
   it('finds Home Assistant OS in a virtual machine and installs its updates', async () => {
@@ -216,7 +236,11 @@ describe('containers API', () => {
     assert.equal(dto.homeAssistant.hasToken, false);
     // Check-only by default: nothing is installed from ReleaseWatcher, "update all" leaves Home Assistant out.
     assert.equal(dto.homeAssistant.installEnabled, false);
-    assert.ok(dto.homeAssistant.updates.every((u: { installBlocker: string | null }) => /switched off/.test(u.installBlocker ?? '')));
+    assert.ok(
+      dto.homeAssistant.updates.every((u: { installBlocker: string | null }) =>
+        /switched off/.test(u.installBlocker ?? ''),
+      ),
+    );
     let started = await request('POST', `/api/targets/${vm.id}/home-assistant-update`, { backup: false });
     assert.equal(started.status, 409);
     assert.match(started.json().title, /switched off/);
@@ -227,7 +251,10 @@ describe('containers API', () => {
     dto = (await request('PUT', `/api/targets/${vm.id}`, { ...dto, homeAssistantInstall: true })).json();
     assert.equal(dto.homeAssistant.installEnabled, true);
     assert.deepEqual(
-      dto.homeAssistant.updates.map((u: { id: string; installBlocker: string | null }) => [u.id, u.installBlocker !== null]),
+      dto.homeAssistant.updates.map((u: { id: string; installBlocker: string | null }) => [
+        u.id,
+        u.installBlocker !== null,
+      ]),
       [
         ['app:core_mosquitto', false],
         ['update.dahua_update', true],
@@ -243,16 +270,28 @@ describe('containers API', () => {
     assert.equal(status.targets.homeAssistantUpdatesAvailable, 3);
 
     // Integrations need the token; the operating system and unknown updates are refused.
-    started = await request('POST', `/api/targets/${vm.id}/home-assistant-update`, { ids: ['update.dahua_update'], backup: false });
+    started = await request('POST', `/api/targets/${vm.id}/home-assistant-update`, {
+      ids: ['update.dahua_update'],
+      backup: false,
+    });
     assert.equal(started.status, 409);
     assert.match(started.json().title, /access token/);
-    started = await request('POST', `/api/targets/${vm.id}/home-assistant-update`, { ids: ['update.nope'], backup: false });
+    started = await request('POST', `/api/targets/${vm.id}/home-assistant-update`, {
+      ids: ['update.nope'],
+      backup: false,
+    });
     assert.equal(started.status, 409);
-    started = await request('POST', `/api/targets/${vm.id}/home-assistant-update`, { ids: ['update.frigate_server'], backup: false });
+    started = await request('POST', `/api/targets/${vm.id}/home-assistant-update`, {
+      ids: ['update.frigate_server'],
+      backup: false,
+    });
     assert.match(started.json().title, /only announces/);
 
     // The token is stored encrypted and never returned; a URL is required with it.
-    assert.equal((await request('PUT', `/api/targets/${vm.id}`, { ...dto, homeAssistantToken: 'secret-ha-token' })).status, 400);
+    assert.equal(
+      (await request('PUT', `/api/targets/${vm.id}`, { ...dto, homeAssistantToken: 'secret-ha-token' })).status,
+      400,
+    );
     const saved = await request('PUT', `/api/targets/${vm.id}`, {
       ...dto,
       homeAssistantUrl: 'https://ha.example.com:8123/',
@@ -273,7 +312,12 @@ describe('containers API', () => {
     let coreUp = true;
     haFetch = async (url, init) => {
       const headers = new Headers(init?.headers);
-      requests.push({ method: init?.method ?? 'GET', url, auth: headers.get('authorization'), body: (init?.body as string) ?? null });
+      requests.push({
+        method: init?.method ?? 'GET',
+        url,
+        auth: headers.get('authorization'),
+        body: (init?.body as string) ?? null,
+      });
       if (!coreUp) throw new TypeError('Connection refused');
       if (url.endsWith('/api/services/update/install')) {
         dahua = haState('update.dahua_update', 'off', '3.1.0', '3.1.0', 'Dahua');
@@ -291,7 +335,9 @@ describe('containers API', () => {
     assert.equal(requests[0]!.auth, 'Bearer secret-ha-token');
 
     // Install everything: the integration through the API, the app with the ha CLI, then a Core restart.
-    shell.on(/^qm guest exec 137 --timeout \d+ -- sh -c [^]*ha apps update core_mosquitto/, { output: guestJson('Updated\n', 0) });
+    shell.on(/^qm guest exec 137 --timeout \d+ -- sh -c [^]*ha apps update core_mosquitto/, {
+      output: guestJson('Updated\n', 0),
+    });
     shell.on(/^qm guest exec 137 --timeout \d+ -- sh -c [^]*ha core restart/, () => {
       coreUp = false;
       setTimeout(() => (coreUp = true), 20);
@@ -309,11 +355,19 @@ describe('containers API', () => {
     assert.match(run?.output ?? '', /Dahua installed \(3\.1\.0\)/);
     assert.match(run?.output ?? '', /Restarting Home Assistant Core to load the updated integrations/);
     assert.match(run?.output ?? '', /Home Assistant is running/);
-    const order = shell.detached.map((d) => (/ha apps update/.test(d.command) ? 'app' : /ha core restart/.test(d.command) ? 'restart' : '?'));
+    const order = shell.detached.map((d) =>
+      /ha apps update/.test(d.command) ? 'app' : /ha core restart/.test(d.command) ? 'restart' : '?',
+    );
     assert.deepEqual(order.slice(-2), ['app', 'restart']);
     // The token never reaches the node.
-    assert.equal(shell.commands.some((c) => c.includes('secret-ha-token')), false);
-    assert.equal(shell.detached.some((d) => d.command.includes('secret-ha-token')), false);
+    assert.equal(
+      shell.commands.some((c) => c.includes('secret-ha-token')),
+      false,
+    );
+    assert.equal(
+      shell.detached.some((d) => d.command.includes('secret-ha-token')),
+      false,
+    );
   });
 
   it('rejects containers that do not exist and duplicates', async () => {
@@ -432,7 +486,11 @@ describe('containers API', () => {
     assert.match(finished.output, /Vaultwarden: installed 1\.30\.0, latest v1\.32\.0/);
 
     // The application inherits the custom icon of its repository.
-    await request('PUT', `/api/repositories/${repo.id}`, { includePrereleases: false, isEnabled: true, icon: 'https://img.test/vw.png' });
+    await request('PUT', `/api/repositories/${repo.id}`, {
+      includePrereleases: false,
+      isEnabled: true,
+      icon: 'https://img.test/vw.png',
+    });
     const withIcon = (await request('GET', `/api/targets/${container.id}`)).json();
     assert.deepEqual(withIcon.apps[0].iconUrls, ['https://img.test/vw.png']);
 
@@ -446,7 +504,15 @@ describe('containers API', () => {
     assert.equal(notifier.containerSent.length, 2);
 
     const status = (await request('GET', '/api/status')).json();
-    assert.deepEqual(status.targets, { total: 1, enabled: 1, withErrors: 0, packagesPending: 1, appStorePending: 0, appUpdatesAvailable: 1, homeAssistantUpdatesAvailable: 0 });
+    assert.deepEqual(status.targets, {
+      total: 1,
+      enabled: 1,
+      withErrors: 0,
+      packagesPending: 1,
+      appStorePending: 0,
+      appUpdatesAvailable: 1,
+      homeAssistantUpdatesAvailable: 0,
+    });
   });
 
   it('takes the installed version of an app without a version command by hand and marks the latest as installed', async () => {
@@ -519,7 +585,12 @@ describe('containers API', () => {
     ).json();
     repo = (await request('GET', `/api/repositories/${repo.id}`)).json();
     assert.equal(repo.installedVersionSource, 'machine');
-    assert.deepEqual(repo.installedVersionApp, { kind: 'app', id: vaultwarden.id, name: 'Vaultwarden', machine: 'vaultwarden' });
+    assert.deepEqual(repo.installedVersionApp, {
+      kind: 'app',
+      id: vaultwarden.id,
+      name: 'Vaultwarden',
+      machine: 'vaultwarden',
+    });
     assert.equal(repo.installedVersion, '1.0.0'); // not checked yet
 
     await request('POST', `/api/targets/${container.id}/check`);
@@ -535,19 +606,42 @@ describe('containers API', () => {
 
     // Apps on machines to choose from; choosing one in the repository links it.
     const widget = (
-      await request('POST', `/api/targets/${container.id}/apps`, { name: 'Widget', versionCommand: 'cat /opt/widget_version', latestSource: 'none' })
+      await request('POST', `/api/targets/${container.id}/apps`, {
+        name: 'Widget',
+        versionCommand: 'cat /opt/widget_version',
+        latestSource: 'none',
+      })
     ).json();
     const machines = (await request('GET', '/api/machine-apps')).json();
     assert.deepEqual(machines, [
       {
         machine: { kind: 'target', id: container.id, name: 'vaultwarden' },
         apps: [
-          { kind: 'app', id: vaultwarden.id, name: 'Vaultwarden', installedVersion: '1.30.0', checkedAt: machines[0].apps[0].checkedAt, repositoryId: repo.id, repository: 'acme/widget' },
-          { kind: 'app', id: widget.id, name: 'Widget', installedVersion: null, checkedAt: null, repositoryId: null, repository: null },
+          {
+            kind: 'app',
+            id: vaultwarden.id,
+            name: 'Vaultwarden',
+            installedVersion: '1.30.0',
+            checkedAt: machines[0].apps[0].checkedAt,
+            repositoryId: repo.id,
+            repository: 'acme/widget',
+          },
+          {
+            kind: 'app',
+            id: widget.id,
+            name: 'Widget',
+            installedVersion: null,
+            checkedAt: null,
+            repositoryId: null,
+            repository: null,
+          },
         ],
       },
     ]);
-    const url = await put({ installedVersionUrl: 'https://widget.lan/version', installedVersionApp: { kind: 'app', id: widget.id } });
+    const url = await put({
+      installedVersionUrl: 'https://widget.lan/version',
+      installedVersionApp: { kind: 'app', id: widget.id },
+    });
     assert.equal(url.status, 400);
     assert.ok(url.json().errors.installedVersionApp);
     assert.equal((await put({ installedVersionApp: { kind: 'app', id: 9999 } })).status, 400);
@@ -561,7 +655,11 @@ describe('containers API', () => {
     assert.equal((await request('GET', `/api/repositories/${repo.id}`)).json().installedVersion, '2.0.0');
 
     // Unlinked on the machine side: the last version stays, entered by hand, and the repository says why.
-    await request('PUT', `/api/targets/${container.id}/apps/${widget.id}`, { name: 'Widget', versionCommand: 'cat /opt/widget_version', latestSource: 'none' });
+    await request('PUT', `/api/targets/${container.id}/apps/${widget.id}`, {
+      name: 'Widget',
+      versionCommand: 'cat /opt/widget_version',
+      latestSource: 'none',
+    });
     repo = (await request('GET', `/api/repositories/${repo.id}`)).json();
     assert.equal(repo.installedVersionSource, 'manual');
     assert.equal(repo.installedVersion, '2.0.0');
@@ -596,7 +694,9 @@ describe('containers API', () => {
       request('PUT', `/api/repositories/${repoId}`, { includePrereleases: false, isEnabled: true, ...body });
     // The URL needs the app source dropped in the same request.
     assert.equal((await put({ installedVersionUrl: 'https://vault.lan/api/version' })).status, 400);
-    const repo = (await put({ installedVersionApp: null, installedVersionUrl: 'https://vault.lan/api/version' })).json();
+    const repo = (
+      await put({ installedVersionApp: null, installedVersionUrl: 'https://vault.lan/api/version' })
+    ).json();
     assert.equal(repo.installedVersionSource, 'url');
     assert.equal(repo.installedVersion, '9.9.9');
     assert.equal(repo.installedVersionApp, null);
@@ -606,8 +706,17 @@ describe('containers API', () => {
     const container = await addContainer();
     await request('POST', '/api/repositories', { repository: 'acme/widget' });
     const repo = (await request('GET', '/api/repositories')).json()[0];
-    const addApp = (name: string, repositoryId: number | null, versionCommand: string | null = 'cat /opt/vw_version.txt') =>
-      request('POST', `/api/targets/${container.id}/apps`, { name, versionCommand, latestSource: repositoryId ? 'repository' : 'none', repositoryId });
+    const addApp = (
+      name: string,
+      repositoryId: number | null,
+      versionCommand: string | null = 'cat /opt/vw_version.txt',
+    ) =>
+      request('POST', `/api/targets/${container.id}/apps`, {
+        name,
+        versionCommand,
+        latestSource: repositoryId ? 'repository' : 'none',
+        repositoryId,
+      });
 
     // An app without a version (no command, none entered) is not a source.
     await addApp('No version', repo.id, null);
@@ -662,7 +771,16 @@ describe('containers API', () => {
     assert.equal(notifier.resultsSent.length, 1);
     assert.deepEqual(
       { ...notifier.resultsSent[0], detail: undefined },
-      { vmid: 101, targetKind: 'lxc', containerName: container.name, kind: 'packages-upgrade', appName: null, succeeded: false, detail: undefined, packageManager: 'apt' },
+      {
+        vmid: 101,
+        targetKind: 'lxc',
+        containerName: container.name,
+        kind: 'packages-upgrade',
+        appName: null,
+        succeeded: false,
+        detail: undefined,
+        packageManager: 'apt',
+      },
     );
     assert.match(notifier.resultsSent[0]?.detail ?? '', /^Update failed/);
 
@@ -711,7 +829,10 @@ describe('containers API', () => {
     const run = await app.containers.wait(container.id);
     assert.equal(run?.status, 'failed');
     assert.match(run?.output ?? '', /Backup failed – update not started/);
-    assert.equal(shell.commands.some((c) => c.includes('apt-get -y')), false);
+    assert.equal(
+      shell.commands.some((c) => c.includes('apt-get -y')),
+      false,
+    );
   });
 
   it('lists backup storages and validates the backup settings', async () => {
@@ -726,7 +847,10 @@ describe('containers API', () => {
     const saved = (await request('PUT', '/api/settings', { backupStorage: 'local', backupBeforeUpdate: true })).json();
     assert.equal(saved.proxmox.backupBeforeUpdate, true);
     assert.equal(saved.proxmox.backupStorage, undefined, 'the storage belongs to the node');
-    assert.deepEqual(saved.proxmox.nodes.map((n: { backupStorage: string | null }) => n.backupStorage), ['pbs']);
+    assert.deepEqual(
+      saved.proxmox.nodes.map((n: { backupStorage: string | null }) => n.backupStorage),
+      ['pbs'],
+    );
   });
 
   it('runs an application update and marks failures', async () => {
@@ -847,8 +971,15 @@ describe('containers API', () => {
     const dto = (await request('GET', `/api/targets/${container.id}`)).json();
     assert.equal((await request('PUT', `/api/targets/${container.id}`, { ...dto, updateCores: 0 })).status, 400);
     assert.equal((await request('PUT', `/api/targets/${container.id}`, { ...dto, updateMemoryMb: 10 })).status, 400);
-    const saved = await request('PUT', `/api/targets/${container.id}`, { ...dto, updateCores: 4, updateMemoryMb: 4096 });
-    assert.deepEqual([saved.json().updateCores, saved.json().updateMemoryMb, saved.json().resourcesRaised], [4, 4096, false]);
+    const saved = await request('PUT', `/api/targets/${container.id}`, {
+      ...dto,
+      updateCores: 4,
+      updateMemoryMb: 4096,
+    });
+    assert.deepEqual(
+      [saved.json().updateCores, saved.json().updateMemoryMb, saved.json().resourcesRaised],
+      [4, 4096, false],
+    );
     // Omitted = keep.
     const { updateCores: _c, updateMemoryMb: _m, ...withoutResources } = saved.json();
     assert.equal((await request('PUT', `/api/targets/${container.id}`, withoutResources)).json().updateCores, 4);
@@ -876,15 +1007,18 @@ describe('containers API', () => {
     assert.equal(run?.status, 'failed');
     assert.equal(raisedDuringUpdate, true);
     const relevant = shell.commands.filter((c) => /^pct (config|set)|nproc|cargo build/.test(c));
-    assert.deepEqual(relevant.map((c) => c.replace(/'.*/s, '')), [
-      'pct config 101',
-      'pct set 101 --cores 4 --memory 4096',
-      'pct exec 101 -- nproc',
-      'pct exec 101 -- nproc',
-      'pct exec 101 -- nproc',
-      'pct exec 101 -- sh -c ',
-      'pct set 101 --cores 1 --memory 1024',
-    ]);
+    assert.deepEqual(
+      relevant.map((c) => c.replace(/'.*/s, '')),
+      [
+        'pct config 101',
+        'pct set 101 --cores 4 --memory 4096',
+        'pct exec 101 -- nproc',
+        'pct exec 101 -- nproc',
+        'pct exec 101 -- nproc',
+        'pct exec 101 -- sh -c ',
+        'pct set 101 --cores 1 --memory 1024',
+      ],
+    );
     assert.match(run?.output ?? '', /Raising resources for the update: 4 cores, 4096 MiB memory/);
     assert.match(run?.output ?? '', /Waiting for Proxmox to apply the CPU cores \(CT 101 sees 1\)…/);
     assert.match(run?.output ?? '', /CT 101 now sees 4 CPU cores/);
@@ -897,10 +1031,19 @@ describe('containers API', () => {
     const containerStore = new ContainerStore(store.database, store.secretBox);
     const run = containerStore.startRun(container.id, null, 'packages-upgrade', 'manual');
     containerStore.saveRunOutput(run.id, '» Updating…\n');
-    containerStore.setRunResume(run.id, { unit: `releasewatcher-run-${run.id}-update`, step: 'update', timeoutSeconds: 600, startedContainer: false });
+    containerStore.setRunResume(run.id, {
+      unit: `releasewatcher-run-${run.id}-update`,
+      step: 'update',
+      timeoutSeconds: 600,
+      startedContainer: false,
+    });
     containerStore.setResourcesToRestore(containerStore.get(container.id)!, { cores: 2 });
     const stale = containerStore.startRun(container.id, null, 'check', 'manual'); // no detached step → failed
-    shell.units.set(`releasewatcher-run-${run.id}-update`, { exitCode: 0, output: 'Setting up curl (8.1) ...\n', timedOut: false });
+    shell.units.set(`releasewatcher-run-${run.id}-update`, {
+      exitCode: 0,
+      output: 'Setting up curl (8.1) ...\n',
+      timedOut: false,
+    });
     shell.on(/^pct set 101 /, { output: '' });
     shell.commands.length = 0;
 
@@ -956,7 +1099,10 @@ describe('containers API', () => {
 
     assert.equal(run?.status, 'succeeded');
     assert.match(run?.output ?? '', /stopped – package and application checks skipped/);
-    assert.equal(shell.commands.some((c) => c.startsWith('pct exec') || c.startsWith('pct start')), false);
+    assert.equal(
+      shell.commands.some((c) => c.startsWith('pct exec') || c.startsWith('pct start')),
+      false,
+    );
     const dto = (await request('GET', `/api/targets/${container.id}`)).json();
     assert.equal(dto.status, 'stopped');
     assert.equal(dto.lastError, null);
@@ -1032,7 +1178,11 @@ describe('containers API', () => {
     const order = ['pct start 101', 'vzdump', 'apt-get -y', 'pct shutdown 101'].map((part) =>
       shell.commands.findIndex((c) => c.includes(part)),
     );
-    assert.deepEqual([...order].sort((a, b) => a - b), order, shell.commands.join('\n'));
+    assert.deepEqual(
+      [...order].sort((a, b) => a - b),
+      order,
+      shell.commands.join('\n'),
+    );
     assert.ok(order.every((i) => i >= 0));
     assert.equal(state(), 'stopped');
   });
@@ -1042,7 +1192,10 @@ describe('containers API', () => {
     shell.on(/^pct status 101$/, { output: 'status: running\n' });
     await request('POST', `/api/targets/${container.id}/check`);
     await app.containers.wait(container.id);
-    assert.equal(shell.commands.some((c) => /^pct (start|shutdown)/.test(c)), false);
+    assert.equal(
+      shell.commands.some((c) => /^pct (start|shutdown)/.test(c)),
+      false,
+    );
     assert.equal(state(), 'stopped', 'the fake state was never touched');
   });
 
@@ -1053,7 +1206,10 @@ describe('containers API', () => {
     const run = await app.containers.wait(container.id);
     assert.equal(run?.status, 'failed');
     assert.match(run?.output ?? '', /Starting CT 101 failed/);
-    assert.equal(shell.commands.some((c) => c.includes('apt-get -y') || c.startsWith('pct shutdown')), false);
+    assert.equal(
+      shell.commands.some((c) => c.includes('apt-get -y') || c.startsWith('pct shutdown')),
+      false,
+    );
   });
 
   it('checks and upgrades apt on the Proxmox host itself', async () => {
@@ -1069,7 +1225,10 @@ describe('containers API', () => {
 
     // The apt check ran directly on the node – no pct status/exec.
     assert.ok(shell.commands.some((c) => c.includes('apt list --upgradable') && !c.startsWith('pct')));
-    assert.equal(shell.commands.some((c) => c.startsWith('pct')), false);
+    assert.equal(
+      shell.commands.some((c) => c.startsWith('pct')),
+      false,
+    );
     let dto = (await request('GET', `/api/targets/${node.id}`)).json();
     assert.equal(dto.status, 'running');
     assert.equal(dto.packageUpdates.length, 1);
@@ -1099,15 +1258,24 @@ describe('containers API', () => {
     assert.equal((await request('POST', `/api/targets/${node.id}/packages-upgrade`)).status, 202);
     const run = await app.containers.wait(node.id);
     assert.equal(run?.status, 'succeeded', run?.output ?? '');
-    assert.match(shell.commands[0]!, /^export DEBIAN_FRONTEND=noninteractive && apt-get update && apt-get -y .* dist-upgrade && apt-get -y autoremove$/);
-    assert.equal(shell.commands.some((c) => c.includes('vzdump') || c.startsWith('pct')), false);
+    assert.match(
+      shell.commands[0]!,
+      /^export DEBIAN_FRONTEND=noninteractive && apt-get update && apt-get -y .* dist-upgrade && apt-get -y autoremove$/,
+    );
+    assert.equal(
+      shell.commands.some((c) => c.includes('vzdump') || c.startsWith('pct')),
+      false,
+    );
     dto = (await request('GET', `/api/targets/${node.id}`)).json();
     assert.deepEqual(dto.packageUpdates, []);
 
     // Listed first; "add all" does not add it again and the vmid of a real container is unaffected.
     await request('POST', '/api/targets/add-all');
     const list = (await request('GET', '/api/targets')).json();
-    assert.deepEqual(list.map((c: { kind: string; vmid: number }) => `${c.kind}:${c.vmid}`), ['node:0', 'lxc:101', 'lxc:102']);
+    assert.deepEqual(
+      list.map((c: { kind: string; vmid: number }) => `${c.kind}:${c.vmid}`),
+      ['node:0', 'lxc:101', 'lxc:102'],
+    );
   });
 
   it('adds all containers of the node at once and checks them', async () => {
@@ -1120,7 +1288,10 @@ describe('containers API', () => {
     );
     await app.scheduler.idle();
     const list = (await request('GET', '/api/targets')).json();
-    assert.deepEqual(list.map((c: { vmid: number }) => c.vmid), [101, 102]);
+    assert.deepEqual(
+      list.map((c: { vmid: number }) => c.vmid),
+      [101, 102],
+    );
     assert.equal(list[1].status, 'stopped');
     assert.ok(list[1].lastCheckedAt);
 
@@ -1136,7 +1307,8 @@ describe('containers API', () => {
       await request('POST', `/api/targets/${container.id}/check`);
       await app.containers.wait(container.id);
     }
-    const runs = async () => (await request('GET', `/api/targets/${container.id}/runs`)).json().items as { id: number }[];
+    const runs = async () =>
+      (await request('GET', `/api/targets/${container.id}/runs`)).json().items as { id: number }[];
     assert.equal((await runs()).length, 4); // the check after adding + 3
 
     const proxmox = async () => (await request('GET', '/api/settings')).json().proxmox;
@@ -1164,7 +1336,13 @@ describe('containers API', () => {
     const containerStore = new ContainerStore(store.database, store.secretBox);
     for (let i = 0; i < 4; i++) {
       const run = containerStore.startRun(container.id, null, 'check', 'schedule');
-      containerStore.finishRun({ ...run, status: 'succeeded', finishedAt: new Date().toISOString(), exitCode: 0, output: '' });
+      containerStore.finishRun({
+        ...run,
+        status: 'succeeded',
+        finishedAt: new Date().toISOString(),
+        exitCode: 0,
+        output: '',
+      });
     }
     const page = async (query: string) => {
       const response = await request('GET', `/api/targets/${container.id}/runs${query}`);
@@ -1175,11 +1353,20 @@ describe('containers API', () => {
     assert.equal(all.nextCursor, null);
 
     const first = (await page('?limit=2')).body;
-    assert.deepEqual(first.items.map((r: { id: number }) => r.id), all.items.slice(0, 2).map((r) => r.id));
+    assert.deepEqual(
+      first.items.map((r: { id: number }) => r.id),
+      all.items.slice(0, 2).map((r) => r.id),
+    );
     const second = (await page(`?limit=2&cursor=${first.nextCursor}`)).body;
-    assert.deepEqual(second.items.map((r: { id: number }) => r.id), all.items.slice(2, 4).map((r) => r.id));
+    assert.deepEqual(
+      second.items.map((r: { id: number }) => r.id),
+      all.items.slice(2, 4).map((r) => r.id),
+    );
     const last = (await page(`?limit=2&cursor=${second.nextCursor}`)).body;
-    assert.deepEqual(last.items.map((r: { id: number }) => r.id), [all.items[4]!.id]);
+    assert.deepEqual(
+      last.items.map((r: { id: number }) => r.id),
+      [all.items[4]!.id],
+    );
     assert.equal(last.nextCursor, null);
 
     assert.equal((await page('?limit=0')).status, 400);
@@ -1278,10 +1465,13 @@ describe('containers API', () => {
     assert.ok(updates[1]!.includes('apt-get -y'));
     assert.match(updates[2]!, /pct exec 101 [\s\S]*\nupdate'$/);
     const runs = (await request('GET', `/api/targets/${container.id}/runs`)).json().items;
-    assert.deepEqual(runs.slice(0, 2).map((r: { kind: string; status: string }) => [r.kind, r.status]), [
-      ['app-update', 'succeeded'],
-      ['packages-upgrade', 'succeeded'],
-    ]);
+    assert.deepEqual(
+      runs.slice(0, 2).map((r: { kind: string; status: string }) => [r.kind, r.status]),
+      [
+        ['app-update', 'succeeded'],
+        ['packages-upgrade', 'succeeded'],
+      ],
+    );
     assert.equal((await request('GET', `/api/targets/${container.id}`)).json().isBusy, false);
   });
 
@@ -1300,7 +1490,10 @@ describe('containers API', () => {
       targets: 0,
       updates: 0,
     });
-    assert.equal(shell.commands.some((c) => c.includes('apt-get -y')), false);
+    assert.equal(
+      shell.commands.some((c) => c.includes('apt-get -y')),
+      false,
+    );
 
     const response = await request('POST', '/api/targets/update-all', { backup: false, ids: [container.id] });
     assert.equal(response.status, 202);
@@ -1318,8 +1511,14 @@ describe('containers API', () => {
     assert.equal((await request('POST', '/api/targets/update-all', { backup: false })).status, 202);
     await app.updater.idle();
 
-    assert.equal(shell.commands.some((c) => c.includes('vzdump')), false);
-    assert.equal(shell.commands.some((c) => /\nupdate'$/.test(c)), false);
+    assert.equal(
+      shell.commands.some((c) => c.includes('vzdump')),
+      false,
+    );
+    assert.equal(
+      shell.commands.some((c) => /\nupdate'$/.test(c)),
+      false,
+    );
     const runs = (await request('GET', `/api/targets/${container.id}/runs`)).json().items;
     assert.equal(runs[0].kind, 'packages-upgrade');
     assert.equal(runs[0].status, 'failed');
@@ -1352,13 +1551,17 @@ describe('containers API', () => {
     // The live log comes from memory: the first read has everything, later reads only what is new.
     assert.equal(active.outputAppend, false);
     assert.equal(typeof active.outputCursor, 'string');
-    const again = (await request('GET', `/api/runs/${activeRunId}?after=${encodeURIComponent(active.outputCursor)}`)).json();
+    const again = (
+      await request('GET', `/api/runs/${activeRunId}?after=${encodeURIComponent(active.outputCursor)}`)
+    ).json();
     assert.deepEqual([again.outputAppend, again.output], [true, '']);
     const stale = (await request('GET', `/api/runs/${activeRunId}?after=unknown.0.0`)).json();
     assert.deepEqual([stale.outputAppend, stale.output], [false, active.output]);
     upgrade.resolve({ output: 'Setting up curl (8.1) ...\n' });
     await app.updater.idle();
-    const done = (await request('GET', `/api/runs/${activeRunId}?after=${encodeURIComponent(active.outputCursor)}`)).json();
+    const done = (
+      await request('GET', `/api/runs/${activeRunId}?after=${encodeURIComponent(active.outputCursor)}`)
+    ).json();
     assert.deepEqual([done.status, done.outputAppend, done.outputCursor], ['succeeded', false, null]);
     assert.match(done.output, /Setting up curl/);
     assert.equal((await request('GET', `/api/targets/${container.id}`)).json().activeRunId, null);
@@ -1385,7 +1588,10 @@ describe('containers API', () => {
     assert.equal((await request('GET', `/api/targets/${second.id}`)).json().isBusy, true);
     upgrade.resolve({ output: 'done\n' });
     await app.updater.idle();
-    assert.ok(shell.commands.some((c) => /pct exec 102 [\s\S]*apt-get -y/.test(c)), shell.commands.join('\n'));
+    assert.ok(
+      shell.commands.some((c) => /pct exec 102 [\s\S]*apt-get -y/.test(c)),
+      shell.commands.join('\n'),
+    );
   });
 
   it('lists applications in alphabetical order', async () => {
@@ -1394,7 +1600,10 @@ describe('containers API', () => {
       await request('POST', `/api/targets/${container.id}/apps`, { name, latestSource: 'none' });
     }
     const apps = (await request('GET', `/api/targets/${container.id}`)).json().apps;
-    assert.deepEqual(apps.map((a: { name: string }) => a.name), ['bluemap', 'Purpur', 'ViaVersion']);
+    assert.deepEqual(
+      apps.map((a: { name: string }) => a.name),
+      ['bluemap', 'Purpur', 'ViaVersion'],
+    );
   });
 
   it('starts nothing when no container has pending updates', async () => {
@@ -1447,7 +1656,8 @@ describe('containers API', () => {
 
   it('reads the operating system and keeps it when a later probe fails', async () => {
     shell.on(/debian_version/, {
-      output: 'PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"\nNAME="Debian GNU/Linux"\nVERSION_ID="12"\nVERSION_CODENAME=bookworm\nID=debian\nRW_DEBIAN_VERSION=12.8\n',
+      output:
+        'PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"\nNAME="Debian GNU/Linux"\nVERSION_ID="12"\nVERSION_CODENAME=bookworm\nID=debian\nRW_DEBIAN_VERSION=12.8\n',
     });
     const container = await addContainer();
     let dto = (await request('GET', `/api/targets/${container.id}`)).json();
@@ -1506,7 +1716,6 @@ describe('containers API', () => {
     shell.isConfigured = false;
     assert.equal((await request('POST', '/api/targets', { vmid: 101 })).status, 409);
   });
-
 });
 
 describe('application detection API', () => {

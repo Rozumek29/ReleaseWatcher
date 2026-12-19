@@ -72,17 +72,29 @@ const MAX_ATTEMPTS = 3;
  * Sends a body (POST unless `method` says otherwise; JSON for objects, as is for strings and form data) and retries a few times on 429 (honouring
  * Retry-After). Throws with the status and response text on any other error.
  */
-export async function postWithRetry(url: string, body: object | string | URLSearchParams, options: HttpRequestOptions): Promise<void> {
+export async function postWithRetry(
+  url: string,
+  body: object | string | URLSearchParams,
+  options: HttpRequestOptions,
+): Promise<void> {
   const fetchFn = options.fetch ?? globalThis.fetch;
   const isJson = typeof body === 'object' && !(body instanceof URLSearchParams);
-  const headers = new Headers({ 'User-Agent': 'ReleaseWatcher/1.0', ...(isJson ? { 'Content-Type': 'application/json' } : {}) });
+  const headers = new Headers({
+    'User-Agent': 'ReleaseWatcher/1.0',
+    ...(isJson ? { 'Content-Type': 'application/json' } : {}),
+  });
   // Custom headers replace the defaults whatever their case.
   for (const [name, value] of Object.entries(options.headers ?? {})) {
     headers.set(name, value);
   }
   const payload = isJson ? JSON.stringify(body) : body;
   for (let attempt = 1; ; attempt++) {
-    const response = await fetchFn(url, { method: options.method ?? 'POST', headers, body: payload, signal: AbortSignal.timeout(15_000) });
+    const response = await fetchFn(url, {
+      method: options.method ?? 'POST',
+      headers,
+      body: payload,
+      signal: AbortSignal.timeout(15_000),
+    });
     if (response.ok) {
       return;
     }

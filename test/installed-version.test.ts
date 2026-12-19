@@ -37,7 +37,12 @@ describe('fetchInstalledVersion', () => {
       sent = new Headers(init.headers);
       return new Response('{"version":"2.0.0"}');
     }) as unknown as typeof globalThis.fetch;
-    await fetchInstalledVersion('https://x.lan/v', autoLocator(), [{ name: 'Authorization', value: 'Bearer abc' }], fetch);
+    await fetchInstalledVersion(
+      'https://x.lan/v',
+      autoLocator(),
+      [{ name: 'Authorization', value: 'Bearer abc' }],
+      fetch,
+    );
     assert.equal(sent?.get('authorization'), 'Bearer abc');
   });
 
@@ -49,7 +54,12 @@ describe('fetchInstalledVersion', () => {
         headers: { 'Content-Type': 'text/html' },
       });
     }) as unknown as typeof globalThis.fetch;
-    const result = await fetchInstalledVersion('https://app.lan/about', locator({ format: 'html', field: '.ver' }), [], fetch);
+    const result = await fetchInstalledVersion(
+      'https://app.lan/about',
+      locator({ format: 'html', field: '.ver' }),
+      [],
+      fetch,
+    );
     assert.equal(result.version, '4.2.1');
     assert.match(accept ?? '', /^text\/html/);
   });
@@ -63,17 +73,26 @@ describe('readInstalledVersion', () => {
 
   it('finds a version in text with a pattern', async () => {
     const body = 'Build 2026-11-01\nRunning server v2.7.0 (stable), latest 2.8.0';
-    assert.equal(await readInstalledVersion(body, locator({ format: 'text', pattern: String.raw`server v(\d+\.\d+\.\d+)` })), '2.7.0');
+    assert.equal(
+      await readInstalledVersion(body, locator({ format: 'text', pattern: String.raw`server v(\d+\.\d+\.\d+)` })),
+      '2.7.0',
+    );
   });
 
   it('reads text inside an HTML page without the tags', async () => {
     const body = '<p>Gitea <b>Version:</b> 1.22.3</p>';
-    assert.equal(await readInstalledVersion(body, locator({ format: 'text', pattern: String.raw`version:\s*([\d.]+)` })), '1.22.3');
+    assert.equal(
+      await readInstalledVersion(body, locator({ format: 'text', pattern: String.raw`version:\s*([\d.]+)` })),
+      '1.22.3',
+    );
   });
 
   it('reads a JSON path with array indexes', async () => {
     const body = '{"components":[{"name":"core","version":"5.1.0"}]}';
-    assert.equal(await readInstalledVersion(body, locator({ format: 'json', field: 'components[0].version' })), '5.1.0');
+    assert.equal(
+      await readInstalledVersion(body, locator({ format: 'json', field: 'components[0].version' })),
+      '5.1.0',
+    );
   });
 
   it('uses the pattern on the located element', async () => {
@@ -93,7 +112,10 @@ describe('readInstalledVersion', () => {
       readInstalledVersion('no version', locator({ format: 'text', pattern: String.raw`v(\d+)` })),
       /check the version pattern/,
     );
-    await assert.rejects(readInstalledVersion('{', locator({ format: 'json', field: 'version' })), InstalledVersionError);
+    await assert.rejects(
+      readInstalledVersion('{', locator({ format: 'json', field: 'version' })),
+      InstalledVersionError,
+    );
   });
 });
 
@@ -108,19 +130,29 @@ describe('validateLocator', () => {
   it('names the API fields of the problems', () => {
     assert.deepEqual(Object.keys(validateLocator(locator({ format: 'text' })) ?? {}), ['installedVersionPattern']);
     assert.deepEqual(Object.keys(validateLocator(locator({ format: 'html' })) ?? {}), ['installedVersionField']);
-    assert.deepEqual(Object.keys(validateLocator(locator({ format: 'json', field: 'a..b[' })) ?? {}), ['installedVersionField']);
-    assert.deepEqual(Object.keys(validateLocator(locator({ format: 'text', pattern: '(' })) ?? {}), ['installedVersionPattern']);
+    assert.deepEqual(Object.keys(validateLocator(locator({ format: 'json', field: 'a..b[' })) ?? {}), [
+      'installedVersionField',
+    ]);
+    assert.deepEqual(Object.keys(validateLocator(locator({ format: 'text', pattern: '(' })) ?? {}), [
+      'installedVersionPattern',
+    ]);
   });
 });
 
 describe('normalizeLocator', () => {
   it('trims values and drops what a format does not use', () => {
-    assert.deepEqual(normalizeLocator(locator({ format: null, field: ' version ', pattern: 'x' })), autoLocator('version'));
+    assert.deepEqual(
+      normalizeLocator(locator({ format: null, field: ' version ', pattern: 'x' })),
+      autoLocator('version'),
+    );
     assert.deepEqual(normalizeLocator(locator({ format: 'text', field: '.x', pattern: String.raw` v(\d+) ` })), {
       format: 'text',
       field: null,
       pattern: String.raw`v(\d+)`,
     });
-    assert.deepEqual(normalizeLocator(locator({ format: 'html', field: '', pattern: '' })), locator({ format: 'html' }));
+    assert.deepEqual(
+      normalizeLocator(locator({ format: 'html', field: '', pattern: '' })),
+      locator({ format: 'html' }),
+    );
   });
 });

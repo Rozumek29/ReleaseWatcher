@@ -43,7 +43,9 @@ export class AdvisoriesDialog {
 
   /** Advisories affecting the installed version first, then newest first (as sent by the server). */
   protected readonly sorted = computed(() =>
-    [...this.advisories()].sort((a, b) => impactRank(b.affectsInstalled) - impactRank(a.affectsInstalled)),
+    [...this.advisories()].sort(
+      (a, b) => impactRank(b.affectsInstalled) - impactRank(a.affectsInstalled),
+    ),
   );
 
   protected readonly severityLabels = SEVERITY_LABELS;

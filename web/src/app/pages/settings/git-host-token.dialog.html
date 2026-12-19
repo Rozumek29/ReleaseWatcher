@@ -1,4 +1,12 @@
-<dialog #dialog class="dialog" (close)="close()" appBackdropClose [keepOpen]="changed()" (backdropClose)="close()" aria-labelledby="git-host-dialog-title">
+<dialog
+  #dialog
+  class="dialog"
+  (close)="close()"
+  appBackdropClose
+  [keepOpen]="changed()"
+  (backdropClose)="close()"
+  aria-labelledby="git-host-dialog-title"
+>
   @if (data(); as d) {
     <form class="dialog-card" (ngSubmit)="save()">
       <header class="dialog-head">
@@ -15,7 +23,13 @@
       <div class="dialog-body">
         <div class="field">
           <label for="git-host-provider">Provider</label>
-          <select id="git-host-provider" class="input" name="provider" [(ngModel)]="provider" [class.invalid]="errors()['provider']">
+          <select
+            id="git-host-provider"
+            class="input"
+            name="provider"
+            [(ngModel)]="provider"
+            [class.invalid]="errors()['provider']"
+          >
             <option value="gitea">Gitea/Forgejo</option>
             <option value="gitlab">GitLab</option>
           </select>
@@ -40,7 +54,10 @@
           @if (errors()['host']; as e) {
             <span class="error">{{ e }}</span>
           }
-          <span class="hint">As in the repository URLs, with the port if there is one, e.g. <code>git.example.com:3000</code>.</span>
+          <span class="hint"
+            >As in the repository URLs, with the port if there is one, e.g.
+            <code>git.example.com:3000</code>.</span
+          >
         </div>
 
         <div class="field">
@@ -58,7 +75,11 @@
               [required]="!d.token"
               [class.invalid]="errors()['token']"
             />
-            <button type="button" class="btn btn-ghost btn-sm" (click)="showToken.set(!showToken())">
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm"
+              (click)="showToken.set(!showToken())"
+            >
               {{ showToken() ? 'Hide' : 'Show' }}
             </button>
           </div>
@@ -70,11 +91,11 @@
               Leave empty to keep the current one.
             }
             @if (provider === 'gitlab') {
-              GitLab → avatar → <em>Edit profile</em> → <em>Access tokens</em> (or a group access token), scope
-              <code>read_api</code>.
+              GitLab → avatar → <em>Edit profile</em> → <em>Access tokens</em> (or a group access
+              token), scope <code>read_api</code>.
             } @else {
-              Gitea/Forgejo → avatar → <em>Settings</em> → <em>Applications</em> → <em>Generate new token</em>, permission
-              <em>repository: Read</em>.
+              Gitea/Forgejo → avatar → <em>Settings</em> → <em>Applications</em> →
+              <em>Generate new token</em>, permission <em>repository: Read</em>.
             }
           </span>
         </div>

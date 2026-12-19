@@ -1,13 +1,7 @@
 import type { Database } from 'bun:sqlite';
 import type { WatchedRepository } from '../domain.ts';
 import { parseJson } from '../json.ts';
-import type {
-  DockerContainer,
-  DockerEndpoint,
-  DockerSource,
-  EngineContainer,
-  ImageTagState,
-} from './domain.ts';
+import type { DockerContainer, DockerEndpoint, DockerSource, EngineContainer, ImageTagState } from './domain.ts';
 
 interface EndpointRow {
   id: number;
@@ -92,7 +86,8 @@ const sourceColumns = (source: DockerSource): [number | null, number | null] =>
   source.kind === 'target' ? [source.id, null] : [null, source.id];
 
 /** The column holding the id of `source` (interpolated into SQL – a fixed name, never user input). */
-const sourceColumn = (source: DockerSource): 'target_id' | 'endpoint_id' => (source.kind === 'target' ? 'target_id' : 'endpoint_id');
+const sourceColumn = (source: DockerSource): 'target_id' | 'endpoint_id' =>
+  source.kind === 'target' ? 'target_id' : 'endpoint_id';
 
 /** A watched repository as containers see it. */
 export type RepositoryLink = Pick<WatchedRepository, 'id' | 'host' | 'owner' | 'name' | 'lastSeenTag' | 'icon'>;
@@ -115,7 +110,10 @@ export class DockerStore {
   // --- Endpoints ---
 
   listEndpoints(): DockerEndpoint[] {
-    return this.db.query<EndpointRow, []>('SELECT * FROM docker_endpoints ORDER BY name COLLATE NOCASE, id').all().map(toEndpoint);
+    return this.db
+      .query<EndpointRow, []>('SELECT * FROM docker_endpoints ORDER BY name COLLATE NOCASE, id')
+      .all()
+      .map(toEndpoint);
   }
 
   getEndpoint(id: number): DockerEndpoint | null {
@@ -126,14 +124,18 @@ export class DockerStore {
   addEndpoint(name: string, url: string): DockerEndpoint {
     return toEndpoint(
       this.db
-        .query<EndpointRow, [string, string, string]>('INSERT INTO docker_endpoints (name, url, created_at) VALUES (?, ?, ?) RETURNING *')
+        .query<EndpointRow, [string, string, string]>(
+          'INSERT INTO docker_endpoints (name, url, created_at) VALUES (?, ?, ?) RETURNING *',
+        )
         .get(name, url, new Date().toISOString())!,
     );
   }
 
   saveEndpoint(e: DockerEndpoint): void {
     this.db
-      .query('UPDATE docker_endpoints SET name = ?, url = ?, is_enabled = ?, engine = ?, last_checked_at = ?, last_error = ? WHERE id = ?')
+      .query(
+        'UPDATE docker_endpoints SET name = ?, url = ?, is_enabled = ?, engine = ?, last_checked_at = ?, last_error = ? WHERE id = ?',
+      )
       .run(e.name, e.url, e.isEnabled ? 1 : 0, e.engine, e.lastCheckedAt, e.lastError, e.id);
   }
 
@@ -146,10 +148,15 @@ export class DockerStore {
   /** Containers of every source (or one source), present and kept ones. */
   listContainers(source?: DockerSource): DockerContainer[] {
     if (!source) {
-      return this.db.query<ContainerRow, []>('SELECT * FROM docker_containers ORDER BY name COLLATE NOCASE').all().map(toContainer);
+      return this.db
+        .query<ContainerRow, []>('SELECT * FROM docker_containers ORDER BY name COLLATE NOCASE')
+        .all()
+        .map(toContainer);
     }
     return this.db
-      .query<ContainerRow, [number]>(`SELECT * FROM docker_containers WHERE ${sourceColumn(source)} = ? ORDER BY name COLLATE NOCASE`)
+      .query<ContainerRow, [number]>(
+        `SELECT * FROM docker_containers WHERE ${sourceColumn(source)} = ? ORDER BY name COLLATE NOCASE`,
+      )
       .all(source.id)
       .map(toContainer);
   }
@@ -221,7 +228,9 @@ export class DockerStore {
 
   /** Stores derived installed versions (read by vulnerability impacts and repository DTOs); skips unchanged rows. */
   saveInstalledVersions(versions: ReadonlyMap<number, string | null>): void {
-    const update = this.db.query('UPDATE docker_containers SET installed_version = ? WHERE id = ? AND installed_version IS NOT ?');
+    const update = this.db.query(
+      'UPDATE docker_containers SET installed_version = ? WHERE id = ? AND installed_version IS NOT ?',
+    );
     this.db.transaction(() => {
       for (const [id, version] of versions) {
         update.run(version, id, version);
@@ -261,11 +270,26 @@ export class DockerStore {
   /** Watched repositories with only the fields containers are matched and compared with (no secrets decrypted). */
   listRepositoryLinks(): RepositoryLink[] {
     return this.db
-      .query<{ id: number; host: string | null; owner: string; name: string; last_seen_tag: string | null; icon: string | null }, []>(
-        'SELECT id, host, owner, name, last_seen_tag, icon FROM watched_repositories',
-      )
+      .query<
+        {
+          id: number;
+          host: string | null;
+          owner: string;
+          name: string;
+          last_seen_tag: string | null;
+          icon: string | null;
+        },
+        []
+      >('SELECT id, host, owner, name, last_seen_tag, icon FROM watched_repositories')
       .all()
-      .map((r) => ({ id: r.id, host: r.host, owner: r.owner, name: r.name, lastSeenTag: r.last_seen_tag, icon: r.icon }));
+      .map((r) => ({
+        id: r.id,
+        host: r.host,
+        owner: r.owner,
+        name: r.name,
+        lastSeenTag: r.last_seen_tag,
+        icon: r.icon,
+      }));
   }
 
   // --- Registry data ---
@@ -306,7 +330,9 @@ export class DockerStore {
 
   /** Removes registry data no stored container uses any more (`keys` = tag keys still in use). */
   pruneTagStates(keys: readonly string[]): void {
-    this.db.query('DELETE FROM docker_image_tags WHERE key NOT IN (SELECT value FROM json_each(?))').run(JSON.stringify(keys));
+    this.db
+      .query('DELETE FROM docker_image_tags WHERE key NOT IN (SELECT value FROM json_each(?))')
+      .run(JSON.stringify(keys));
   }
 
   /** Version tags resolved for digests of an image repository; `version` null = searched and none found. */
@@ -322,7 +348,9 @@ export class DockerStore {
   /** Every resolved digest → version (all repositories), keyed `repository@digest`. */
   allDigestVersions(): Map<string, string | null> {
     const rows = this.db
-      .query<{ repository: string; digest: string; version: string | null }, []>('SELECT repository, digest, version FROM docker_digest_versions')
+      .query<{ repository: string; digest: string; version: string | null }, []>(
+        'SELECT repository, digest, version FROM docker_digest_versions',
+      )
       .all();
     return new Map(rows.map((r) => [`${r.repository}@${r.digest}`, r.version]));
   }
@@ -339,7 +367,9 @@ export class DockerStore {
   /** Forgets resolved digests no stored container (or registry tag) refers to any more. */
   pruneDigestVersions(keep: readonly string[]): void {
     this.db
-      .query("DELETE FROM docker_digest_versions WHERE repository || '@' || digest NOT IN (SELECT value FROM json_each(?))")
+      .query(
+        "DELETE FROM docker_digest_versions WHERE repository || '@' || digest NOT IN (SELECT value FROM json_each(?))",
+      )
       .run(JSON.stringify(keep));
   }
 }

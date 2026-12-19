@@ -1,4 +1,15 @@
-import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { ApiService, describeError, fieldErrors } from '../../core/api.service';
@@ -84,7 +95,10 @@ export class DockerEndpointDialog {
     this.errors.set({});
     try {
       const result = await firstValueFrom(this.api.testDockerEndpoint(this.url.trim()));
-      this.testResult.set({ ok: true, text: `Connected to ${result.engine} – ${result.containers} running container(s).` });
+      this.testResult.set({
+        ok: true,
+        text: `Connected to ${result.engine} – ${result.containers} running container(s).`,
+      });
     } catch (error) {
       const fields = fieldErrors(error);
       if (fields) {
@@ -107,7 +121,9 @@ export class DockerEndpointDialog {
     this.saveError.set(null);
     try {
       const endpoint = await firstValueFrom(
-        data.endpoint ? this.api.updateDockerEndpoint(data.endpoint.id, request) : this.api.addDockerEndpoint(request),
+        data.endpoint
+          ? this.api.updateDockerEndpoint(data.endpoint.id, request)
+          : this.api.addDockerEndpoint(request),
       );
       this.saved.emit(endpoint);
     } catch (error) {

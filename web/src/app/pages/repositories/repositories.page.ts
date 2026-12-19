@@ -32,7 +32,20 @@ type Filter = 'all' | 'enabled' | 'paused' | 'updates' | 'vulnerable' | 'errors'
 @Component({
   selector: 'app-repositories-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, NgTemplateOutlet, RouterLink, Avatar, Icon, Switch, RelativeTimePipe, RepositorySettingsDialog, RepositoryGroupDialog, AdvisoriesDialog, AddRepositoryDialog, WebSourceDialog],
+  imports: [
+    DatePipe,
+    NgTemplateOutlet,
+    RouterLink,
+    Avatar,
+    Icon,
+    Switch,
+    RelativeTimePipe,
+    RepositorySettingsDialog,
+    RepositoryGroupDialog,
+    AdvisoriesDialog,
+    AddRepositoryDialog,
+    WebSourceDialog,
+  ],
   templateUrl: './repositories.page.html',
   styleUrl: './repositories.page.scss',
 })
@@ -82,7 +95,11 @@ export class RepositoriesPage {
   protected readonly groupings: { value: RepositoryGrouping; label: string; title: string }[] = [
     { value: 'none', label: 'None', title: "Don't group repositories" },
     { value: 'owner', label: 'Owner', title: 'Group owners with several repositories' },
-    { value: 'custom', label: 'Custom', title: 'Group by the groups set in the repository settings' },
+    {
+      value: 'custom',
+      label: 'Custom',
+      title: 'Group by the groups set in the repository settings',
+    },
   ];
 
   protected readonly filters: { value: Filter; label: string }[] = [
@@ -114,13 +131,19 @@ export class RepositoriesPage {
 
   /** The visible repositories as shown: group cards first, then repositories in no group. */
   protected readonly entries = computed(() =>
-    groupRepositories(this.repositories(), this.visible(), this.preferences.repositoryGrouping(), this.customGroups()),
+    groupRepositories(
+      this.repositories(),
+      this.visible(),
+      this.preferences.repositoryGrouping(),
+      this.customGroups(),
+    ),
   );
-  protected readonly groups = computed(() => this.entries().flatMap((e) => (e.kind === 'group' ? [e.group] : [])));
+  protected readonly groups = computed(() =>
+    this.entries().flatMap((e) => (e.kind === 'group' ? [e.group] : [])),
+  );
   protected readonly ungrouped = computed(() =>
     this.entries().flatMap((e) => (e.kind === 'repository' ? [e.repository] : [])),
   );
-
 
   protected readonly collapsed = computed(() => new Set(this.preferences.collapsedGroups()));
 
@@ -169,7 +192,10 @@ export class RepositoriesPage {
     void this.statusService.refresh();
   }
 
-  protected async toggle(repo: WatchedRepository, field: 'isEnabled' | 'includePrereleases'): Promise<void> {
+  protected async toggle(
+    repo: WatchedRepository,
+    field: 'isEnabled' | 'includePrereleases',
+  ): Promise<void> {
     await this.withBusy(repo.id, async () => {
       const updated = await firstValueFrom(
         this.api.updateRepository(repo.id, {
@@ -188,11 +214,15 @@ export class RepositoriesPage {
       const result = await firstValueFrom(this.api.checkNow(repo.id));
       this.replace(result.repository);
       const containers =
-        result.containerChecks > 0 ? ` Checking ${result.containerChecks} linked container(s).` : '';
+        result.containerChecks > 0
+          ? ` Checking ${result.containerChecks} linked container(s).`
+          : '';
       if (result.repository.lastError) {
         this.toast.error(result.repository.lastError);
       } else if (result.notifiedCount > 0) {
-        this.toast.success(`${repositoryLabel(repo)}: sent ${result.notifiedCount} notification(s).${containers}`);
+        this.toast.success(
+          `${repositoryLabel(repo)}: sent ${result.notifiedCount} notification(s).${containers}`,
+        );
       } else if (containers) {
         this.toast.success(`${repositoryLabel(repo)}: new release found.${containers}`);
       } else {
@@ -224,7 +254,9 @@ export class RepositoriesPage {
     await this.withBusy(repo.id, async () => {
       const updated = await firstValueFrom(this.api.markRepositoryInstalled(repo.id));
       this.replace(updated);
-      this.toast.success(`${repositoryLabel(repo)}: ${updated.installedVersion} marked as installed.`);
+      this.toast.success(
+        `${repositoryLabel(repo)}: ${updated.installedVersion} marked as installed.`,
+      );
       void this.statusService.refresh();
     });
   }
@@ -255,7 +287,10 @@ export class RepositoriesPage {
   /** Tooltip of the advisories badge. */
   protected advisoryTitle(repo: WatchedRepository): string {
     const { total, affecting, highestSeverity } = repo.advisories;
-    const severity = highestSeverity && highestSeverity !== 'unknown' ? `, highest severity ${highestSeverity}` : '';
+    const severity =
+      highestSeverity && highestSeverity !== 'unknown'
+        ? `, highest severity ${highestSeverity}`
+        : '';
     return affecting > 0
       ? `${affecting} of ${total} security advisories affect installed ${repo.installedVersion}${severity}`
       : `${total} security ${total === 1 ? 'advisory' : 'advisories'}${severity} – show details`;
@@ -286,7 +321,9 @@ export class RepositoriesPage {
 
   protected onGroupRemoved(group: RepositoryGroup): void {
     this.customGroups.update((groups) => groups.filter((g) => g.id !== group.id));
-    this.repositories.update((list) => list.map((r) => (r.groupId === group.id ? { ...r, groupId: null } : r)));
+    this.repositories.update((list) =>
+      list.map((r) => (r.groupId === group.id ? { ...r, groupId: null } : r)),
+    );
     this.editingGroup.set(null);
     this.toast.success(`Group ${group.name} removed.`);
   }

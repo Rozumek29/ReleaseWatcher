@@ -63,39 +63,40 @@ export class GiteaReleaseSource implements ReleaseSource {
     await ensureJson(response, label(repo));
     if (tags) {
       const dtos = (await response.json()) as GiteaTagDto[];
-      const releases = dtos.map(
-        (d): ReleaseInfo => ({
-          tag: d.name,
-          name: null,
-          htmlUrl: releasePageUrl(repo, d.name),
-          body: d.message?.trim() || null,
-          isPrerelease: isPrereleaseTag(d.name),
-          publishedAt: d.commit?.created ? new Date(d.commit.created).toISOString() : '',
-          authorLogin: null,
-          authorAvatarUrl: null,
-        }),
-      );
+      const releases = dtos.map((d): ReleaseInfo => ({
+        tag: d.name,
+        name: null,
+        htmlUrl: releasePageUrl(repo, d.name),
+        body: d.message?.trim() || null,
+        isPrerelease: isPrereleaseTag(d.name),
+        publishedAt: d.commit?.created ? new Date(d.commit.created).toISOString() : '',
+        authorLogin: null,
+        authorAvatarUrl: null,
+      }));
       return { releases, etag: response.headers.get('etag'), notModified: false, order };
     }
     const dtos = (await response.json()) as GiteaReleaseDto[];
     const releases = dtos
       .filter((d) => !d.draft && (d.published_at || d.created_at))
-      .map(
-        (d): ReleaseInfo => ({
-          tag: d.tag_name,
-          name: d.name?.trim() ? d.name : null,
-          htmlUrl: d.html_url,
-          body: d.body?.trim() ? d.body : null,
-          isPrerelease: d.prerelease,
-          publishedAt: new Date((d.published_at || d.created_at)!).toISOString(),
-          authorLogin: d.author?.login ?? null,
-          authorAvatarUrl: d.author?.avatar_url ?? null,
-        }),
-      );
+      .map((d): ReleaseInfo => ({
+        tag: d.tag_name,
+        name: d.name?.trim() ? d.name : null,
+        htmlUrl: d.html_url,
+        body: d.body?.trim() ? d.body : null,
+        isPrerelease: d.prerelease,
+        publishedAt: new Date((d.published_at || d.created_at)!).toISOString(),
+        authorLogin: d.author?.login ?? null,
+        authorAvatarUrl: d.author?.avatar_url ?? null,
+      }));
     return { releases, etag: response.headers.get('etag'), notModified: false, order };
   }
 
-  private request(repo: RepositoryRef, path: string, token?: string | null, etag: string | null = null): Promise<Response> {
+  private request(
+    repo: RepositoryRef,
+    path: string,
+    token?: string | null,
+    etag: string | null = null,
+  ): Promise<Response> {
     const url = `https://${repo.host}/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}${path}`;
     return instanceRequest(this.fetch, url, token ? { Authorization: `token ${token}` } : {}, etag);
   }

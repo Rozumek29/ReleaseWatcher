@@ -5,7 +5,14 @@ import { join } from 'node:path';
 
 const root = join(import.meta.dir, '..');
 const output = join(root, 'public', 'index.html');
-const sources = ['web/src', 'web/public', 'web/angular.json', 'web/package.json', 'web/tsconfig.json', 'web/tsconfig.app.json'];
+const sources = [
+  'web/src',
+  'web/public',
+  'web/angular.json',
+  'web/package.json',
+  'web/tsconfig.json',
+  'web/tsconfig.app.json',
+];
 
 function newestMtime(path: string): number {
   if (!existsSync(path)) return 0;

@@ -150,7 +150,8 @@ const HA_UPDATE_TIMEOUT_MS = 30 * 60_000;
 /** How long Home Assistant Core may take to come back after an update or restart. */
 const HA_START_TIMEOUT_MS = 10 * 60_000;
 /** Restart of a container: clean shutdown, start and the wait for its network. */
-const restartTimeoutMs = (target: GuestTarget): number => (SHUTDOWN_TIMEOUT_SECONDS + readyWaitSeconds(target) + 120) * 1000;
+const restartTimeoutMs = (target: GuestTarget): number =>
+  (SHUTDOWN_TIMEOUT_SECONDS + readyWaitSeconds(target) + 120) * 1000;
 
 /** The guest of an entry that cannot be the host (callers checked its capabilities already). */
 const requireGuest = (c: Container): GuestTarget => {
@@ -419,7 +420,9 @@ export class ContainerService {
 
   /** Connects to the node and returns `pveversion` output. */
   async testConnection(hostId: number | null = this.deps.nodeHostId()): Promise<string> {
-    const result = await this.shellForHost(hostId).run('pveversion 2>/dev/null || uname -a', { timeoutMs: NODE_TIMEOUT_MS });
+    const result = await this.shellForHost(hostId).run('pveversion 2>/dev/null || uname -a', {
+      timeoutMs: NODE_TIMEOUT_MS,
+    });
     if (result.exitCode !== 0) {
       throw new Error(describeSshFailure(result));
     }
@@ -470,7 +473,9 @@ export class ContainerService {
     }
     const step = batch.steps.get('detect');
     if (step?.exitCode !== 0) {
-      throw new Error(`Detecting applications failed: ${batch.guestError ? guestAgentError(batch.guestError) : describeStep(step)}`);
+      throw new Error(
+        `Detecting applications failed: ${batch.guestError ? guestAgentError(batch.guestError) : describeStep(step)}`,
+      );
     }
     const probe = parseDetectOutput(step.output);
     const names = probe.scriptSlug ? [probe.scriptSlug] : probe.versionFiles.map((f) => f.appName);
@@ -482,7 +487,10 @@ export class ContainerService {
   }
 
   /** Repository and display name of an application: the built-in list first, then its community-scripts script. */
-  private async resolveApp(name: string, isScript: boolean): Promise<{ repository: string | null; name: string | null }> {
+  private async resolveApp(
+    name: string,
+    isScript: boolean,
+  ): Promise<{ repository: string | null; name: string | null }> {
     const known = KNOWN_APPS.get(normalizeAppName(name));
     if (known) {
       return known;
@@ -492,7 +500,9 @@ export class ContainerService {
     }
     try {
       const script = await (this.deps.fetchAppScript ?? fetchCommunityScript)(name);
-      return script ? { repository: repositoryFromScript(script), name: appNameFromScript(script) } : { repository: null, name: null };
+      return script
+        ? { repository: repositoryFromScript(script), name: appNameFromScript(script) }
+        : { repository: null, name: null };
     } catch (error) {
       this.deps.log.warn({ err: error, slug: name }, 'Downloading the community-scripts script failed');
       return { repository: null, name: null };
@@ -503,7 +513,10 @@ export class ContainerService {
   startCheck(container: Container, trigger: RunTrigger): Run {
     return this.start(container, null, 'check', trigger, async (log) => {
       // Without the option a stopped container is detected by the batched check itself (no extra connection).
-      const started = capabilities(container.kind).power && container.startWhenStopped ? await this.prepare(container, log, false) : false;
+      const started =
+        capabilities(container.kind).power && container.startWhenStopped
+          ? await this.prepare(container, log, false)
+          : false;
       try {
         const errors = await this.check(container, log, true);
         return { ok: errors === 0, exitCode: null };
@@ -528,10 +541,16 @@ export class ContainerService {
             ? `apt-get update && apt-get dist-upgrade on ${targetLabel(container)} (no backup)`
             : `Upgrading the system packages of ${targetLabel(container)} (no backup)`,
         );
-        const result = await this.execDetached(this.shellFor(container), log, 'update', machinePackagesUpgradeScript(container.kind), {
-          timeoutMs: APT_UPGRADE_TIMEOUT_MS,
-          startedContainer: false,
-        });
+        const result = await this.execDetached(
+          this.shellFor(container),
+          log,
+          'update',
+          machinePackagesUpgradeScript(container.kind),
+          {
+            timeoutMs: APT_UPGRADE_TIMEOUT_MS,
+            startedContainer: false,
+          },
+        );
         return this.finishUpdate(container, log, result);
       });
     }
@@ -603,7 +622,9 @@ export class ContainerService {
   startHomeAssistantUpdate(container: Container, ids: readonly string[] | null, backupStorage: string | null): Run {
     const state = container.homeAssistant;
     if (!capabilities(container.kind).homeAssistant || !state) {
-      throw new HomeAssistantUpdateError(`${targetLabel(container)} does not run Home Assistant OS (as of its last check).`);
+      throw new HomeAssistantUpdateError(
+        `${targetLabel(container)} does not run Home Assistant OS (as of its last check).`,
+      );
     }
     const context = homeAssistantInstallContext(container);
     if (!context.enabled) {
@@ -800,7 +821,9 @@ export class ContainerService {
       const result = await shell.run('true', { timeoutMs: NODE_TIMEOUT_MS }).catch(() => null);
       if (result?.exitCode === 0) break;
       if (Date.now() >= deadline) {
-        log.note(`${targetTitle(container)} did not answer within ${MACHINE_BACK_TIMEOUT_MS / 60_000} minutes – check it by hand`);
+        log.note(
+          `${targetTitle(container)} did not answer within ${MACHINE_BACK_TIMEOUT_MS / 60_000} minutes – check it by hand`,
+        );
         return { ok: false, exitCode: null };
       }
       await Bun.sleep(this.machinePollMs);
@@ -953,14 +976,18 @@ export class ContainerService {
   ): Promise<CommandResult> {
     const unit = detachedUnit(log.run.id, step);
     const timeoutSeconds = Math.ceil(options.timeoutMs / 1000);
-    const start = await shell.run(
-      detachedStartCommand(unit, command, { tty: options.tty ?? false, timeoutSeconds }),
-      { timeoutMs: NODE_TIMEOUT_MS },
-    );
+    const start = await shell.run(detachedStartCommand(unit, command, { tty: options.tty ?? false, timeoutSeconds }), {
+      timeoutMs: NODE_TIMEOUT_MS,
+    });
     if (start.exitCode !== 0) {
       return { ...start, output: `Could not start the command on the node. ${start.output}`.trim() };
     }
-    this.deps.containers.setRunResume(log.run.id, { unit, step, timeoutSeconds, startedContainer: options.startedContainer });
+    this.deps.containers.setRunResume(log.run.id, {
+      unit,
+      step,
+      timeoutSeconds,
+      startedContainer: options.startedContainer,
+    });
     try {
       return await this.follow(shell, log, unit, options.timeoutMs, options.guest ?? false);
     } finally {
@@ -981,11 +1008,16 @@ export class ContainerService {
     const guest = guestOf(container);
     if (!guest) {
       // A server: the command runs directly on the machine (a pseudo-terminal works there).
-      return this.execDetached(this.shellFor(container), log, 'update', machineExec(script), { ...options, guest: false });
+      return this.execDetached(this.shellFor(container), log, 'update', machineExec(script), {
+        ...options,
+        guest: false,
+      });
     }
     const timeoutSeconds = Math.ceil(options.timeoutMs / 1000);
     if (guest.kind === 'vm') {
-      log.note('Virtual machines run commands through the QEMU guest agent – the output appears when the command has finished');
+      log.note(
+        'Virtual machines run commands through the QEMU guest agent – the output appears when the command has finished',
+      );
     }
     return this.execDetached(this.shellFor(container), log, 'update', guestExec(guest, script, timeoutSeconds), {
       ...options,
@@ -999,7 +1031,13 @@ export class ContainerService {
    * Streams the output of a detached unit until it finishes. When the SSH connection drops, it reconnects and reads
    * the output again from the start (replacing the partial copy) – the command itself keeps running on the node.
    */
-  private async follow(shell: NodeShell, log: RunLog, unit: string, timeoutMs: number, guest = false): Promise<CommandResult> {
+  private async follow(
+    shell: NodeShell,
+    log: RunLog,
+    unit: string,
+    timeoutMs: number,
+    guest = false,
+  ): Promise<CommandResult> {
     const mark = log.mark();
     const deadline = Date.now() + timeoutMs + FOLLOW_GRACE_MS;
     let stopped: PromptStop | null = null;
@@ -1036,7 +1074,9 @@ export class ContainerService {
         log.truncate(mark);
         log.write(parsed.output);
         if (attempt > 0) {
-          log.note(`The connection to the node dropped ${attempt}× – the command kept running and its output was read again`);
+          log.note(
+            `The connection to the node dropped ${attempt}× – the command kept running and its output was read again`,
+          );
         }
         if (stopped && parsed.state !== 'missing') {
           const { prompt, idleSeconds }: PromptStop = stopped;
@@ -1051,7 +1091,11 @@ export class ContainerService {
           };
         }
         if (parsed.state === 'missing') {
-          return { exitCode: -1, output: 'The command output on the node is gone (was the node restarted?).', timedOut: false };
+          return {
+            exitCode: -1,
+            output: 'The command output on the node is gone (was the node restarted?).',
+            timedOut: false,
+          };
         }
         await shell.run(detachedCleanupCommand(unit), { timeoutMs: NODE_TIMEOUT_MS }).catch(() => undefined);
         return parsed.state === 'finished'
@@ -1061,7 +1105,10 @@ export class ContainerService {
       if (Date.now() >= deadline) {
         return { exitCode: -1, output: parsed.output, timedOut: true };
       }
-      this.deps.log.warn({ unit, attempt: attempt + 1, exitCode: result.exitCode }, 'Lost the connection to a running command – reconnecting');
+      this.deps.log.warn(
+        { unit, attempt: attempt + 1, exitCode: result.exitCode },
+        'Lost the connection to a running command – reconnecting',
+      );
       await Bun.sleep(this.reconnectDelayMs);
     }
   }
@@ -1070,7 +1117,11 @@ export class ContainerService {
    * Watches the output of a detached command: when it ends at an interactive prompt and nothing new arrives for
    * `promptIdleMs`, the unit is stopped on the node (the follow connection then ends) and `onStop` is called once.
    */
-  private watchForPrompt(shell: NodeShell, unit: string, onStop: (stop: PromptStop) => void): { output: (chunk: string) => void; dispose: () => void } {
+  private watchForPrompt(
+    shell: NodeShell,
+    unit: string,
+    onStop: (stop: PromptStop) => void,
+  ): { output: (chunk: string) => void; dispose: () => void } {
     let tail = '';
     let lastOutputAt = Date.now();
     let stopping = false;
@@ -1097,7 +1148,11 @@ export class ContainerService {
   }
 
   /** Raises CPU/memory for an update when configured and restores the previous values afterwards. */
-  private async withUpdateResources(container: Container, log: RunLog, update: () => Promise<CommandResult>): Promise<CommandResult> {
+  private async withUpdateResources(
+    container: Container,
+    log: RunLog,
+    update: () => Promise<CommandResult>,
+  ): Promise<CommandResult> {
     await this.raiseResources(container, log);
     try {
       return await update();
@@ -1107,7 +1162,10 @@ export class ContainerService {
   }
 
   private async raiseResources(container: Container, log: RunLog): Promise<void> {
-    if (!capabilities(container.kind).updateResources || (container.updateCores === null && container.updateMemoryMb === null)) {
+    if (
+      !capabilities(container.kind).updateResources ||
+      (container.updateCores === null && container.updateMemoryMb === null)
+    ) {
       return;
     }
     const { containers } = this.deps;
@@ -1150,7 +1208,9 @@ export class ContainerService {
       if (attempt > 0) {
         await Bun.sleep(this.resourcePollMs);
       }
-      const result = await this.shellFor(container).run(`pct exec ${container.vmid} -- nproc`, { timeoutMs: NODE_TIMEOUT_MS });
+      const result = await this.shellFor(container).run(`pct exec ${container.vmid} -- nproc`, {
+        timeoutMs: NODE_TIMEOUT_MS,
+      });
       const count = Number.parseInt(result.output.trim(), 10);
       if (result.exitCode !== 0 || !Number.isInteger(count)) {
         return; // stopped container or no nproc: nothing to wait for
@@ -1181,13 +1241,18 @@ export class ContainerService {
       ...(log ? { onOutput: (chunk: string) => log.write(chunk) } : {}),
     });
     if (result.exitCode !== 0) {
-      log?.note(`Restoring the resources failed – ${describeSshFailure(result)}. ReleaseWatcher retries on its next start.`);
+      log?.note(
+        `Restoring the resources failed – ${describeSshFailure(result)}. ReleaseWatcher retries on its next start.`,
+      );
       this.deps.log.warn({ vmid: container.vmid }, 'Restoring container resources after an update failed');
       return;
     }
     this.deps.containers.setResourcesToRestore(container, null);
     if (!log) {
-      this.deps.log.info({ vmid: container.vmid, restored: restore }, 'Restored container resources left raised by an update');
+      this.deps.log.info(
+        { vmid: container.vmid, restored: restore },
+        'Restored container resources left raised by an update',
+      );
     }
   }
 
@@ -1336,7 +1401,11 @@ export class ContainerService {
     if (container.packagesEnabled) {
       steps.push({ id: 'apt', script: PACKAGES_CHECK_SCRIPT, timeoutSeconds: APT_CHECK_TIMEOUT_SECONDS });
     }
-    steps.push({ id: 'restart', script: restartCheckScript(container.kind), timeoutSeconds: RESTART_CHECK_TIMEOUT_SECONDS });
+    steps.push({
+      id: 'restart',
+      script: restartCheckScript(container.kind),
+      timeoutSeconds: RESTART_CHECK_TIMEOUT_SECONDS,
+    });
     steps.push({ id: 'os', script: OS_CHECK_SCRIPT, timeoutSeconds: OS_CHECK_TIMEOUT_SECONDS });
     steps.push({ id: 'stores', script: APP_STORES_CHECK_SCRIPT, timeoutSeconds: APP_STORES_CHECK_TIMEOUT_SECONDS });
     if (capabilities(container.kind).homeAssistant) {
@@ -1376,16 +1445,22 @@ export class ContainerService {
     const stopped = container.status === 'stopped';
     if (stopped) {
       // Not an error: a stopped container is skipped, never started. Results of the last check are kept.
-      log.note(`${targetLabel(container)} is stopped – package and application checks skipped (it is not started automatically)`);
+      log.note(
+        `${targetLabel(container)} is stopped – package and application checks skipped (it is not started automatically)`,
+      );
       container.restartReasons = []; // it starts fresh anyway
     } else if (container.status !== 'running') {
-      errors.push(`${targetLabel(container)} is ${container.status ?? 'in an unknown state'} – start it to check for updates.`);
+      errors.push(
+        `${targetLabel(container)} is ${container.status ?? 'in an unknown state'} – start it to check for updates.`,
+      );
     } else if (batch.guestError && batch.steps.size === 0) {
       // Nothing ran inside the virtual machine: keep the previous results and report the agent problem once.
       errors.push(guestAgentError(batch.guestError));
       log.note(guestAgentError(batch.guestError));
     } else {
-      const isHomeAssistant = capabilities(container.kind).homeAssistant && (await this.applyHomeAssistant(container, batch.steps, errors, log));
+      const isHomeAssistant =
+        capabilities(container.kind).homeAssistant &&
+        (await this.applyHomeAssistant(container, batch.steps, errors, log));
       if (container.packagesEnabled && !isHomeAssistant) {
         const apt = batch.steps.get('apt');
         const packages = apt?.exitCode === 0 ? parsePackageCheck(apt.output) : null;
@@ -1430,7 +1505,9 @@ export class ContainerService {
         container.osRelease = osRelease;
         log.note(`System: ${osLabel(osRelease)}`);
       } else {
-        log.note(`Could not read the operating system: ${os?.exitCode === 0 ? 'no system named in os-release' : describeStep(os)}`);
+        log.note(
+          `Could not read the operating system: ${os?.exitCode === 0 ? 'no system named in os-release' : describeStep(os)}`,
+        );
       }
 
       for (const app of apps) {
@@ -1505,10 +1582,19 @@ export class ContainerService {
     // Neither source could be read: keep the integration updates found before.
     const previous = container.homeAssistant?.updates.filter((u) => u.source === 'entity').map(toEntity) ?? [];
     const updates = homeAssistantUpdates(probe.supervisorUpdates, entities ?? previous, probe.platforms);
-    container.homeAssistant = { coreVersion: probe.coreVersion, osVersion: probe.osVersion, updates, entitiesSavedAt: savedAt };
+    container.homeAssistant = {
+      coreVersion: probe.coreVersion,
+      osVersion: probe.osVersion,
+      updates,
+      entitiesSavedAt: savedAt,
+    };
     log.note(
       `Home Assistant OS ${probe.osVersion ?? '?'}, Core ${probe.coreVersion ?? '?'}: ${updates.length} update(s)` +
-        (live ? ' (integrations read live through the API)' : savedAt ? ` (integrations as saved by Home Assistant at ${savedAt})` : ''),
+        (live
+          ? ' (integrations read live through the API)'
+          : savedAt
+            ? ` (integrations as saved by Home Assistant at ${savedAt})`
+            : ''),
     );
     for (const update of updates) {
       log.write(`   ${update.name} ${update.installedVersion ?? '?'} → ${update.latestVersion}\n`);
@@ -1586,7 +1672,8 @@ export class ContainerService {
   private applyAppStores(container: Container, step: StepResult | undefined, errors: string[], log: RunLog): void {
     if (step?.exitCode !== 0) {
       // The step always exits 0 – it did not run (e.g. timed out): keep the previous results.
-      if (Object.keys(container.appStores).length > 0) log.note(`Could not check Flatpak and Snap: ${describeStep(step)}`);
+      if (Object.keys(container.appStores).length > 0)
+        log.note(`Could not check Flatpak and Snap: ${describeStep(step)}`);
       return;
     }
     const check = parseAppStoreCheck(step.output);

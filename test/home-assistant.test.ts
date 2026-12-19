@@ -15,7 +15,11 @@ import {
 } from '../src/proxmox/home-assistant.ts';
 import { HAOS_PROBE_OUTPUT, haState } from './helpers.ts';
 
-const update = (id: string, source: HomeAssistantUpdate['source'], platform: string | null = null): HomeAssistantUpdate => ({
+const update = (
+  id: string,
+  source: HomeAssistantUpdate['source'],
+  platform: string | null = null,
+): HomeAssistantUpdate => ({
   id,
   source,
   name: id,
@@ -65,7 +69,10 @@ describe('Home Assistant probe', () => {
       'saved stat: cannot stat',
     ].join('\n');
     const probe = parseHomeAssistantProbe(output)!;
-    assert.deepEqual(probe.supervisorUpdates.map((u) => [u.id, u.latestVersion]), [['core', '2026.12.0']]);
+    assert.deepEqual(
+      probe.supervisorUpdates.map((u) => [u.id, u.latestVersion]),
+      [['core', '2026.12.0']],
+    );
     assert.equal(probe.savedEntities, null);
     assert.equal(probe.savedAt, null);
     assert.deepEqual(
@@ -76,7 +83,10 @@ describe('Home Assistant probe', () => {
 
   it('accepts apps listed under "apps" by newer Supervisors', () => {
     const output = `haos\nsupervisor {"result":"ok","data":{"apps":[{"slug":"x","name":"X","version":"1","version_latest":"2","update_available":true}]}}`;
-    assert.deepEqual(parseHomeAssistantProbe(output)!.supervisorUpdates.map((u) => u.id), ['app:x']);
+    assert.deepEqual(
+      parseHomeAssistantProbe(output)!.supervisorUpdates.map((u) => u.id),
+      ['app:x'],
+    );
   });
 });
 
@@ -124,7 +134,10 @@ describe('Home Assistant updates', () => {
     assert.equal(installBlocker(update('update.x', 'entity'), on), null);
     assert.match(installBlocker(update('os', 'os'), on)!, /restarts the virtual machine/);
     assert.equal(installBlocker(update('core', 'core'), noApi), null);
-    assert.match(installBlocker({ ...update('update.frigate_server', 'entity'), installable: false }, on)!, /only announces/);
+    assert.match(
+      installBlocker({ ...update('update.frigate_server', 'entity'), installable: false }, on)!,
+      /only announces/,
+    );
     // Check-only: nothing is installed from ReleaseWatcher, not even with a token.
     assert.match(installBlocker(update('core', 'core'), off)!, /switched off/);
     assert.match(installBlocker(update('update.x', 'entity'), off)!, /switched off/);
@@ -134,15 +147,29 @@ describe('Home Assistant updates', () => {
       entitiesSavedAt: null,
       updates: [update('os', 'os'), update('core', 'core'), update('update.x', 'entity')],
     };
-    assert.deepEqual(installableUpdates(state, noApi).map((u) => u.id), ['core']);
-    assert.deepEqual(installableUpdates(state, on).map((u) => u.id), ['core', 'update.x']);
+    assert.deepEqual(
+      installableUpdates(state, noApi).map((u) => u.id),
+      ['core'],
+    );
+    assert.deepEqual(
+      installableUpdates(state, on).map((u) => u.id),
+      ['core', 'update.x'],
+    );
     assert.deepEqual(installableUpdates(state, off), []);
     assert.deepEqual(installableUpdates(null, on), []);
   });
 
   it('installs integrations and apps first and Core last; restarts Core for custom integrations', () => {
-    const sorted = sortForInstall([update('core', 'core'), update('supervisor', 'supervisor'), update('app:a', 'app'), update('update.x', 'entity')]);
-    assert.deepEqual(sorted.map((u) => u.id), ['update.x', 'app:a', 'supervisor', 'core']);
+    const sorted = sortForInstall([
+      update('core', 'core'),
+      update('supervisor', 'supervisor'),
+      update('app:a', 'app'),
+      update('update.x', 'entity'),
+    ]);
+    assert.deepEqual(
+      sorted.map((u) => u.id),
+      ['update.x', 'app:a', 'supervisor', 'core'],
+    );
     assert.equal(needsCoreRestart(update('update.x', 'entity', 'marketplace')), true);
     assert.equal(needsCoreRestart(update('update.x', 'entity', 'hacs')), true);
     assert.equal(needsCoreRestart(update('update.fw', 'entity', 'esphome')), false);
@@ -152,13 +179,18 @@ describe('Home Assistant updates', () => {
   it('builds ha CLI commands and rejects unsafe slugs', () => {
     assert.equal(supervisorUpdateCommand(update('core', 'core')), 'ha core update');
     assert.equal(supervisorUpdateCommand(update('supervisor', 'supervisor')), 'ha supervisor update');
-    assert.match(supervisorUpdateCommand(update('app:core_mosquitto', 'app')), /ha apps update core_mosquitto;.*ha addons update core_mosquitto/);
+    assert.match(
+      supervisorUpdateCommand(update('app:core_mosquitto', 'app')),
+      /ha apps update core_mosquitto;.*ha addons update core_mosquitto/,
+    );
     assert.throws(() => supervisorUpdateCommand(update('app:x; rm -rf /', 'app')), /Invalid app slug/);
     assert.throws(() => supervisorUpdateCommand(update('update.x', 'entity')), /API/);
   });
 
   it('normalises the Home Assistant URL', () => {
-    assert.deepEqual(normalizeHomeAssistantUrl(' https://ha.example.com:8123/ '), { url: 'https://ha.example.com:8123' });
+    assert.deepEqual(normalizeHomeAssistantUrl(' https://ha.example.com:8123/ '), {
+      url: 'https://ha.example.com:8123',
+    });
     assert.deepEqual(normalizeHomeAssistantUrl('http://192.168.1.20:8123'), { url: 'http://192.168.1.20:8123' });
     assert.ok('error' in normalizeHomeAssistantUrl('ha.local'));
     assert.ok('error' in normalizeHomeAssistantUrl('ftp://ha.local'));
@@ -173,7 +205,10 @@ describe('Home Assistant API client', () => {
       calls.push({ url, init });
       return Response.json([haState('update.dahua_update', 'on', '3.0.0', '3.1.0')]);
     });
-    assert.deepEqual((await api.pendingEntities()).map((e) => e.id), ['update.dahua_update']);
+    assert.deepEqual(
+      (await api.pendingEntities()).map((e) => e.id),
+      ['update.dahua_update'],
+    );
     assert.equal(calls[0]!.url, 'http://ha:8123/api/states');
     assert.equal((calls[0]!.init!.headers as Record<string, string>)['authorization'], 'Bearer secret-token');
   });
@@ -187,7 +222,9 @@ describe('Home Assistant API client', () => {
     await assert.rejects(answer(new Response('', { status: 401 })).pendingEntities(), /rejected the access token/);
     await assert.rejects(answer(new Response('boom', { status: 500 })).pendingEntities(), /answered 500: boom/);
     await assert.rejects(answer(new Response('<html>')).pendingEntities(), /other than JSON/);
-    const error = await answer(new TypeError('Unable to connect')).pendingEntities().catch((e: unknown) => e);
+    const error = await answer(new TypeError('Unable to connect'))
+      .pendingEntities()
+      .catch((e: unknown) => e);
     assert.ok(error instanceof HomeAssistantApiError);
     assert.match(error.message, /Could not reach Home Assistant at http:\/\/ha:8123 – Unable to connect/);
     assert.doesNotMatch(error.message, /secret-token/);

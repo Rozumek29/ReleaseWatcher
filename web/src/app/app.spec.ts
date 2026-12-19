@@ -10,8 +10,20 @@ import { settle } from './testing';
 
 const status = {
   version: '1.4.0',
-  poller: { cron: '*/15 * * * *', isRunning: false, lastRunStartedAt: null, lastRunFinishedAt: null, nextRunAt: null },
-  advisoryPoller: { cron: '0 */6 * * *', isRunning: false, lastRunStartedAt: null, lastRunFinishedAt: null, nextRunAt: null },
+  poller: {
+    cron: '*/15 * * * *',
+    isRunning: false,
+    lastRunStartedAt: null,
+    lastRunFinishedAt: null,
+    nextRunAt: null,
+  },
+  advisoryPoller: {
+    cron: '0 */6 * * *',
+    isRunning: false,
+    lastRunStartedAt: null,
+    lastRunFinishedAt: null,
+    nextRunAt: null,
+  },
   repositories: { total: 3, enabled: 2, withErrors: 1, updatesAvailable: 2 },
   targets: { total: 4, enabled: 4, withErrors: 1, packagesPending: 2, appUpdatesAvailable: 1 },
   advisories: { total: 5, affecting: 2 },
@@ -55,11 +67,15 @@ describe('App shell', () => {
     expect(el.querySelector('nav .count.danger')?.textContent?.trim()).toBe('2');
     expect(el.querySelector('.poller')?.textContent).toContain('1 repo(s) with errors');
     expect(el.querySelector('.update-link')?.textContent).toContain('2 update(s) available');
-    expect(el.querySelector('.containers-link')?.textContent).toContain('3 container update(s) waiting');
+    expect(el.querySelector('.containers-link')?.textContent).toContain(
+      '3 container update(s) waiting',
+    );
     expect(el.querySelector('.poller')?.textContent).toContain('1 container(s) with errors');
     expect(el.querySelector('.user-name')?.textContent).toContain('szymon');
     expect(el.querySelector('.sidebar-foot .version')?.textContent?.trim()).toBe('v1.4.0');
-    const github = el.querySelector<HTMLAnchorElement>('.sidebar-foot a[aria-label="ReleaseWatcher on GitHub"]');
+    const github = el.querySelector<HTMLAnchorElement>(
+      '.sidebar-foot a[aria-label="ReleaseWatcher on GitHub"]',
+    );
     expect(github?.href).toBe('https://github.com/Rozumek29/ReleaseWatcher');
     expect(github?.rel).toBe('noopener noreferrer');
   });
@@ -82,7 +98,14 @@ describe('App shell', () => {
 
   it('signs out from the sidebar', async () => {
     const auth = TestBed.inject(AuthService);
-    auth.state.set({ setupRequired: false, authenticated: true, username: 'admin', hasPasskeys: false, passwordLogin: true, oidcLogin: null });
+    auth.state.set({
+      setupRequired: false,
+      authenticated: true,
+      username: 'admin',
+      hasPasskeys: false,
+      passwordLogin: true,
+      oidcLogin: null,
+    });
     const fixture = TestBed.createComponent(App);
     const http = TestBed.inject(HttpTestingController);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
@@ -90,7 +113,9 @@ describe('App shell', () => {
     http.expectOne('/api/status').flush(status);
     await settle(fixture);
 
-    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[aria-label="Sign out"]')!.click();
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('[aria-label="Sign out"]')!
+      .click();
     http.expectOne('/api/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
     await settle(fixture);
     expect(auth.authenticated()).toBe(false);
@@ -119,7 +144,9 @@ describe('App shell', () => {
   it('shows the pages in the saved order', async () => {
     localStorage.setItem(
       'releasewatcher.preferences',
-      JSON.stringify({ navOrder: ['docker', 'settings', 'repositories', 'machines', 'vulnerabilities'] }),
+      JSON.stringify({
+        navOrder: ['docker', 'settings', 'repositories', 'machines', 'vulnerabilities'],
+      }),
     );
     const { labels } = await signedIn();
     expect(labels('nav a > span:not(.count)')).toEqual([
@@ -139,7 +166,14 @@ describe('App shell', () => {
     await settle(fixture);
 
     expect(el.querySelector('nav a')).toBeNull();
-    expect(labels('.nav-item')).toEqual(['Repositories', 'Machines', 'Docker', 'Home Assistant', 'Vulnerabilities', 'Settings']);
+    expect(labels('.nav-item')).toEqual([
+      'Repositories',
+      'Machines',
+      'Docker',
+      'Home Assistant',
+      'Vulnerabilities',
+      'Settings',
+    ]);
     expect(el.querySelector('.nav-item .home-mark')).not.toBeNull();
 
     el.querySelectorAll<HTMLButtonElement>('.nav-item')[2]!.dispatchEvent(
@@ -147,11 +181,22 @@ describe('App shell', () => {
     );
     await settle(fixture);
 
-    expect(labels('.nav-item')).toEqual(['Docker', 'Repositories', 'Machines', 'Home Assistant', 'Vulnerabilities', 'Settings']);
+    expect(labels('.nav-item')).toEqual([
+      'Docker',
+      'Repositories',
+      'Machines',
+      'Home Assistant',
+      'Vulnerabilities',
+      'Settings',
+    ]);
     expect(navigation.home()).toBe('docker');
-    expect(el.querySelector('[aria-live]')?.textContent).toContain('Docker moved to position 1 of 6.');
+    expect(el.querySelector('[aria-live]')?.textContent).toContain(
+      'Docker moved to position 1 of 6.',
+    );
 
-    [...el.querySelectorAll<HTMLButtonElement>('nav .btn')].find((b) => b.textContent?.includes('Done'))!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('nav .btn')]
+      .find((b) => b.textContent?.includes('Done'))!
+      .click();
     await settle(fixture);
     expect(labels('nav a')[0]).toContain('Docker');
   });
@@ -161,7 +206,9 @@ describe('App shell', () => {
     navigation.editing.set(true);
     await settle(fixture);
     // Items 36px high with a 4px gap.
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
       const index = [...el.querySelectorAll('.nav-item')].indexOf(this);
       return { top: index * 40, bottom: index * 40 + 36, height: 36 } as DOMRect;
     });
@@ -178,7 +225,14 @@ describe('App shell', () => {
     pointer('pointerup', 95);
     await settle(fixture);
 
-    expect(labels('.nav-item')).toEqual(['Machines', 'Docker', 'Repositories', 'Home Assistant', 'Vulnerabilities', 'Settings']);
+    expect(labels('.nav-item')).toEqual([
+      'Machines',
+      'Docker',
+      'Repositories',
+      'Home Assistant',
+      'Vulnerabilities',
+      'Settings',
+    ]);
     expect(item.classList).not.toContain('dragging');
   });
 
@@ -193,11 +247,17 @@ describe('App shell', () => {
       get: () => scrollTop,
       set: (value: number) => (scrollTop = Math.max(0, Math.min(140, value))),
     });
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
       if (this === sidebar) return { top: 0, bottom: 120, height: 120 } as DOMRect;
       if (this.localName === 'nav') return { top: -scrollTop, bottom: 240 - scrollTop } as DOMRect;
       const index = [...el.querySelectorAll('.nav-item')].indexOf(this);
-      return { top: index * 40 - scrollTop, bottom: index * 40 + 36 - scrollTop, height: 36 } as DOMRect;
+      return {
+        top: index * 40 - scrollTop,
+        bottom: index * 40 + 36 - scrollTop,
+        height: 36,
+      } as DOMRect;
     });
     const item = el.querySelector<HTMLButtonElement>('[data-page="repositories"]')!;
     const pointer = (type: string, clientY: number) =>
@@ -211,6 +271,13 @@ describe('App shell', () => {
     await settle(fixture);
 
     // 115px on screen + 128px scrolled is below the last item.
-    expect(labels('.nav-item')).toEqual(['Machines', 'Docker', 'Home Assistant', 'Vulnerabilities', 'Settings', 'Repositories']);
+    expect(labels('.nav-item')).toEqual([
+      'Machines',
+      'Docker',
+      'Home Assistant',
+      'Vulnerabilities',
+      'Settings',
+      'Repositories',
+    ]);
   });
 });

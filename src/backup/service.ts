@@ -21,7 +21,14 @@ import {
   webSourceNameError,
   type WatchedRepository,
 } from '../domain.ts';
-import { DEFAULT_SSH_PORT, DEFAULT_SSH_USER, HOST_TYPES, type Host, type HostType, validateHost } from '../hosts/domain.ts';
+import {
+  DEFAULT_SSH_PORT,
+  DEFAULT_SSH_USER,
+  HOST_TYPES,
+  type Host,
+  type HostType,
+  validateHost,
+} from '../hosts/domain.ts';
 import type { GitHostTokenStore } from '../git-host-tokens/store.ts';
 import type { HomeAssistantStore } from '../home-assistant/store.ts';
 import type { HostStore } from '../hosts/store.ts';
@@ -48,7 +55,13 @@ import {
   type TargetKind,
 } from '../proxmox/domain.ts';
 import type { AppInput, ContainerStore } from '../proxmox/store.ts';
-import { type SettingKey, type SettingsPatch, type SettingsService, SettingsValidationError, validateSetting } from '../settings.ts';
+import {
+  type SettingKey,
+  type SettingsPatch,
+  type SettingsService,
+  SettingsValidationError,
+  validateSetting,
+} from '../settings.ts';
 import { validateVersionUrl } from '../version.ts';
 import {
   appKey,
@@ -151,7 +164,9 @@ export class BackupService {
     for (const r of repositories) {
       if (r.accessToken) secretsOmitted.push(`${PROVIDER_LABELS[r.provider]} token of ${fullName(r)}`);
       if (r.installedVersionHeaders.length > 0) {
-        secretsOmitted.push(`Version URL headers of ${fullName(r)} (${r.installedVersionHeaders.map((h) => h.name).join(', ')})`);
+        secretsOmitted.push(
+          `Version URL headers of ${fullName(r)} (${r.installedVersionHeaders.map((h) => h.name).join(', ')})`,
+        );
       }
     }
     // Not exported at all: a host token without its value is of no use.
@@ -287,7 +302,9 @@ function exportTarget(c: Container, apps: readonly ContainerApp[], repoNames: Re
     homeAssistantUrl: c.homeAssistantUrl,
     homeAssistantInstall: c.homeAssistantInstall,
     hasHomeAssistantToken: c.homeAssistantToken !== null,
-    apps: capabilities(c.kind).apps ? apps.filter((a) => a.containerId === c.id).map((a) => exportApp(a, repoNames)) : [],
+    apps: capabilities(c.kind).apps
+      ? apps.filter((a) => a.containerId === c.id).map((a) => exportApp(a, repoNames))
+      : [],
   };
 }
 
@@ -310,7 +327,11 @@ function exportHost(
   };
 }
 
-const exportEndpoint = (e: DockerEndpoint): BackupDockerEndpoint => ({ name: e.name, url: e.url, isEnabled: e.isEnabled });
+const exportEndpoint = (e: DockerEndpoint): BackupDockerEndpoint => ({
+  name: e.name,
+  url: e.url,
+  isEnabled: e.isEnabled,
+});
 
 /** One import: validates the file against the current state, builds the preview and the list of writes. */
 class ImportPlanner {
@@ -376,7 +397,8 @@ class ImportPlanner {
 
     for (const [key, raw] of Object.entries(incoming)) {
       if (!exportable.has(key)) {
-        if (key in SECRET_SETTING_LABELS) this.warnings.push(`The secret setting "${settingLabel(key)}" in the file was skipped.`);
+        if (key in SECRET_SETTING_LABELS)
+          this.warnings.push(`The secret setting "${settingLabel(key)}" in the file was skipped.`);
         continue;
       }
       const settingKey = key as SettingKey;
@@ -459,8 +481,10 @@ class ImportPlanner {
         const missingHeaders = item.installedVersionHeaderNames.filter(
           (name) => !current.installedVersionHeaders.some((h) => h.name.toLowerCase() === name.toLowerCase()),
         );
-        if (item.hasAccessToken && !current.accessToken) this.secrets.push(`${PROVIDER_LABELS[current.provider]} token of ${label}`);
-        if (missingHeaders.length > 0) this.secrets.push(`Version URL headers of ${label} (${missingHeaders.join(', ')})`);
+        if (item.hasAccessToken && !current.accessToken)
+          this.secrets.push(`${PROVIDER_LABELS[current.provider]} token of ${label}`);
+        if (missingHeaders.length > 0)
+          this.secrets.push(`Version URL headers of ${label} (${missingHeaders.join(', ')})`);
         // Secrets of an existing repository are kept, so they are not part of the comparison.
         const before = { ...exportRepository(current, groups), installedVersionHeaderNames: [], hasAccessToken: false };
         // The provider of a host is found when the repository is added and is not changed by an import.
@@ -557,7 +581,9 @@ class ImportPlanner {
     let webSource: WebSourceConfig | null = null;
     if (parsed.provider === 'web') {
       webSource = raw.webSource ? normalizeWebSource(raw.webSource) : null;
-      const errors = webSource ? validateWebSource(webSource, versionPattern) : { url: ['A web source needs its URL and locators.'] };
+      const errors = webSource
+        ? validateWebSource(webSource, versionPattern)
+        : { url: ['A web source needs its URL and locators.'] };
       for (const [field, messages] of Object.entries(errors ?? {})) {
         // An invalid pattern was reported above; a missing one (format text) is not.
         if (field !== 'pattern') messages.forEach((m) => this.error(`${path}.webSource.${field}`, m));
@@ -587,7 +613,9 @@ class ImportPlanner {
       installedVersionField: locator.field,
       installedVersionFormat: locator.format,
       installedVersionPattern: locator.pattern,
-      installedVersionHeaderNames: url ? (raw.installedVersionHeaderNames ?? []).map((n) => n.trim()).filter(Boolean) : [],
+      installedVersionHeaderNames: url
+        ? (raw.installedVersionHeaderNames ?? []).map((n) => n.trim()).filter(Boolean)
+        : [],
       installedVersion: url ? null : blank(raw.installedVersion),
       osvEcosystem: ecosystem,
       osvPackage,
@@ -644,7 +672,8 @@ class ImportPlanner {
       }
       for (const t of targets) {
         const before = currentTargets.find((c) => targetKey(c) === targetKey(t));
-        if (t.hasHomeAssistantToken && !before?.homeAssistantToken) this.secrets.push(`Home Assistant token of ${t.name}`);
+        if (t.hasHomeAssistantToken && !before?.homeAssistantToken)
+          this.secrets.push(`Home Assistant token of ${t.name}`);
       }
 
       if (current) {
@@ -683,7 +712,9 @@ class ImportPlanner {
         const targets = allTargets.filter((t) => t.hostId === host.id);
         const busy = targets.find((t) => this.deps.isBusy(t.id));
         if (busy) {
-          throw new BackupConflictError(`A task is running on ${busy.name} – wait for it to finish before replacing the configuration.`);
+          throw new BackupConflictError(
+            `A task is running on ${busy.name} – wait for it to finish before replacing the configuration.`,
+          );
         }
         this.removals.unshift(() => {
           for (const t of targets) containers.delete(t.id);
@@ -699,7 +730,12 @@ class ImportPlanner {
    * Plans the writes of the targets of an existing host; returns true when anything changes. Targets and apps
    * missing from the file are removed only in replace mode.
    */
-  private planTargets(host: Host, currentTargets: readonly Container[], allApps: readonly ContainerApp[], targets: readonly BackupTarget[]): boolean {
+  private planTargets(
+    host: Host,
+    currentTargets: readonly Container[],
+    allApps: readonly ContainerApp[],
+    targets: readonly BackupTarget[],
+  ): boolean {
     const repoNames = repositoryRefs(this.deps.store.list());
     let changed = false;
     for (const t of targets) {
@@ -712,13 +748,16 @@ class ImportPlanner {
       const before = exportTarget(current, apps, repoNames);
       const after = { ...t, apps: this.mode === 'replace' ? t.apps : mergeApps(before.apps, t.apps) };
       // The token is kept (never exported), so only the URL and the install switch count.
-      if (!sameItem({ ...before, hasHomeAssistantToken: false }, { ...after, hasHomeAssistantToken: false })) changed = true;
+      if (!sameItem({ ...before, hasHomeAssistantToken: false }, { ...after, hasHomeAssistantToken: false }))
+        changed = true;
     }
     const keys = new Set(targets.map(targetKey));
     const removed = this.mode === 'replace' ? currentTargets.filter((c) => !keys.has(targetKey(c))) : [];
     for (const c of removed) {
       if (this.deps.isBusy(c.id)) {
-        throw new BackupConflictError(`A task is running on ${c.name} – wait for it to finish before replacing the configuration.`);
+        throw new BackupConflictError(
+          `A task is running on ${c.name} – wait for it to finish before replacing the configuration.`,
+        );
       }
       changed = true;
     }
@@ -734,7 +773,12 @@ class ImportPlanner {
   }
 
   /** Adds or updates the targets of `host` (and their apps) from the file. */
-  private writeTargets(host: Host, currentTargets: readonly Container[], allApps: readonly ContainerApp[], targets: readonly BackupTarget[]): void {
+  private writeTargets(
+    host: Host,
+    currentTargets: readonly Container[],
+    allApps: readonly ContainerApp[],
+    targets: readonly BackupTarget[],
+  ): void {
     const { containers } = this.deps;
     for (const t of targets) {
       let container = currentTargets.find((c) => targetKey(c) === targetKey(t)) ?? null;
@@ -800,11 +844,16 @@ class ImportPlanner {
   }
 
   private appInput(app: BackupApp): AppInput {
-    const repositoryId = app.latestSource === 'repository' && app.repository ? (this.repoIds.get(app.repository.toLowerCase()) ?? null) : null;
+    const repositoryId =
+      app.latestSource === 'repository' && app.repository
+        ? (this.repoIds.get(app.repository.toLowerCase()) ?? null)
+        : null;
     return {
       name: app.name,
       versionCommand: app.versionCommand,
-      latestSource: (app.latestSource === 'repository' && repositoryId === null ? 'none' : app.latestSource) as LatestSource,
+      latestSource: (app.latestSource === 'repository' && repositoryId === null
+        ? 'none'
+        : app.latestSource) as LatestSource,
       repositoryId,
       latestCommand: app.latestCommand,
       updateCommand: app.updateCommand,
@@ -830,7 +879,9 @@ class ImportPlanner {
     };
     // Repositories the imported apps may link to: the file's, plus the existing ones when merging.
     const knownRepos = new Set(
-      (this.input.repositories ?? []).map((r) => repositoryKey({ host: blank(r.host), owner: r.owner.trim(), name: r.name.trim() })),
+      (this.input.repositories ?? []).map((r) =>
+        repositoryKey({ host: blank(r.host), owner: r.owner.trim(), name: r.name.trim() }),
+      ),
     );
     if (this.mode === 'merge') {
       for (const r of this.deps.store.list()) knownRepos.add(repositoryKey(r));
@@ -839,7 +890,10 @@ class ImportPlanner {
     raw.forEach((t, index) => {
       const path = `${hostPath}.targets[${index}]`;
       if (!(allowed as readonly string[]).includes(t.kind)) {
-        fail(`${path}.kind`, `A ${type === 'proxmox' ? 'Proxmox node' : 'server'} cannot have a target of kind "${t.kind}".`);
+        fail(
+          `${path}.kind`,
+          `A ${type === 'proxmox' ? 'Proxmox node' : 'server'} cannot have a target of kind "${t.kind}".`,
+        );
         return;
       }
       const kind = t.kind as TargetKind;
@@ -849,7 +903,10 @@ class ImportPlanner {
         return;
       }
       const key = targetKey({ kind, vmid });
-      if (seen.has(key) || (kind !== 'node' && kind !== 'server' && seen.has(targetKey({ kind: kind === 'lxc' ? 'vm' : 'lxc', vmid })))) {
+      if (
+        seen.has(key) ||
+        (kind !== 'node' && kind !== 'server' && seen.has(targetKey({ kind: kind === 'lxc' ? 'vm' : 'lxc', vmid })))
+      ) {
         fail(`${path}.vmid`, `${hostName} lists the target ${vmid} twice.`);
         return;
       }
@@ -870,7 +927,10 @@ class ImportPlanner {
       }
       const memory = can.updateResources ? (t.updateMemoryMb ?? null) : null;
       if (memory !== null && (memory < MIN_UPDATE_MEMORY_MB || memory > MAX_UPDATE_MEMORY_MB)) {
-        fail(`${path}.updateMemoryMb`, `Memory must be between ${MIN_UPDATE_MEMORY_MB} and ${MAX_UPDATE_MEMORY_MB} MiB.`);
+        fail(
+          `${path}.updateMemoryMb`,
+          `Memory must be between ${MIN_UPDATE_MEMORY_MB} and ${MAX_UPDATE_MEMORY_MB} MiB.`,
+        );
       }
       let homeAssistantUrl = can.homeAssistant ? blank(t.homeAssistantUrl) : null;
       if (homeAssistantUrl) {
@@ -905,7 +965,10 @@ class ImportPlanner {
           }
           const timeoutSeconds = a.timeoutSeconds ?? DEFAULT_APP_TIMEOUT_SECONDS;
           if (timeoutSeconds < MIN_APP_TIMEOUT_SECONDS || timeoutSeconds > MAX_APP_TIMEOUT_SECONDS) {
-            fail(`${appPath}.timeoutSeconds`, `Timeout must be between ${MIN_APP_TIMEOUT_SECONDS} and ${MAX_APP_TIMEOUT_SECONDS} seconds.`);
+            fail(
+              `${appPath}.timeoutSeconds`,
+              `Timeout must be between ${MIN_APP_TIMEOUT_SECONDS} and ${MAX_APP_TIMEOUT_SECONDS} seconds.`,
+            );
           }
           let repository = source === 'repository' ? blank(a.repository) : null;
           let latestSource = source;
@@ -1023,14 +1086,21 @@ function backupRepositoryRef(raw: NonNullable<BackupInput['repositories']>[numbe
   const name = raw.name.trim();
   if (provider === 'web') {
     const webName = normalizeWebSourceName(name);
-    return host && owner === WEB_OWNER && webSourceNameError(webName) === null ? { provider, host: host.toLowerCase(), owner, name: webName! } : null;
+    return host && owner === WEB_OWNER && webSourceNameError(webName) === null
+      ? { provider, host: host.toLowerCase(), owner, name: webName! }
+      : null;
   }
   if (provider === 'github') {
     const parsed = host === null ? parseRepositoryName(`${owner}/${name}`) : null;
     return parsed ? { provider, host: null, ...parsed } : null;
   }
   const parsed = host === null ? null : parseRepositoryReference(`https://${host}/${owner}/${name}`);
-  if (!parsed?.host || parsed.owner !== owner || parsed.name !== name || (provider === 'gitea' && owner.includes('/'))) {
+  if (
+    !parsed?.host ||
+    parsed.owner !== owner ||
+    parsed.name !== name ||
+    (provider === 'gitea' && owner.includes('/'))
+  ) {
     return null;
   }
   return { provider, host: parsed.host, owner, name };
@@ -1069,7 +1139,9 @@ function applyRepository(repo: WatchedRepository, item: BackupRepository, store:
   repo.installedVersionPattern = item.installedVersionPattern;
   // Header values are secrets: keep the saved ones the file still names, drop the others.
   const names = new Set(item.installedVersionHeaderNames.map((n) => n.toLowerCase()));
-  repo.installedVersionHeaders = item.installedVersionUrl ? repo.installedVersionHeaders.filter((h) => names.has(h.name.toLowerCase())) : [];
+  repo.installedVersionHeaders = item.installedVersionUrl
+    ? repo.installedVersionHeaders.filter((h) => names.has(h.name.toLowerCase()))
+    : [];
   if (!item.installedVersionUrl && item.installedVersion !== null) {
     repo.installedVersion = item.installedVersion;
   }

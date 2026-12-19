@@ -402,7 +402,12 @@ export class AuthService {
    */
   async updateAccount(
     session: Session,
-    change: { currentPassword: string; username?: string | null; newPassword?: string | null; passwordLogin?: boolean | null },
+    change: {
+      currentPassword: string;
+      username?: string | null;
+      newPassword?: string | null;
+      passwordLogin?: boolean | null;
+    },
   ): Promise<void> {
     const account = await this.verifyCurrentPassword(change.currentPassword);
     const passwordLogin = change.passwordLogin ?? account.passwordLogin;
@@ -422,7 +427,10 @@ export class AuthService {
       if (!passwordLogin) {
         this.store.deleteOtherPasswordSessions(session.id);
       }
-      this.options.log.info({ passwordLogin }, passwordLogin ? 'Password sign-in turned on' : 'Password sign-in turned off');
+      this.options.log.info(
+        { passwordLogin },
+        passwordLogin ? 'Password sign-in turned on' : 'Password sign-in turned off',
+      );
     }
   }
 
@@ -432,7 +440,10 @@ export class AuthService {
     return this.store.listPasskeys().map(({ publicKey: _, counter: __, ...rest }) => rest);
   }
 
-  async passkeyRegistrationOptions(session: Session, ctx: RequestContext): Promise<PublicKeyCredentialCreationOptionsJSON> {
+  async passkeyRegistrationOptions(
+    session: Session,
+    ctx: RequestContext,
+  ): Promise<PublicKeyCredentialCreationOptionsJSON> {
     const account = this.store.getAccount();
     if (!account) {
       throw new AuthError(401, 'Not signed in.');
@@ -445,13 +456,21 @@ export class AuthService {
       attestationType: 'none',
       excludeCredentials: this.store.listPasskeys().map((p) => ({ id: p.id, transports: p.transports })),
       // Discoverable credentials: signing in needs no user name.
-      authenticatorSelection: { residentKey: 'required', userVerification: this.passkeysOnly ? 'required' : 'preferred' },
+      authenticatorSelection: {
+        residentKey: 'required',
+        userVerification: this.passkeysOnly ? 'required' : 'preferred',
+      },
     });
     this.remember(this.registrations, session.id, options.challenge);
     return options;
   }
 
-  async registerPasskey(session: Session, response: RegistrationResponseJSON, name: string, ctx: RequestContext): Promise<void> {
+  async registerPasskey(
+    session: Session,
+    response: RegistrationResponseJSON,
+    name: string,
+    ctx: RequestContext,
+  ): Promise<void> {
     const pending = this.take(this.registrations, session.id);
     if (!pending) {
       throw new AuthError(400, 'The passkey request expired – try again.');
@@ -487,7 +506,9 @@ export class AuthService {
     this.options.log.info({ name }, 'Passkey added');
   }
 
-  async passkeyLoginOptions(ctx: RequestContext): Promise<{ challengeId: string; options: PublicKeyCredentialRequestOptionsJSON }> {
+  async passkeyLoginOptions(
+    ctx: RequestContext,
+  ): Promise<{ challengeId: string; options: PublicKeyCredentialRequestOptionsJSON }> {
     if (!this.accountExists) {
       throw new AuthError(409, 'Create the account first.');
     }
@@ -500,13 +521,20 @@ export class AuthService {
     return { challengeId, options };
   }
 
-  async loginWithPasskey(challengeId: string, response: AuthenticationResponseJSON, ctx: RequestContext): Promise<string> {
+  async loginWithPasskey(
+    challengeId: string,
+    response: AuthenticationResponseJSON,
+    ctx: RequestContext,
+  ): Promise<string> {
     this.checkThrottle(ctx);
     const challenge = this.take(this.logins, challengeId);
     const passkey = this.store.getPasskey(response.id);
     if (!challenge || !passkey) {
       this.throttle.fail(this.throttleKey(ctx));
-      throw new AuthError(401, challenge ? 'This passkey is not registered here.' : 'The sign-in request expired – try again.');
+      throw new AuthError(
+        401,
+        challenge ? 'This passkey is not registered here.' : 'The sign-in request expired – try again.',
+      );
     }
     let verification;
     try {
@@ -515,7 +543,12 @@ export class AuthService {
         expectedChallenge: challenge,
         expectedOrigin: ctx.origin,
         expectedRPID: ctx.rpID,
-        credential: { id: passkey.id, publicKey: passkey.publicKey, counter: passkey.counter, transports: passkey.transports },
+        credential: {
+          id: passkey.id,
+          publicKey: passkey.publicKey,
+          counter: passkey.counter,
+          transports: passkey.transports,
+        },
         requireUserVerification: this.passkeysOnly,
       });
     } catch (error) {
@@ -576,9 +609,13 @@ export class AuthService {
     const settings = this.options.oidc.settings;
     const ssoOnly = !account.passwordLogin && this.store.listPasskeys().length === 0 && this.oidcUsable(account);
     const issuerChanges =
-      change.issuer !== undefined && normalizeIssuer(change.issuer ?? '') !== normalizeIssuer(settings.current.oidcIssuer ?? '');
+      change.issuer !== undefined &&
+      normalizeIssuer(change.issuer ?? '') !== normalizeIssuer(settings.current.oidcIssuer ?? '');
     if (ssoOnly && (issuerChanges || (change.clientId !== undefined && !change.clientId?.trim()))) {
-      throw new AuthError(409, 'Single sign-on is the only way to sign in – turn on password sign-in or add a passkey first.');
+      throw new AuthError(
+        409,
+        'Single sign-on is the only way to sign in – turn on password sign-in or add a passkey first.',
+      );
     }
     try {
       settings.update({
@@ -613,7 +650,10 @@ export class AuthService {
       return false;
     }
     if (!account.passwordLogin && this.store.listPasskeys().length === 0) {
-      throw new AuthError(409, 'Single sign-on is the only way to sign in – turn on password sign-in or add a passkey first.');
+      throw new AuthError(
+        409,
+        'Single sign-on is the only way to sign in – turn on password sign-in or add a passkey first.',
+      );
     }
     this.unlink(session);
     return true;
@@ -629,7 +669,11 @@ export class AuthService {
    * Starts signing in (`login`, no session needed) or linking the account (`link`, signed in) at the provider.
    * Returns the provider URL to open and the value for the browser-binding cookie.
    */
-  async startOidc(mode: OidcMode, session: Session | null, ctx: RequestContext): Promise<{ url: string; binding: string }> {
+  async startOidc(
+    mode: OidcMode,
+    session: Session | null,
+    ctx: RequestContext,
+  ): Promise<{ url: string; binding: string }> {
     const config = this.oidcConfig;
     if (!config) {
       throw new AuthError(409, 'Single sign-on is not set up.');
@@ -637,7 +681,10 @@ export class AuthService {
     if (mode === 'login') {
       this.checkThrottle(ctx);
       if (!this.oidcUsable()) {
-        throw new AuthError(409, 'Single sign-on is not linked to the account – sign in another way and link it on the Account page.');
+        throw new AuthError(
+          409,
+          'Single sign-on is not linked to the account – sign in another way and link it on the Account page.',
+        );
       }
     } else if (!session) {
       throw new AuthError(401, 'Not signed in.');
@@ -683,7 +730,12 @@ export class AuthService {
     if (pending) {
       this.oidcRequests.delete(params.state!);
     }
-    if (!pending || pending.expires <= this.now().getTime() || !binding || !equalStrings(sha256(binding), pending.bindingHash)) {
+    if (
+      !pending ||
+      pending.expires <= this.now().getTime() ||
+      !binding ||
+      !equalStrings(sha256(binding), pending.bindingHash)
+    ) {
       throw new OidcCallbackError(
         pending?.mode ?? 'login',
         400,
@@ -692,7 +744,11 @@ export class AuthService {
     }
     const { mode } = pending;
     if (params.error) {
-      throw new OidcCallbackError(mode, 400, `The provider refused the sign-in: ${(params.errorDescription || params.error).slice(0, 200)}`);
+      throw new OidcCallbackError(
+        mode,
+        400,
+        `The provider refused the sign-in: ${(params.errorDescription || params.error).slice(0, 200)}`,
+      );
     }
     const config = this.oidcConfig;
     if (!config) {
@@ -728,8 +784,15 @@ export class AuthService {
     const link = account?.oidc;
     if (!account || !link || link.issuer !== identity.issuer || link.subject !== identity.subject) {
       this.throttle.fail(this.throttleKey(ctx));
-      this.options.log.warn({ ip: ctx.ip, issuer: identity.issuer, subject: identity.subject }, 'Single sign-on with an identity that is not linked');
-      throw new OidcCallbackError(mode, 401, `${identity.label ?? 'This account'} at ${config.name} is not linked to ReleaseWatcher.`);
+      this.options.log.warn(
+        { ip: ctx.ip, issuer: identity.issuer, subject: identity.subject },
+        'Single sign-on with an identity that is not linked',
+      );
+      throw new OidcCallbackError(
+        mode,
+        401,
+        `${identity.label ?? 'This account'} at ${config.name} is not linked to ReleaseWatcher.`,
+      );
     }
     if (identity.label !== link.label) {
       this.store.setOidcLabel(identity.label);
@@ -751,11 +814,16 @@ export class AuthService {
 
   listApiTokens(): (ApiToken & { expired: boolean })[] {
     const now = this.now().getTime();
-    return this.store.listApiTokens().map((t) => ({ ...t, expired: t.expiresAt !== null && Date.parse(t.expiresAt) <= now }));
+    return this.store
+      .listApiTokens()
+      .map((t) => ({ ...t, expired: t.expiresAt !== null && Date.parse(t.expiresAt) <= now }));
   }
 
   /** Creates an API token; its value is returned only here (the database keeps a SHA-256 of it). */
-  createApiToken(change: { name: string; scope: ApiTokenScope; expiresInDays: number | null }): { token: ApiToken; value: string } {
+  createApiToken(change: { name: string; scope: ApiTokenScope; expiresInDays: number | null }): {
+    token: ApiToken;
+    value: string;
+  } {
     const name = change.name.trim().slice(0, 100);
     if (!name) {
       throw new AuthError(400, 'Enter a name for the token.', 'name');
@@ -774,7 +842,10 @@ export class AuthService {
       tokenHash: sha256(value),
       prefix: value.slice(0, API_TOKEN_PREFIX.length + 8),
       createdAt: now.toISOString(),
-      expiresAt: change.expiresInDays === null ? null : new Date(now.getTime() + change.expiresInDays * 86_400_000).toISOString(),
+      expiresAt:
+        change.expiresInDays === null
+          ? null
+          : new Date(now.getTime() + change.expiresInDays * 86_400_000).toISOString(),
     });
     this.options.log.info({ name, scope: change.scope, expiresAt: token.expiresAt }, 'API token created');
     return { token, value };
@@ -799,7 +870,11 @@ export class AuthService {
       return null;
     }
     // Dashboards poll often: the last use is written at most once a minute (or when the address changes).
-    if (!token.lastUsedAt || now.getTime() - Date.parse(token.lastUsedAt) > API_TOKEN_TOUCH_MS || token.lastUsedIp !== ip) {
+    if (
+      !token.lastUsedAt ||
+      now.getTime() - Date.parse(token.lastUsedAt) > API_TOKEN_TOUCH_MS ||
+      token.lastUsedIp !== ip
+    ) {
       token.lastUsedAt = now.toISOString();
       token.lastUsedIp = ip;
       this.store.markApiTokenUsed(token.id, token.lastUsedAt, ip);
@@ -899,7 +974,9 @@ export function apiTokenFrom(req: Request): string | null {
 
 /** Whether the client reached us over HTTPS (directly or through a reverse proxy). */
 export function isHttps(req: Request): boolean {
-  return new URL(req.url).protocol === 'https:' || req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() === 'https';
+  return (
+    new URL(req.url).protocol === 'https:' || req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() === 'https'
+  );
 }
 
 export function sessionCookie(req: Request, token: string | null): string {

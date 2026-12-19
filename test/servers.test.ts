@@ -5,7 +5,15 @@ import { loadConfig } from '../src/config.ts';
 import { RepositoryStore } from '../src/db.ts';
 import { silentLogger } from '../src/log.ts';
 import { targetName } from '../src/notifiers/notifier.ts';
-import { MACHINE_RESTART_COMMAND, PACKAGE_LIST_MARKER, PACKAGES_UPGRADE_SCRIPT, appUpdateScript, capabilities, machinePackagesUpgradeScript, machineExec } from '../src/proxmox/domain.ts';
+import {
+  MACHINE_RESTART_COMMAND,
+  PACKAGE_LIST_MARKER,
+  PACKAGES_UPGRADE_SCRIPT,
+  appUpdateScript,
+  capabilities,
+  machinePackagesUpgradeScript,
+  machineExec,
+} from '../src/proxmox/domain.ts';
 import { SettingsService } from '../src/settings.ts';
 import { addProxmoxHost, FakeKeyTool, FakeShell, FakeSource, RecordingNotifier, TEST_PRIVATE_KEY } from './helpers.ts';
 
@@ -50,16 +58,27 @@ describe('servers', () => {
 
   afterEach(() => app.close());
 
-  const addKey = async () => (await request('POST', '/api/ssh-keys', { name: 'VPS key', privateKey: TEST_PRIVATE_KEY })).json() as { id: number };
+  const addKey = async () =>
+    (await request('POST', '/api/ssh-keys', { name: 'VPS key', privateKey: TEST_PRIVATE_KEY })).json() as {
+      id: number;
+    };
 
   /** Adds a server host (its target is created and checked) and waits for the first check. */
   const addServer = async (name = 'Hetzner VPS') => {
     const key = await addKey().catch(() => null);
     const keys = (await request('GET', '/api/ssh-keys')).json() as { id: number }[];
     const host = (
-      await request('POST', '/api/hosts', { type: 'server', name, address: `${name.replace(/\W/g, '').toLowerCase()}.example.com`, user: 'admin', sshKeyId: key?.id ?? keys[0]!.id })
+      await request('POST', '/api/hosts', {
+        type: 'server',
+        name,
+        address: `${name.replace(/\W/g, '').toLowerCase()}.example.com`,
+        user: 'admin',
+        sshKeyId: key?.id ?? keys[0]!.id,
+      })
     ).json();
-    const target = ((await request('GET', '/api/targets')).json() as { id: number; hostId: number }[]).find((c) => c.hostId === host.id)!;
+    const target = ((await request('GET', '/api/targets')).json() as { id: number; hostId: number }[]).find(
+      (c) => c.hostId === host.id,
+    )!;
     await app.containers.wait(target.id);
     return { host, target: (await request('GET', `/api/targets/${target.id}`)).json() };
   };
@@ -75,7 +94,10 @@ describe('servers', () => {
     assert.equal(target.effectiveBackupBeforeUpdate, false);
     // Commands ran directly on the server – no pct/qm.
     assert.ok(shell.commands.some((c) => c.includes('apt list --upgradable')));
-    assert.equal(shell.commands.some((c) => /^(pct|qm) /.test(c)), false);
+    assert.equal(
+      shell.commands.some((c) => /^(pct|qm) /.test(c)),
+      false,
+    );
     assert.equal(notifier.containerSent.at(-1)?.targetKind, 'server');
     assert.equal(targetName(notifier.containerSent.at(-1)!), 'Hetzner VPS');
     assert.equal((await request('GET', '/api/settings')).json().proxmox.configured, false);
@@ -96,7 +118,9 @@ describe('servers', () => {
     shell.on(/apt list --upgradable/, { output: dnf });
     const { target } = await addServer();
     assert.equal(target.packageManager, 'dnf');
-    assert.deepEqual(target.packageUpdates, [{ name: 'openssl-libs', newVersion: '1:3.2.4-1.fc41', currentVersion: '1:3.2.2-9.fc41' }]);
+    assert.deepEqual(target.packageUpdates, [
+      { name: 'openssl-libs', newVersion: '1:3.2.4-1.fc41', currentVersion: '1:3.2.2-9.fc41' },
+    ]);
     assert.equal(notifier.containerSent.at(-1)?.packageManager, 'dnf');
 
     shell.on(/dnf -y upgrade/, { output: 'Complete!\n' });
@@ -121,7 +145,11 @@ describe('servers', () => {
     shell.on(/flatpak remote-ls --updates/, { output: stores });
     const { target } = await addServer();
     assert.deepEqual(target.appStores, [
-      { store: 'flatpak', label: 'Flatpak', packages: [{ name: 'org.gnome.Calculator', currentVersion: '51.0', newVersion: '51.1' }] },
+      {
+        store: 'flatpak',
+        label: 'Flatpak',
+        packages: [{ name: 'org.gnome.Calculator', currentVersion: '51.0', newVersion: '51.1' }],
+      },
       { store: 'snap', label: 'Snap', packages: [] },
     ]);
     // apt (1) + Flatpak (1); Snap has nothing pending.
@@ -149,7 +177,10 @@ describe('servers', () => {
   });
 
   it('reports a machine without a supported package manager', async () => {
-    shell.on(/apt list --upgradable/, { exitCode: 127, output: 'No supported package manager found (apt, dnf, yum, zypper, apk or pacman)\n' });
+    shell.on(/apt list --upgradable/, {
+      exitCode: 127,
+      output: 'No supported package manager found (apt, dnf, yum, zypper, apk or pacman)\n',
+    });
     const { target } = await addServer();
     assert.equal(target.packageManager, null);
     assert.match(target.lastError, /^System packages: .*No supported package manager found/);
@@ -196,11 +227,11 @@ describe('servers', () => {
     assert.equal((await request('POST', `/api/targets/${target.id}/restart`)).status, 202);
     const run = await app.containers.wait(target.id);
     assert.equal(run?.status, 'succeeded', run?.output ?? '');
-    assert.match(run?.output ?? '', /Restart scheduled – Hetzner VPS is unavailable[\s\S]*Hetzner VPS is back[\s\S]*Checking Hetzner VPS again/);
-    assert.deepEqual(shell.commands.slice(0, 2), [
-      MACHINE_RESTART_COMMAND,
-      'true',
-    ]);
+    assert.match(
+      run?.output ?? '',
+      /Restart scheduled – Hetzner VPS is unavailable[\s\S]*Hetzner VPS is back[\s\S]*Checking Hetzner VPS again/,
+    );
+    assert.deepEqual(shell.commands.slice(0, 2), [MACHINE_RESTART_COMMAND, 'true']);
 
     // A running check of the Proxmox host (another machine) does not block the restart of the server.
     shell.on(/^hostname$/, { output: 'pve\n' });
@@ -221,7 +252,11 @@ describe('servers', () => {
 
   it('shows why a server could not be reached', async () => {
     // The whole SSH connection fails (no status section at all).
-    shell.run = async () => ({ exitCode: 255, output: 'ssh: connect to host vps.example.com port 22: Connection timed out', timedOut: false });
+    shell.run = async () => ({
+      exitCode: 255,
+      output: 'ssh: connect to host vps.example.com port 22: Connection timed out',
+      timedOut: false,
+    });
     const { target } = await addServer();
     assert.match(target.lastError, /SSH connection failed: ssh: connect to host/);
     assert.ok(target.lastCheckedAt);

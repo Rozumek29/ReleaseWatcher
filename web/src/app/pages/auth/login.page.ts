@@ -1,5 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { describeError } from '../../core/api.service';
@@ -48,12 +56,22 @@ export class LoginPage implements OnInit {
     if (ssoError) {
       this.error.set(ssoError);
       // Drop the message from the address bar, so a reload does not show it again.
-      void this.router.navigate([], { queryParams: { ssoError: null }, queryParamsHandling: 'merge', replaceUrl: true });
+      void this.router.navigate([], {
+        queryParams: { ssoError: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
     }
     // Passkeys only: open the prompt without a click – except right after signing out or a failed single sign-on,
     // where it would be in the way.
     const signedOut = this.auth.takeSignedOutByUser();
-    if (!this.passwordLogin() && !this.sso() && this.auth.passkeysSupported && !signedOut && !ssoError) {
+    if (
+      !this.passwordLogin() &&
+      !this.sso() &&
+      this.auth.passkeysSupported &&
+      !signedOut &&
+      !ssoError
+    ) {
       void this.signInWithPasskey();
     }
   }
@@ -120,6 +138,8 @@ export class LoginPage implements OnInit {
   private safeReturnUrl(): string {
     const url = this.returnUrl();
     // Only paths inside the app: no "//host" or "/\host" (browsers treat "\" as "/"), no loop back to /login.
-    return url && url.startsWith('/') && !/^\/[/\\]/.test(url) && !url.startsWith('/login') ? url : '/';
+    return url && url.startsWith('/') && !/^\/[/\\]/.test(url) && !url.startsWith('/login')
+      ? url
+      : '/';
   }
 }

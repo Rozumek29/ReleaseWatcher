@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ClockService } from '../../core/clock.service';
@@ -27,7 +35,8 @@ interface SourceCard {
 const POLL_MS = 2000;
 
 /** A container with a newer image for its tag or a newer release of its repository. */
-export const hasUpdate = (c: DockerContainer): boolean => c.registry.state === 'update-available' || c.updateAvailable === true;
+export const hasUpdate = (c: DockerContainer): boolean =>
+  c.registry.state === 'update-available' || c.updateAvailable === true;
 
 /**
  * Docker page: the containers of the Docker endpoints (socket, socket proxy, TCP – managed under Settings → Connections)
@@ -72,14 +81,19 @@ export class DockerPage {
     const data = this.overview();
     if (!data) return [];
     const matches = (c: DockerContainer) =>
-      this.filter() === 'all' || (!c.ignored && c.present && (this.filter() === 'updates' ? hasUpdate(c) : c.installedVersion === null));
+      this.filter() === 'all' ||
+      (!c.ignored &&
+        c.present &&
+        (this.filter() === 'updates' ? hasUpdate(c) : c.installedVersion === null));
     const cards: SourceCard[] = data.endpoints.map((e) => ({
       key: `e${e.id}`,
       kind: 'endpoint',
       id: e.id,
       name: e.name,
       endpoint: e,
-      containers: data.containers.filter((c) => c.source.kind === 'endpoint' && c.source.id === e.id && matches(c)),
+      containers: data.containers.filter(
+        (c) => c.source.kind === 'endpoint' && c.source.id === e.id && matches(c),
+      ),
     }));
     const targets = new Map<number, SourceCard>();
     for (const c of data.containers) {
@@ -106,7 +120,10 @@ export class DockerPage {
 
   /** Something is being checked: reload until it finished. */
   private readonly checking = computed(
-    () => this.checkingAll() || !!this.overview()?.check.isRunning || !!this.overview()?.endpoints.some((e) => e.isChecking),
+    () =>
+      this.checkingAll() ||
+      !!this.overview()?.check.isRunning ||
+      !!this.overview()?.endpoints.some((e) => e.isChecking),
   );
 
   constructor() {
@@ -158,12 +175,18 @@ export class DockerPage {
   protected onContainerChanged(container: DockerContainer): void {
     const data = this.overview();
     if (!data) return;
-    this.overview.set({ ...data, containers: data.containers.map((c) => (c.id === container.id ? container : c)) });
+    this.overview.set({
+      ...data,
+      containers: data.containers.map((c) => (c.id === container.id ? container : c)),
+    });
   }
 
   private replaceEndpoint(endpoint: DockerEndpoint): void {
     const data = this.overview();
     if (!data) return;
-    this.overview.set({ ...data, endpoints: data.endpoints.map((e) => (e.id === endpoint.id ? endpoint : e)) });
+    this.overview.set({
+      ...data,
+      endpoints: data.endpoints.map((e) => (e.id === endpoint.id ? endpoint : e)),
+    });
   }
 }

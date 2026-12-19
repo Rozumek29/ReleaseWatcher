@@ -34,7 +34,8 @@ export interface HomeAssistantServiceDeps {
 }
 
 /** Shown while Home Assistant is starting; the components read before are kept. */
-export const STARTING_MESSAGE = 'Home Assistant is still starting – the components read before are kept until it is running.';
+export const STARTING_MESSAGE =
+  'Home Assistant is still starting – the components read before are kept until it is running.';
 
 /** An installation may take this long (Home Assistant Core downloads an image and restarts). */
 const INSTALL_TIMEOUT_MS = 30 * 60_000;
@@ -68,7 +69,10 @@ export class InstallBlockedError extends Error {
 }
 
 /** What the API shows of a component. */
-export interface HomeAssistantComponentView extends Omit<HomeAssistantComponent, 'repository' | 'repositoryId' | 'detectedRepository'> {
+export interface HomeAssistantComponentView extends Omit<
+  HomeAssistantComponent,
+  'repository' | 'repositoryId' | 'detectedRepository'
+> {
   /** Repository of the component, lower-case (`owner/name`, or `host/owner/name` outside GitHub); empty = none. */
   repositoryName: string;
   /** False for a commit hash (a repository without releases): shown, but not compared with releases. */
@@ -139,7 +143,10 @@ export class HomeAssistantService {
       throw new HomeAssistantApiError(STARTING_MESSAGE);
     }
     const states = await api.states();
-    const projectUrls = await addonProjectUrls(connection, { timeoutMs: 30_000, ...(this.deps.socket ? { socket: this.deps.socket } : {}) });
+    const projectUrls = await addonProjectUrls(connection, {
+      timeoutMs: 30_000,
+      ...(this.deps.socket ? { socket: this.deps.socket } : {}),
+    });
     return componentsFromStates(states, projectUrls);
   }
 
@@ -151,7 +158,8 @@ export class HomeAssistantService {
     if (this.busy.has(connection.id)) {
       throw new ConnectionBusyError();
     }
-    const run = (askFirst ? this.askForNewReleases(connection) : Promise.resolve()).then(() => this.check(connection))
+    const run = (askFirst ? this.askForNewReleases(connection) : Promise.resolve())
+      .then(() => this.check(connection))
       .catch((err: unknown) => this.deps.log.error({ err, connection: connection.name }, 'Home Assistant check failed'))
       .finally(() => this.busy.delete(connection.id));
     this.busy.set(connection.id, run);
@@ -173,7 +181,10 @@ export class HomeAssistantService {
       store.replaceComponents(connection.id, components, this.now());
       this.restartsNeeded.set(
         connection.id,
-        await pendingRestarts(connection, { timeoutMs: 30_000, ...(this.deps.socket ? { socket: this.deps.socket } : {}) }),
+        await pendingRestarts(connection, {
+          timeoutMs: 30_000,
+          ...(this.deps.socket ? { socket: this.deps.socket } : {}),
+        }),
       );
       this.adopt(store.listComponents(connection.id));
       log.info({ connection: connection.name, components: components.length }, 'Read Home Assistant update entities');
@@ -204,7 +215,12 @@ export class HomeAssistantService {
       throw new ConnectionBusyError();
     }
     const run = this.install(connection, component, backup)
-      .catch((err: unknown) => this.deps.log.error({ err, connection: connection.name, component: component.name }, 'Home Assistant installation failed'))
+      .catch((err: unknown) =>
+        this.deps.log.error(
+          { err, connection: connection.name, component: component.name },
+          'Home Assistant installation failed',
+        ),
+      )
       .finally(() => {
         this.busy.delete(connection.id);
         this.installing.delete(connection.id);
@@ -214,7 +230,11 @@ export class HomeAssistantService {
     this.installing.set(connection.id, component.id);
   }
 
-  private async install(connection: HomeAssistantConnection, component: HomeAssistantComponent, backup: boolean): Promise<void> {
+  private async install(
+    connection: HomeAssistantConnection,
+    component: HomeAssistantComponent,
+    backup: boolean,
+  ): Promise<void> {
     const { store, log } = this.deps;
     const api = new HomeAssistantApi(connection, this.deps.fetch);
     // Home Assistant Core restarts while it updates: the request may be cut off and the API is away for a while.
@@ -258,9 +278,15 @@ export class HomeAssistantService {
     }
     store.setInstallError(component.id, error?.slice(0, 1000) ?? null);
     if (error) {
-      log.warn({ connection: connection.name, component: component.name, error }, 'Installing a Home Assistant update failed');
+      log.warn(
+        { connection: connection.name, component: component.name, error },
+        'Installing a Home Assistant update failed',
+      );
     } else {
-      log.info({ connection: connection.name, component: component.name, version: component.latestVersion }, 'Installed a Home Assistant update');
+      log.info(
+        { connection: connection.name, component: component.name, version: component.latestVersion },
+        'Installed a Home Assistant update',
+      );
     }
     const current = store.getConnection(connection.id);
     if (current) {
@@ -275,7 +301,9 @@ export class HomeAssistantService {
    */
   startUpdates(connection: HomeAssistantConnection, ids: readonly number[] | undefined, backup: boolean): number {
     if (!connection.installEnabled) {
-      throw new InstallBlockedError('Installing from ReleaseWatcher is switched off for this connection – install the updates in Home Assistant.');
+      throw new InstallBlockedError(
+        'Installing from ReleaseWatcher is switched off for this connection – install the updates in Home Assistant.',
+      );
     }
     if (this.busy.has(connection.id)) {
       throw new ConnectionBusyError();
@@ -285,7 +313,9 @@ export class HomeAssistantService {
       throw new InstallBlockedError('Home Assistant has no update to install from here.');
     }
     const run = this.installAll(connection, updates, backup)
-      .catch((err: unknown) => this.deps.log.error({ err, connection: connection.name }, 'Installing Home Assistant updates failed'))
+      .catch((err: unknown) =>
+        this.deps.log.error({ err, connection: connection.name }, 'Installing Home Assistant updates failed'),
+      )
       .finally(() => {
         this.busy.delete(connection.id);
         this.installing.delete(connection.id);
@@ -298,7 +328,11 @@ export class HomeAssistantService {
     return updates.length;
   }
 
-  private async installAll(connection: HomeAssistantConnection, updates: readonly HomeAssistantComponent[], backup: boolean): Promise<void> {
+  private async installAll(
+    connection: HomeAssistantConnection,
+    updates: readonly HomeAssistantComponent[],
+    backup: boolean,
+  ): Promise<void> {
     const { store, log } = this.deps;
     for (const [index, planned] of updates.entries()) {
       this.queued.set(connection.id, updates.length - index - 1);
@@ -308,7 +342,10 @@ export class HomeAssistantService {
       this.installing.set(connection.id, component.id);
       await this.install(connection, component, backup);
       if (store.getComponent(component.id)?.installError === ADMIN_NEEDED_MESSAGE) {
-        log.warn({ connection: connection.name }, 'Stopped installing Home Assistant updates: an administrator token is needed');
+        log.warn(
+          { connection: connection.name },
+          'Stopped installing Home Assistant updates: an administrator token is needed',
+        );
         break;
       }
     }
@@ -321,7 +358,9 @@ export class HomeAssistantService {
    */
   async refresh(connection: HomeAssistantConnection, component: HomeAssistantComponent): Promise<void> {
     if (!connection.installEnabled) {
-      throw new InstallBlockedError('Installing from ReleaseWatcher is switched off for this connection – check for updates in Home Assistant.');
+      throw new InstallBlockedError(
+        'Installing from ReleaseWatcher is switched off for this connection – check for updates in Home Assistant.',
+      );
     }
     if (this.busy.has(connection.id)) {
       throw new ConnectionBusyError();
@@ -348,13 +387,17 @@ export class HomeAssistantService {
    */
   startRestart(connection: HomeAssistantConnection): void {
     if (!connection.installEnabled) {
-      throw new InstallBlockedError('Installing from ReleaseWatcher is switched off for this connection – restart Home Assistant itself.');
+      throw new InstallBlockedError(
+        'Installing from ReleaseWatcher is switched off for this connection – restart Home Assistant itself.',
+      );
     }
     if (this.busy.has(connection.id)) {
       throw new ConnectionBusyError();
     }
     const run = this.restart(connection)
-      .catch((err: unknown) => this.deps.log.error({ err, connection: connection.name }, 'Restarting Home Assistant failed'))
+      .catch((err: unknown) =>
+        this.deps.log.error({ err, connection: connection.name }, 'Restarting Home Assistant failed'),
+      )
       .finally(() => {
         this.busy.delete(connection.id);
         this.restarting.delete(connection.id);
@@ -385,7 +428,10 @@ export class HomeAssistantService {
         }
       }
     } catch (err) {
-      error = err instanceof HomeAssistantApiError && err.unauthorized ? ADMIN_NEEDED_RESTART_MESSAGE : `Restarting Home Assistant failed: ${errorMessage(err)}`;
+      error =
+        err instanceof HomeAssistantApiError && err.unauthorized
+          ? ADMIN_NEEDED_RESTART_MESSAGE
+          : `Restarting Home Assistant failed: ${errorMessage(err)}`;
     }
     this.restarting.delete(connection.id);
     const current = store.getConnection(connection.id);
@@ -424,7 +470,10 @@ export class HomeAssistantService {
       try {
         await this.askToLook(connection, component.entityId);
       } catch (error) {
-        this.deps.log.warn({ connection: connection.name, component: component.name, error: errorMessage(error) }, 'Asking Home Assistant about a new release failed');
+        this.deps.log.warn(
+          { connection: connection.name, component: component.name, error: errorMessage(error) },
+          'Asking Home Assistant about a new release failed',
+        );
         if (error instanceof HomeAssistantApiError && error.unauthorized) return;
       }
     }
@@ -433,7 +482,10 @@ export class HomeAssistantService {
   /** Marketplace (or HACS) entries are refreshed there, any other entity through `homeassistant.update_entity`. */
   private async askToLook(connection: HomeAssistantConnection, entityId: string): Promise<void> {
     const timeoutMs = 120_000;
-    const viaStore = await refreshRepositoryEntity(connection, entityId, { timeoutMs, ...(this.deps.socket ? { socket: this.deps.socket } : {}) });
+    const viaStore = await refreshRepositoryEntity(connection, entityId, {
+      timeoutMs,
+      ...(this.deps.socket ? { socket: this.deps.socket } : {}),
+    });
     if (!viaStore) {
       await new HomeAssistantApi(connection, this.deps.fetch).updateEntity(entityId, timeoutMs);
     }
@@ -473,10 +525,19 @@ export class HomeAssistantService {
         installBlocker: pending && connection ? installBlocker(c, connection) : null,
         isInstalling: this.installing.get(c.connectionId) === c.id,
         repository: repo
-          ? { id: repo.id, fullName: fullName(repo), url: repositoryUrl(repo), latestVersion: repo.lastSeenTag, iconUrls: iconUrls(repo.icon) }
+          ? {
+              id: repo.id,
+              fullName: fullName(repo),
+              url: repositoryUrl(repo),
+              latestVersion: repo.lastSeenTag,
+              iconUrls: iconUrls(repo.icon),
+            }
           : null,
         suggestedRepository: c.repositoryId === null && c.repository ? c.repository : null,
-        updateAvailable: repo && comparable ? appUpdateAvailable({ installedVersion: c.installedVersion, latestVersion: repo.lastSeenTag }) : null,
+        updateAvailable:
+          repo && comparable
+            ? appUpdateAvailable({ installedVersion: c.installedVersion, latestVersion: repo.lastSeenTag })
+            : null,
       };
     });
   }

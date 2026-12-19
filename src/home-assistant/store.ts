@@ -69,7 +69,10 @@ export class HomeAssistantStore {
   // --- Connections ---
 
   listConnections(): HomeAssistantConnection[] {
-    return this.db.query<ConnectionRow, []>('SELECT * FROM home_assistant_connections ORDER BY name COLLATE NOCASE, id').all().map(this.toConnection);
+    return this.db
+      .query<ConnectionRow, []>('SELECT * FROM home_assistant_connections ORDER BY name COLLATE NOCASE, id')
+      .all()
+      .map(this.toConnection);
   }
 
   getConnection(id: number): HomeAssistantConnection | null {
@@ -92,7 +95,16 @@ export class HomeAssistantStore {
       .query(
         'UPDATE home_assistant_connections SET name = ?, url = ?, token = ?, is_enabled = ?, install_enabled = ?, last_checked_at = ?, last_error = ? WHERE id = ?',
       )
-      .run(c.name, c.url, this.secrets.encrypt(c.token), c.isEnabled ? 1 : 0, c.installEnabled ? 1 : 0, c.lastCheckedAt, c.lastError, c.id);
+      .run(
+        c.name,
+        c.url,
+        this.secrets.encrypt(c.token),
+        c.isEnabled ? 1 : 0,
+        c.installEnabled ? 1 : 0,
+        c.lastCheckedAt,
+        c.lastError,
+        c.id,
+      );
   }
 
   deleteConnection(id: number): boolean {
@@ -107,7 +119,9 @@ export class HomeAssistantStore {
       connectionId === undefined
         ? this.db.query<ComponentRow, []>(`${SELECT_COMPONENTS} ORDER BY c.name COLLATE NOCASE, c.id`).all()
         : this.db
-            .query<ComponentRow, [number]>(`${SELECT_COMPONENTS} WHERE c.connection_id = ? ORDER BY c.name COLLATE NOCASE, c.id`)
+            .query<ComponentRow, [number]>(
+              `${SELECT_COMPONENTS} WHERE c.connection_id = ? ORDER BY c.name COLLATE NOCASE, c.id`,
+            )
             .all(connectionId);
     return rows.map(toComponent);
   }
@@ -145,7 +159,9 @@ export class HomeAssistantStore {
     const remove = this.db.query('DELETE FROM home_assistant_components WHERE id = ?');
     const chosen = new Map(
       this.db
-        .query<{ entity_id: string; repository: string }, [number]>('SELECT entity_id, repository FROM home_assistant_repository_choices WHERE connection_id = ?')
+        .query<{ entity_id: string; repository: string }, [number]>(
+          'SELECT entity_id, repository FROM home_assistant_repository_choices WHERE connection_id = ?',
+        )
         .all(connectionId)
         .map((r) => [r.entity_id, r.repository]),
     );
@@ -156,8 +172,17 @@ export class HomeAssistantStore {
       }
       for (const c of components) {
         upsert.run(
-          connectionId, c.entityId, c.name, c.hasUpdate ? 1 : 0, c.installedVersion, c.latestVersion, c.releaseUrl,
-          chosen.get(c.entityId) ?? c.repository, c.repository, c.supportsBackup ? 1 : 0, seenAt,
+          connectionId,
+          c.entityId,
+          c.name,
+          c.hasUpdate ? 1 : 0,
+          c.installedVersion,
+          c.latestVersion,
+          c.releaseUrl,
+          chosen.get(c.entityId) ?? c.repository,
+          c.repository,
+          c.supportsBackup ? 1 : 0,
+          seenAt,
         );
       }
     })();
@@ -172,10 +197,14 @@ export class HomeAssistantStore {
     if (!component) return;
     this.db.transaction(() => {
       if (repository === null || repository === component.detectedRepository) {
-        this.db.query('DELETE FROM home_assistant_repository_choices WHERE connection_id = ? AND entity_id = ?').run(component.connectionId, component.entityId);
+        this.db
+          .query('DELETE FROM home_assistant_repository_choices WHERE connection_id = ? AND entity_id = ?')
+          .run(component.connectionId, component.entityId);
       } else {
         this.db
-          .query('INSERT INTO home_assistant_repository_choices (connection_id, entity_id, repository) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET repository = excluded.repository')
+          .query(
+            'INSERT INTO home_assistant_repository_choices (connection_id, entity_id, repository) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET repository = excluded.repository',
+          )
           .run(component.connectionId, component.entityId, repository);
       }
       this.db

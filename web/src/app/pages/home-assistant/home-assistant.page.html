@@ -1,7 +1,10 @@
 <header class="page-header">
   <div>
     <h1>Home Assistant</h1>
-    <p>What is installed in your Home Assistant – Core, add-ons, integrations and cards that name their repository.</p>
+    <p>
+      What is installed in your Home Assistant – Core, add-ons, integrations and cards that name
+      their repository.
+    </p>
     @if (overview()?.check; as job) {
       <p class="schedule">
         Read {{ describeCron(job.cron).toLowerCase() }}
@@ -15,13 +18,23 @@
   </div>
   <div class="header-actions">
     @if (picked() !== null) {
-      <span class="confirm-text" aria-live="polite">{{ pickedUpdatable().length }} of {{ updatable().length }} update(s) selected</span>
+      <span class="confirm-text" aria-live="polite"
+        >{{ pickedUpdatable().length }} of {{ updatable().length }} update(s) selected</span
+      >
       <button type="button" class="btn btn-sm btn-ghost" (click)="togglePickAll()">
         {{ pickedUpdatable().length === updatable().length ? 'Select none' : 'Select all' }}
       </button>
       @if (pickedUpdatable().some(supportsBackup)) {
-        <label class="backup" title="Home Assistant makes a backup first where the component supports it (add-ons)">
-          <input type="checkbox" [checked]="updateBackup()" (change)="updateBackup.set($any($event.target).checked)" /> Backup first
+        <label
+          class="backup"
+          title="Home Assistant makes a backup first where the component supports it (add-ons)"
+        >
+          <input
+            type="checkbox"
+            [checked]="updateBackup()"
+            (change)="updateBackup.set($any($event.target).checked)"
+          />
+          Backup first
         </label>
       }
       <button type="button" class="btn btn-sm btn-ghost" (click)="picked.set(null)">Cancel</button>
@@ -35,8 +48,17 @@
         <app-icon name="download" [size]="14" /> Update {{ pickedUpdatable().length }}
       </button>
     } @else {
-      <button type="button" class="btn btn-secondary" (click)="checkAll()" [disabled]="checkingAll() || overview()?.check?.isRunning">
-        <app-icon name="refresh" [size]="16" [class.spin]="checkingAll() || overview()?.check?.isRunning" />
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="checkAll()"
+        [disabled]="checkingAll() || overview()?.check?.isRunning"
+      >
+        <app-icon
+          name="refresh"
+          [size]="16"
+          [class.spin]="checkingAll() || overview()?.check?.isRunning"
+        />
         {{ checkingAll() || overview()?.check?.isRunning ? 'Checking…' : 'Check now' }}
       </button>
       <button
@@ -44,7 +66,11 @@
         class="btn btn-secondary"
         (click)="startPicking()"
         [disabled]="updatable().length === 0 || anyBusy()"
-        [title]="updatable().length === 0 ? 'No update can be installed from here' : 'Choose updates to install one after another (the operating system is installed on its own)'"
+        [title]="
+          updatable().length === 0
+            ? 'No update can be installed from here'
+            : 'Choose updates to install one after another (the operating system is installed on its own)'
+        "
       >
         <app-icon name="download" [size]="16" /> Update
       </button>
@@ -57,7 +83,9 @@
 
 @if (overview() === null) {
   @if (loadError(); as e) {
-    <div class="callout" role="alert"><app-icon name="alert" /> <span>{{ e }}</span></div>
+    <div class="callout" role="alert">
+      <app-icon name="alert" /> <span>{{ e }}</span>
+    </div>
   } @else {
     <div class="card source skeleton"></div>
   }
@@ -67,8 +95,8 @@
     <h2>No Home Assistant yet</h2>
     <p>
       Connect one with its address and a long-lived access token under
-      <a routerLink="/settings" [queryParams]="{ tab: 'connections' }">Settings → Connections</a>. ReleaseWatcher then
-      reads its update entities – it changes nothing in Home Assistant.
+      <a routerLink="/settings" [queryParams]="{ tab: 'connections' }">Settings → Connections</a>.
+      ReleaseWatcher then reads its update entities – it changes nothing in Home Assistant.
     </p>
   </div>
 } @else {
@@ -84,19 +112,32 @@
           (click)="filter.set(f.value)"
         >
           {{ f.label }}
-          <span class="tab-count" [class.warning]="f.value === 'updates' && counts().updates > 0">{{ counts()[f.value] }}</span>
+          <span class="tab-count" [class.warning]="f.value === 'updates' && counts().updates > 0">{{
+            counts()[f.value]
+          }}</span>
         </button>
       }
     </div>
     <div class="search">
       <app-icon name="search" [size]="16" />
       <label for="home-assistant-search" class="visually-hidden">Search components</label>
-      <input id="home-assistant-search" class="input" type="search" placeholder="Search" [value]="query()" (input)="query.set($any($event.target).value)" />
+      <input
+        id="home-assistant-search"
+        class="input"
+        type="search"
+        placeholder="Search"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+      />
     </div>
   </div>
 
   @for (card of cards(); track card.connection.id; let i = $index) {
-    <section class="card source enter" [style.--i]="i < 12 ? i : 12" [attr.aria-label]="card.connection.name">
+    <section
+      class="card source enter"
+      [style.--i]="i < 12 ? i : 12"
+      [attr.aria-label]="card.connection.name"
+    >
       <header class="source-head">
         <div class="source-title">
           <app-icon name="home" [size]="18" />
@@ -108,12 +149,23 @@
         </div>
         <div class="source-actions">
           @if (card.connection.isRestarting) {
-            <span class="muted small"><app-icon name="refresh" [size]="14" class="spin" /> Home Assistant is restarting…</span>
+            <span class="muted small"
+              ><app-icon name="refresh" [size]="14" class="spin" /> Home Assistant is
+              restarting…</span
+            >
           } @else if (confirmingRestart() === card.connection.id) {
             <span class="confirm">
               <span class="confirm-text">Restart Home Assistant?</span>
-              <button type="button" class="btn btn-sm" (click)="restart(card.connection)">Yes</button>
-              <button type="button" class="btn btn-sm btn-ghost" (click)="confirmingRestart.set(null)">No</button>
+              <button type="button" class="btn btn-sm" (click)="restart(card.connection)">
+                Yes
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-ghost"
+                (click)="confirmingRestart.set(null)"
+              >
+                No
+              </button>
             </span>
           } @else if (installingOn(card.connection); as current) {
             <span class="muted small">
@@ -123,12 +175,27 @@
               }
             </span>
           } @else if (card.connection.isChecking) {
-            <span class="muted small"><app-icon name="refresh" [size]="14" class="spin" /> Checking…</span>
+            <span class="muted small"
+              ><app-icon name="refresh" [size]="14" class="spin" /> Checking…</span
+            >
           } @else if (card.connection.lastCheckedAt) {
-            <span class="muted small">checked {{ card.connection.lastCheckedAt | relativeTime: now() }}</span>
+            <span class="muted small"
+              >checked {{ card.connection.lastCheckedAt | relativeTime: now() }}</span
+            >
           }
-          @if (card.connection.pendingRestarts.length > 0 && !card.connection.isRestarting && confirmingRestart() !== card.connection.id) {
-            <span class="badge badge-warning" [title]="'Waiting for a restart of Home Assistant: ' + card.connection.pendingRestarts.join(', ')">Restart needed</span>
+          @if (
+            card.connection.pendingRestarts.length > 0 &&
+            !card.connection.isRestarting &&
+            confirmingRestart() !== card.connection.id
+          ) {
+            <span
+              class="badge badge-warning"
+              [title]="
+                'Waiting for a restart of Home Assistant: ' +
+                card.connection.pendingRestarts.join(', ')
+              "
+              >Restart needed</span
+            >
           }
           <button
             type="button"
@@ -164,7 +231,9 @@
         </div>
       </header>
       @if (card.connection.lastError; as error) {
-        <div class="error-line"><app-icon name="alert" [size]="14" /> <span>{{ error }}</span></div>
+        <div class="error-line">
+          <app-icon name="alert" [size]="14" /> <span>{{ error }}</span>
+        </div>
       }
       @if (!card.connection.lastCheckedAt && !card.connection.lastError) {
         <p class="muted small">Not checked yet.</p>
@@ -187,14 +256,27 @@
                 [href]="repo.url"
                 target="_blank"
                 rel="noopener"
-                [title]="c.repositoryChosen ? 'Linked by hand in the settings of this repository – its releases are compared with the installed version' : 'Watched – releases of this repository are compared with the installed version'"
+                [title]="
+                  c.repositoryChosen
+                    ? 'Linked by hand in the settings of this repository – its releases are compared with the installed version'
+                    : 'Watched – releases of this repository are compared with the installed version'
+                "
               >
                 <app-icon name="repo" [size]="12" /> {{ repo.fullName }}
               </a>
             } @else if (!c.repositoryName) {
-              <span class="repository muted small" title="Home Assistant names no repository for it – choose it as the installed version in the settings of a watched repository">no repository</span>
+              <span
+                class="repository muted small"
+                title="Home Assistant names no repository for it – choose it as the installed version in the settings of a watched repository"
+                >no repository</span
+              >
             } @else {
-              <a class="repository mono" [href]="repositoryLink(c.repositoryName)" target="_blank" rel="noopener">
+              <a
+                class="repository mono"
+                [href]="repositoryLink(c.repositoryName)"
+                target="_blank"
+                rel="noopener"
+              >
                 {{ c.repositoryName }} <app-icon name="external" [size]="12" />
               </a>
             }
@@ -210,36 +292,81 @@
             </span>
             @if (hasUpdate(c)) {
               @if (c.updateAvailable !== true && c.releaseUrl) {
-                <a class="badge badge-warning" [href]="c.releaseUrl" target="_blank" rel="noopener" title="Open the release Home Assistant links to">
+                <a
+                  class="badge badge-warning"
+                  [href]="c.releaseUrl"
+                  target="_blank"
+                  rel="noopener"
+                  title="Open the release Home Assistant links to"
+                >
                   Update available <app-icon name="external" [size]="12" />
                 </a>
               } @else {
-                <span class="badge badge-warning" [title]="c.updateAvailable === true ? 'The watched repository has a newer release' : 'Home Assistant knows a newer version'">Update available</span>
+                <span
+                  class="badge badge-warning"
+                  [title]="
+                    c.updateAvailable === true
+                      ? 'The watched repository has a newer release'
+                      : 'Home Assistant knows a newer version'
+                  "
+                  >Update available</span
+                >
               }
             } @else if (c.installedVersion) {
-              <span class="badge badge-success" [title]="c.repository ? 'No newer release of the watched repository' : 'Home Assistant knows no newer version'">Up to date</span>
+              <span
+                class="badge badge-success"
+                [title]="
+                  c.repository
+                    ? 'No newer release of the watched repository'
+                    : 'Home Assistant knows no newer version'
+                "
+                >Up to date</span
+              >
             }
             @if (!c.versionComparable && c.installedVersion) {
-              <span class="badge" title="A commit, not a release – it cannot be compared with the releases of the repository">Commit</span>
+              <span
+                class="badge"
+                title="A commit, not a release – it cannot be compared with the releases of the repository"
+                >Commit</span
+              >
             }
             @if (c.suggestedRepository; as suggested) {
-              <button type="button" class="btn btn-sm btn-secondary" (click)="watch(c)" [disabled]="watching().has(c.id)" [title]="'Watch the releases of ' + suggested">
+              <button
+                type="button"
+                class="btn btn-sm btn-secondary"
+                (click)="watch(c)"
+                [disabled]="watching().has(c.id)"
+                [title]="'Watch the releases of ' + suggested"
+              >
                 <app-icon name="plus" [size]="14" /> Watch
               </button>
             }
             @if (c.isInstalling) {
               <span class="muted small installing">
                 <app-icon name="refresh" [size]="14" class="spin" />
-                {{ card.connection.isRestarting ? 'Home Assistant is restarting…' : 'Installing ' + c.latestVersion + '…' }}
+                {{
+                  card.connection.isRestarting
+                    ? 'Home Assistant is restarting…'
+                    : 'Installing ' + c.latestVersion + '…'
+                }}
               </span>
             } @else if (confirming() === c.id) {
               <span class="confirm">
                 <span class="confirm-text">Install {{ c.latestVersion }} in Home Assistant?</span>
                 @if (c.supportsBackup) {
-                  <label class="backup"><input type="checkbox" [checked]="backupFirst()" (change)="backupFirst.set($any($event.target).checked)" /> Backup first</label>
+                  <label class="backup"
+                    ><input
+                      type="checkbox"
+                      [checked]="backupFirst()"
+                      (change)="backupFirst.set($any($event.target).checked)"
+                    />
+                    Backup first</label
+                  >
                 }
                 <button type="button" class="btn btn-sm" (click)="install(c)">Yes</button>
-                <button type="button" class="btn btn-sm btn-ghost" (click)="confirming.set(null)">No</button>
+                <button type="button" class="btn btn-sm btn-ghost" (click)="confirming.set(null)">
+                  No
+                </button>
               </span>
             } @else if (canRefresh(c, card.connection)) {
               <button
@@ -253,12 +380,19 @@
                 {{ refreshing().has(c.id) ? 'Checking…' : 'Check in Home Assistant' }}
               </button>
             } @else if (canInstall(c) && picked() === null) {
-              <button type="button" class="btn btn-sm" (click)="askInstall(c)" [title]="'Install ' + c.latestVersion + ' in Home Assistant'">
+              <button
+                type="button"
+                class="btn btn-sm"
+                (click)="askInstall(c)"
+                [title]="'Install ' + c.latestVersion + ' in Home Assistant'"
+              >
                 <app-icon name="download" [size]="14" /> Install
               </button>
             }
             @if (c.installError && !c.isInstalling) {
-              <div class="error-line install-error"><app-icon name="alert" [size]="14" /> <span>{{ c.installError }}</span></div>
+              <div class="error-line install-error">
+                <app-icon name="alert" [size]="14" /> <span>{{ c.installError }}</span>
+              </div>
             }
           </div>
         } @empty {

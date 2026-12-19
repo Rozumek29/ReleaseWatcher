@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'bun:test';
 import { buildApp, type App } from '../src/app.ts';
-import { BACKUP_FORMAT, BACKUP_SCHEMA_VERSION, EXPORTABLE_SETTING_KEYS, type BackupFile, type ImportPreview } from '../src/backup/domain.ts';
+import {
+  BACKUP_FORMAT,
+  BACKUP_SCHEMA_VERSION,
+  EXPORTABLE_SETTING_KEYS,
+  type BackupFile,
+  type ImportPreview,
+} from '../src/backup/domain.ts';
 import { loadConfig } from '../src/config.ts';
 import { RepositoryStore, SECRET_SETTING_KEYS } from '../src/db.ts';
 import { DockerStore } from '../src/docker/store.ts';
@@ -25,7 +31,11 @@ interface Instance {
   containers: ContainerStore;
   docker: DockerStore;
   shell: FakeShell;
-  request: (method: string, path: string, payload?: unknown) => Promise<{ status: number; json: () => any; text: string; headers: Headers }>;
+  request: (
+    method: string,
+    path: string,
+    payload?: unknown,
+  ) => Promise<{ status: number; json: () => any; text: string; headers: Headers }>;
 }
 
 describe('backup', () => {
@@ -106,8 +116,21 @@ describe('backup', () => {
     gadget.installedVersion = '2.0.0';
     i.store.save(gadget);
 
-    const keyId = i.hosts.addKey({ name: 'Homelab key', privateKey: TEST_PRIVATE_KEY, publicKey: null, fingerprint: null });
-    const pve = i.hosts.addHost({ type: 'proxmox', name: 'pve', address: 'pve.lan', port: 22, user: 'root', sshKeyId: keyId, backupStorage: 'pbs' });
+    const keyId = i.hosts.addKey({
+      name: 'Homelab key',
+      privateKey: TEST_PRIVATE_KEY,
+      publicKey: null,
+      fingerprint: null,
+    });
+    const pve = i.hosts.addHost({
+      type: 'proxmox',
+      name: 'pve',
+      address: 'pve.lan',
+      port: 22,
+      user: 'root',
+      sshKeyId: keyId,
+      backupStorage: 'pbs',
+    });
     const ct = i.containers.add(pve.id, 101, 'nginx');
     Object.assign(ct, { checkCron: '0 3 * * *', updateCores: 4, backupBeforeUpdate: true, status: 'running' });
     i.containers.save(ct);
@@ -126,7 +149,15 @@ describe('backup', () => {
     i.containers.save(vm);
     i.containers.addNode(pve.id, 'pve');
 
-    const vps = i.hosts.addHost({ type: 'server', name: 'VPS', address: 'vps.example.com', port: 2222, user: 'admin', sshKeyId: keyId, backupStorage: null });
+    const vps = i.hosts.addHost({
+      type: 'server',
+      name: 'VPS',
+      address: 'vps.example.com',
+      port: 2222,
+      user: 'admin',
+      sshKeyId: keyId,
+      backupStorage: null,
+    });
     i.containers.addServer(vps.id, 'VPS');
 
     i.docker.addEndpoint('Synology', 'tcp://nas.lan:2375');
@@ -148,8 +179,18 @@ describe('backup', () => {
     const i = await configured();
     const response = await i.request('GET', '/api/backup/export');
     assert.equal(response.status, 200);
-    assert.match(response.headers.get('content-disposition') ?? '', /attachment; filename="releasewatcher-backup-\d{4}-\d{2}-\d{2}\.json"/);
-    for (const secret of [GITHUB_TOKEN, HEADER_SECRET, HA_TOKEN, WEBHOOK_URL, SMTP_PASSWORD, 'not-a-real-key-only-for-tests']) {
+    assert.match(
+      response.headers.get('content-disposition') ?? '',
+      /attachment; filename="releasewatcher-backup-\d{4}-\d{2}-\d{2}\.json"/,
+    );
+    for (const secret of [
+      GITHUB_TOKEN,
+      HEADER_SECRET,
+      HA_TOKEN,
+      WEBHOOK_URL,
+      SMTP_PASSWORD,
+      'not-a-real-key-only-for-tests',
+    ]) {
       assert.equal(response.text.includes(secret), false, `export contains ${secret}`);
     }
 
@@ -191,8 +232,18 @@ describe('backup', () => {
     assert.equal(file.repositories.find((r) => r.name === 'gadget')!.installedVersion, '2.0.0');
 
     const pve = file.hosts.find((h) => h.type === 'proxmox')!;
-    assert.deepEqual([pve.name, pve.address, pve.sshKeyName, pve.backupStorage], ['pve', 'pve.lan', 'Homelab key', 'pbs']);
-    assert.deepEqual(pve.targets.map((t) => [t.kind, t.vmid, t.name]), [['node', 0, 'pve'], ['lxc', 101, 'nginx'], ['vm', 200, 'haos']]);
+    assert.deepEqual(
+      [pve.name, pve.address, pve.sshKeyName, pve.backupStorage],
+      ['pve', 'pve.lan', 'Homelab key', 'pbs'],
+    );
+    assert.deepEqual(
+      pve.targets.map((t) => [t.kind, t.vmid, t.name]),
+      [
+        ['node', 0, 'pve'],
+        ['lxc', 101, 'nginx'],
+        ['vm', 200, 'haos'],
+      ],
+    );
     const nginx = pve.targets.find((t) => t.vmid === 101)!;
     assert.deepEqual([nginx.checkCron, nginx.updateCores, nginx.backupBeforeUpdate], ['0 3 * * *', 4, true]);
     assert.deepEqual(nginx.apps, [
@@ -211,7 +262,10 @@ describe('backup', () => {
     ]);
     const haos = pve.targets.find((t) => t.vmid === 200)!;
     assert.deepEqual([haos.homeAssistantUrl, haos.hasHomeAssistantToken], ['http://haos.lan:8123', true]);
-    assert.deepEqual(file.hosts.find((h) => h.type === 'server')!.targets.map((t) => t.kind), ['server']);
+    assert.deepEqual(
+      file.hosts.find((h) => h.type === 'server')!.targets.map((t) => t.kind),
+      ['server'],
+    );
     assert.deepEqual(file.dockerEndpoints, [{ name: 'Synology', url: 'tcp://nas.lan:2375', isEnabled: true }]);
 
     assert.deepEqual(file.secretsOmitted, [
@@ -264,7 +318,12 @@ describe('backup', () => {
     const file = await exportFrom(source);
     const target = await instance();
     // A key with the same name is reused by the imported machines.
-    const keyId = target.hosts.addKey({ name: 'Homelab key', privateKey: TEST_PRIVATE_KEY, publicKey: null, fingerprint: null });
+    const keyId = target.hosts.addKey({
+      name: 'Homelab key',
+      privateKey: TEST_PRIVATE_KEY,
+      publicKey: null,
+      fingerprint: null,
+    });
 
     const response = await importInto(target, file, 'merge');
     assert.equal(response.status, 200);
@@ -304,19 +363,19 @@ describe('backup', () => {
     source.store.save(gitlab);
     source.store.add('forgejo', 'forgejo', false);
     const file = await exportFrom(source);
-    assert.deepEqual(
-      file.repositories.map((r) => [r.provider, r.host, r.owner, r.name]).toSorted(),
-      [
-        ['gitea', 'codeberg.org', 'forgejo', 'forgejo'],
-        ['github', null, 'forgejo', 'forgejo'],
-        ['gitlab', 'gitlab.com', 'group/sub', 'project'],
-      ],
-    );
+    assert.deepEqual(file.repositories.map((r) => [r.provider, r.host, r.owner, r.name]).toSorted(), [
+      ['gitea', 'codeberg.org', 'forgejo', 'forgejo'],
+      ['github', null, 'forgejo', 'forgejo'],
+      ['gitlab', 'gitlab.com', 'group/sub', 'project'],
+    ]);
 
     const target = await instance();
     assert.equal((await importInto(target, file, 'merge')).status, 200);
     assert.deepEqual(
-      target.store.list().map((r) => [r.provider, r.host, r.owner, r.name]).toSorted(),
+      target.store
+        .list()
+        .map((r) => [r.provider, r.host, r.owner, r.name])
+        .toSorted(),
       file.repositories.map((r) => [r.provider, r.host, r.owner, r.name]).toSorted(),
     );
     const restored = target.store.list().find((r) => r.provider === 'gitlab')!;
@@ -348,7 +407,13 @@ describe('backup', () => {
     source.store.setInstalledVersionApp(gadget.id, { kind: 'app', id: app.id });
     const file = await exportFrom(source);
     const apps = file.hosts.find((h) => h.type === 'proxmox')!.targets.find((t) => t.vmid === 101)!.apps;
-    assert.deepEqual(apps.map((a) => [a.name, a.isInstalledVersionSource]), [['Gadget', true], ['Widget', false]]);
+    assert.deepEqual(
+      apps.map((a) => [a.name, a.isInstalledVersionSource]),
+      [
+        ['Gadget', true],
+        ['Widget', false],
+      ],
+    );
     // The last version stays in the file as entered by hand, for instances without the app.
     assert.equal(file.repositories.find((r) => r.name === 'gadget')!.installedVersion, '2.0.0');
 
@@ -402,12 +467,21 @@ describe('backup', () => {
     const repos = target.store.list();
     assert.deepEqual(repos.map((r) => `${r.owner}/${r.name}`).sort(), ['acme/gadget', 'acme/widget', 'other/tool']);
     const updated = repos.find((r) => r.name === 'widget')!;
-    assert.deepEqual([updated.includePrereleases, updated.icon, updated.accessToken], [true, 'sh:frigate', GITHUB_TOKEN]);
-    assert.deepEqual(target.store.listGroups().map((g) => [g.name, g.icon, g.id === updated.groupId]), [['Home lab', 'sh:homelab', true]]);
+    assert.deepEqual(
+      [updated.includePrereleases, updated.icon, updated.accessToken],
+      [true, 'sh:frigate', GITHUB_TOKEN],
+    );
+    assert.deepEqual(
+      target.store.listGroups().map((g) => [g.name, g.icon, g.id === updated.groupId]),
+      [['Home lab', 'sh:homelab', true]],
+    );
     assert.deepEqual(updated.installedVersionHeaders, [{ name: 'Authorization', value: HEADER_SECRET }]);
     assert.equal(repos.find((r) => r.name === 'gadget')!.accessToken, 'local-token');
     assert.equal(target.containers.list().find((c) => c.vmid === 200)!.homeAssistantToken, HA_TOKEN);
-    assert.deepEqual(target.containers.listApps(ct.id).map((a) => a.name), ['Local app', 'Widget']);
+    assert.deepEqual(
+      target.containers.listApps(ct.id).map((a) => a.name),
+      ['Local app', 'Widget'],
+    );
     assert.equal(target.settings.current.smtpPassword, SMTP_PASSWORD);
   });
 
@@ -428,7 +502,10 @@ describe('backup', () => {
     assert.deepEqual(section(preview, 'dockerEndpoints').removed, ['Synology']);
     assert.ok(section(preview, 'settings').removed.includes('Advisory check cron'));
 
-    assert.deepEqual(target.store.list().map((r) => r.name), ['widget']);
+    assert.deepEqual(
+      target.store.list().map((r) => r.name),
+      ['widget'],
+    );
     // Secrets of kept repositories survive a replace.
     assert.equal(target.store.list()[0]!.accessToken, GITHUB_TOKEN);
     assert.equal(target.hosts.listHosts().length, 0);
@@ -474,11 +551,23 @@ describe('backup', () => {
   it('rejects files that are not backups or are too new', async () => {
     const target = await instance();
     assert.equal((await importInto(target, { format: 'something-else', schemaVersion: 1 }, 'merge')).status, 400);
-    const newer = await importInto(target, { format: BACKUP_FORMAT, schemaVersion: BACKUP_SCHEMA_VERSION + 1 }, 'merge');
+    const newer = await importInto(
+      target,
+      { format: BACKUP_FORMAT, schemaVersion: BACKUP_SCHEMA_VERSION + 1 },
+      'merge',
+    );
     assert.equal(newer.status, 400);
     assert.match(JSON.stringify(newer.json().errors), /Update ReleaseWatcher first/);
     assert.equal((await target.request('POST', '/api/backup/import', { backup: {}, mode: 'merge' })).status, 400);
-    assert.equal((await target.request('POST', '/api/backup/import', { backup: { format: BACKUP_FORMAT, schemaVersion: 1 }, mode: 'all' })).status, 400);
+    assert.equal(
+      (
+        await target.request('POST', '/api/backup/import', {
+          backup: { format: BACKUP_FORMAT, schemaVersion: 1 },
+          mode: 'all',
+        })
+      ).status,
+      400,
+    );
   });
 
   it('skips secrets and unknown settings in a hand-edited file and unlinks unknown repositories', async () => {
@@ -492,7 +581,14 @@ describe('backup', () => {
           type: 'proxmox',
           name: 'pve',
           address: 'pve.lan',
-          targets: [{ kind: 'lxc', vmid: 101, name: 'app', apps: [{ name: 'Tool', latestSource: 'repository', repository: 'nobody/tool' }] }],
+          targets: [
+            {
+              kind: 'lxc',
+              vmid: 101,
+              name: 'app',
+              apps: [{ name: 'Tool', latestSource: 'repository', repository: 'nobody/tool' }],
+            },
+          ],
         },
       ],
     };
@@ -502,7 +598,10 @@ describe('backup', () => {
     assert.equal(preview.warnings.length, 2);
     assert.equal(target.settings.current.githubToken, null);
     assert.equal(target.settings.current.notifyReleases, false);
-    assert.deepEqual(target.containers.listApps().map((a) => [a.name, a.latestSource, a.repositoryId]), [['Tool', 'none', null]]);
+    assert.deepEqual(
+      target.containers.listApps().map((a) => [a.name, a.latestSource, a.repositoryId]),
+      [['Tool', 'none', null]],
+    );
   });
 
   it('reads the names of format version 1', async () => {
@@ -517,7 +616,15 @@ describe('backup', () => {
           type: 'proxmox',
           name: 'pve',
           address: 'pve.lan',
-          targets: [{ kind: 'lxc', vmid: 101, name: 'app', aptEnabled: false, apps: [{ name: 'Tool', latestSource: 'github', repository: 'acme/tool' }] }],
+          targets: [
+            {
+              kind: 'lxc',
+              vmid: 101,
+              name: 'app',
+              aptEnabled: false,
+              apps: [{ name: 'Tool', latestSource: 'github', repository: 'acme/tool' }],
+            },
+          ],
         },
       ],
     };
@@ -527,7 +634,10 @@ describe('backup', () => {
     assert.equal(target.settings.current.notifyPackageUpdates, false);
     assert.equal(target.containers.list()[0]!.packagesEnabled, false);
     const tool = target.store.list().find((r) => r.name === 'tool')!;
-    assert.deepEqual(target.containers.listApps().map((a) => [a.latestSource, a.repositoryId]), [['repository', tool.id]]);
+    assert.deepEqual(
+      target.containers.listApps().map((a) => [a.latestSource, a.repositoryId]),
+      [['repository', tool.id]],
+    );
   });
 
   it('refuses to replace while a task runs on a machine that would be removed', async () => {
@@ -536,7 +646,10 @@ describe('backup', () => {
     const target = await configured();
     const ct = target.containers.list().find((c) => c.vmid === 101)!;
     let release!: () => void;
-    target.shell.on(/apt|pct|lxc/, () => new Promise((resolve) => (release = () => resolve({ output: '', exitCode: 0 }))));
+    target.shell.on(
+      /apt|pct|lxc/,
+      () => new Promise((resolve) => (release = () => resolve({ output: '', exitCode: 0 }))),
+    );
     target.app.containers.startCheck(ct, 'manual');
     const response = await importInto(target, file, 'replace');
     assert.equal(response.status, 409);

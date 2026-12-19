@@ -33,8 +33,17 @@ import { ConnectionsPanel } from './connections';
 import { GitHostTokens } from './git-host-tokens';
 import { HomeAssistantConnections } from './home-assistant-connections';
 
-type Section = 'discord' | 'email' | 'notifications' | 'github' | 'polling' | 'advisories' | 'proxmox';
-const SECTIONS: readonly Section[] = ['discord', 'email', 'notifications', 'github', 'polling', 'advisories', 'proxmox'];
+type Section =
+  'discord' | 'email' | 'notifications' | 'github' | 'polling' | 'advisories' | 'proxmox';
+const SECTIONS: readonly Section[] = [
+  'discord',
+  'email',
+  'notifications',
+  'github',
+  'polling',
+  'advisories',
+  'proxmox',
+];
 type Tab = 'general' | 'connections' | 'notifications' | 'appearance' | 'backup';
 const TABS: readonly Tab[] = ['general', 'connections', 'notifications', 'appearance', 'backup'];
 
@@ -42,17 +51,37 @@ const TABS: readonly Tab[] = ['general', 'connections', 'notifications', 'appear
 const SMTP_PORTS: Record<SmtpSecurity, number> = { starttls: 587, tls: 465, none: 25 };
 
 /** The notification kinds shown as switches, in order. */
-const NOTIFICATION_KINDS: { key: Exclude<keyof NotificationPreferences, 'digest'>; label: string; hint: string }[] = [
+const NOTIFICATION_KINDS: {
+  key: Exclude<keyof NotificationPreferences, 'digest'>;
+  label: string;
+  hint: string;
+}[] = [
   { key: 'releases', label: 'New releases', hint: 'A watched repository published a new release.' },
   {
     key: 'vulnerabilities',
     label: 'New vulnerabilities',
     hint: 'A security advisory was published for a watched repository (skipped when the installed version is not affected).',
   },
-  { key: 'appUpdates', label: 'Application updates', hint: 'A newer version of an application in a container.' },
-  { key: 'packageUpdates', label: 'System package updates', hint: 'Upgradable system packages (apt, dnf, zypper, apk, pacman …) and Flatpak / Snap applications on a machine or the Proxmox host.' },
-  { key: 'updateSucceeded', label: 'Update finished', hint: 'An update or package upgrade started here completed.' },
-  { key: 'updateFailed', label: 'Update failed', hint: 'An update or package upgrade started here failed.' },
+  {
+    key: 'appUpdates',
+    label: 'Application updates',
+    hint: 'A newer version of an application in a container.',
+  },
+  {
+    key: 'packageUpdates',
+    label: 'System package updates',
+    hint: 'Upgradable system packages (apt, dnf, zypper, apk, pacman …) and Flatpak / Snap applications on a machine or the Proxmox host.',
+  },
+  {
+    key: 'updateSucceeded',
+    label: 'Update finished',
+    hint: 'An update or package upgrade started here completed.',
+  },
+  {
+    key: 'updateFailed',
+    label: 'Update failed',
+    hint: 'An update or package upgrade started here failed.',
+  },
   {
     key: 'dockerUpdates',
     label: 'New Docker images',
@@ -61,7 +90,14 @@ const NOTIFICATION_KINDS: { key: Exclude<keyof NotificationPreferences, 'digest'
 ];
 
 /** Quick picks for the check schedules (cron expressions). */
-const RELEASE_PRESETS = ['*/5 * * * *', '*/15 * * * *', '*/30 * * * *', '0 * * * *', '0 */3 * * *', '0 */6 * * *'];
+const RELEASE_PRESETS = [
+  '*/5 * * * *',
+  '*/15 * * * *',
+  '*/30 * * * *',
+  '0 * * * *',
+  '0 */3 * * *',
+  '0 */6 * * *',
+];
 const ADVISORY_PRESETS = ['0 * * * *', '0 */3 * * *', '0 */6 * * *', '0 */12 * * *', '0 3 * * *'];
 
 @Component({
@@ -278,7 +314,8 @@ export class SettingsPage implements OnInit {
   }
 
   protected async saveProxmox(): Promise<void> {
-    const count = (value: number | null) => (value === null || `${value}` === '' ? null : Number(value));
+    const count = (value: number | null) =>
+      value === null || `${value}` === '' ? null : Number(value);
     const patch: SettingsPatch = {
       // Empty values reset to the environment (or built-in) default.
       containerCheckCron: this.checkCron.trim() || null,
@@ -326,7 +363,9 @@ export class SettingsPage implements OnInit {
       } else if (result.sent.length === 0) {
         this.toast.error(`${channel === 'email' ? 'E-mail' : 'Discord'} is not configured.`);
       } else {
-        this.toast.success(channel === 'email' ? 'Test e-mail sent.' : 'Test notification sent to Discord.');
+        this.toast.success(
+          channel === 'email' ? 'Test e-mail sent.' : 'Test notification sent to Discord.',
+        );
       }
     } catch (error) {
       this.toast.error(error);
@@ -362,7 +401,12 @@ export class SettingsPage implements OnInit {
       case 'github':
         return this.token.trim();
       case 'polling':
-        return [this.releaseCron.trim(), this.advisoryCron.trim(), this.dockerCron.trim(), this.homeAssistantCron.trim()];
+        return [
+          this.releaseCron.trim(),
+          this.advisoryCron.trim(),
+          this.dockerCron.trim(),
+          this.homeAssistantCron.trim(),
+        ];
       case 'advisories':
         return [this.advisoriesGithub, this.advisoriesOsv];
       case 'proxmox':
@@ -390,7 +434,11 @@ export class SettingsPage implements OnInit {
     }
   }
 
-  private async save(section: Section, patch: SettingsPatch, successText: string): Promise<boolean> {
+  private async save(
+    section: Section,
+    patch: SettingsPatch,
+    successText: string,
+  ): Promise<boolean> {
     this.saving.set(section);
     this.errors.set({});
     try {
@@ -399,9 +447,12 @@ export class SettingsPage implements OnInit {
       this.toast.success(successText);
       return true;
     } catch (error) {
-      const fieldErrors = (error as { error?: { errors?: Record<string, string[]> } })?.error?.errors;
+      const fieldErrors = (error as { error?: { errors?: Record<string, string[]> } })?.error
+        ?.errors;
       if (fieldErrors) {
-        this.errors.set(Object.fromEntries(Object.entries(fieldErrors).map(([k, v]) => [k, v.join(' ')])));
+        this.errors.set(
+          Object.fromEntries(Object.entries(fieldErrors).map(([k, v]) => [k, v.join(' ')])),
+        );
       } else {
         this.toast.error(error);
       }

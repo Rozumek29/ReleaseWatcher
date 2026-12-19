@@ -26,9 +26,24 @@ export interface HostDialogData {
 }
 
 /** Choices of the type picker. */
-export const HOST_TYPE_CHOICES: readonly { type: HostType; label: string; icon: IconName; hint: string }[] = [
-  { type: 'server', label: 'Server', icon: 'server', hint: 'A VPS or any Linux machine – system packages and your update commands.' },
-  { type: 'proxmox', label: 'Proxmox node', icon: 'box', hint: 'Its containers and VMs – pct and qm on the node.' },
+export const HOST_TYPE_CHOICES: readonly {
+  type: HostType;
+  label: string;
+  icon: IconName;
+  hint: string;
+}[] = [
+  {
+    type: 'server',
+    label: 'Server',
+    icon: 'server',
+    hint: 'A VPS or any Linux machine – system packages and your update commands.',
+  },
+  {
+    type: 'proxmox',
+    label: 'Proxmox node',
+    icon: 'box',
+    hint: 'Its containers and VMs – pct and qm on the node.',
+  },
 ];
 
 /**
@@ -107,7 +122,14 @@ export class HostDialog {
 
   /** The form values compared by `changed()`. */
   private values(): unknown {
-    return [this.name, this.address, `${this.port ?? ''}`, this.user, this.sshKeyId, this.backupStorage];
+    return [
+      this.name,
+      this.address,
+      `${this.port ?? ''}`,
+      this.user,
+      this.sshKeyId,
+      this.backupStorage,
+    ];
   }
 
   /** Whether the form differs from what it was opened with (read by the template on every check). */
@@ -176,14 +198,18 @@ export class HostDialog {
       port,
       user: this.user.trim() || null,
       sshKeyId: this.sshKeyId,
-      ...(this.type() === 'proxmox' && data.host ? { backupStorage: this.backupStorage.trim() || null } : {}),
+      ...(this.type() === 'proxmox' && data.host
+        ? { backupStorage: this.backupStorage.trim() || null }
+        : {}),
     };
     this.saving.set(true);
     this.errors.set({});
     this.saveError.set(null);
     try {
       const host = await firstValueFrom(
-        data.host ? this.api.updateHost(data.host.id, input) : this.api.addHost({ ...input, type: this.type() }),
+        data.host
+          ? this.api.updateHost(data.host.id, input)
+          : this.api.addHost({ ...input, type: this.type() }),
       );
       this.saved.emit(host);
     } catch (error) {

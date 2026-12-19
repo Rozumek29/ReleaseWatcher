@@ -27,7 +27,8 @@ export const REVALIDATE = 'no-cache';
 const ZSTD_LEVEL = 19;
 /** Below this size compression saves less than the request overhead. */
 const MIN_COMPRESS_BYTES = 512;
-const COMPRESSIBLE = /^(?:text\/|application\/(?:javascript|json|manifest\+json|xml)|image\/(?:svg\+xml|x-icon|vnd\.microsoft\.icon))/;
+const COMPRESSIBLE =
+  /^(?:text\/|application\/(?:javascript|json|manifest\+json|xml)|image\/(?:svg\+xml|x-icon|vnd\.microsoft\.icon))/;
 
 /**
  * True for file names carrying a build hash: `-` + 8 URL-safe characters (at least one upper-case letter or digit,

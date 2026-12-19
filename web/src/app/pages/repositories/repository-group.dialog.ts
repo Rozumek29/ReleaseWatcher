@@ -55,7 +55,9 @@ export class RepositoryGroupDialog {
   private readonly savedValues = signal<[string, string]>(['', '']);
 
   /** Whether the form differs from the saved group. */
-  protected readonly changed = computed(() => !sameValues([this.name(), this.icon()], this.savedValues()));
+  protected readonly changed = computed(
+    () => !sameValues([this.name(), this.icon()], this.savedValues()),
+  );
 
   constructor() {
     effect(() => {

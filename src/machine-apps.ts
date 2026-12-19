@@ -66,7 +66,10 @@ export class MachineApps {
     const repositories = docker.listRepositoryLinks();
     const fullNames = new Map(repositories.map((r) => [r.id, fullName(r)]));
     const byFullName = new Map(repositories.map((r) => [fullName(r).toLowerCase(), r.id]));
-    const linkTo = (repositoryId: number | null) => ({ repositoryId, repository: repositoryId === null ? null : (fullNames.get(repositoryId) ?? null) });
+    const linkTo = (repositoryId: number | null) => ({
+      repositoryId,
+      repository: repositoryId === null ? null : (fullNames.get(repositoryId) ?? null),
+    });
 
     const targetNames = containers.names();
     for (const a of containers.listApps()) {
@@ -93,7 +96,9 @@ export class MachineApps {
         name: d.name,
         installedVersion: d.installedVersion,
         checkedAt: d.lastSeenAt,
-        ...linkTo(d.linkAuto ? (d.labelRepository ? (byFullName.get(d.labelRepository) ?? null) : null) : d.repositoryId),
+        ...linkTo(
+          d.linkAuto ? (d.labelRepository ? (byFullName.get(d.labelRepository) ?? null) : null) : d.repositoryId,
+        ),
       });
     }
 
@@ -110,15 +115,23 @@ export class MachineApps {
       });
     }
 
-    const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+    const byName = (a: { name: string }, b: { name: string }) =>
+      a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
     return [...groups.values()]
-      .map((g) => ({ ...g, apps: g.apps.sort((a, b) => byName(a, b) || (a.kind === b.kind ? 0 : a.kind === 'app' ? -1 : 1)) }))
+      .map((g) => ({
+        ...g,
+        apps: g.apps.sort((a, b) => byName(a, b) || (a.kind === b.kind ? 0 : a.kind === 'app' ? -1 : 1)),
+      }))
       .sort((a, b) => byName(a.machine, b.machine) || a.machine.id - b.machine.id);
   }
 
   /** The app with its link, or null when it does not exist (any more). */
   find(ref: MachineAppRef): MachineAppOption | null {
-    return this.list().flatMap((g) => g.apps).find((a) => a.kind === ref.kind && a.id === ref.id) ?? null;
+    return (
+      this.list()
+        .flatMap((g) => g.apps)
+        .find((a) => a.kind === ref.kind && a.id === ref.id) ?? null
+    );
   }
 
   /**

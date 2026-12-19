@@ -54,13 +54,15 @@ export async function extractReleases(
     );
   }
 
-  const candidates = (
-    config.format === 'json' ? locateJson(body, config) : await locateMarkup(body, config)
-  ).slice(0, MAX_CANDIDATES);
+  const candidates = (config.format === 'json' ? locateJson(body, config) : await locateMarkup(body, config)).slice(
+    0,
+    MAX_CANDIDATES,
+  );
   const texts = candidates.map((candidate) => candidate.text);
-  const versions = pattern === null
-    ? texts.map(plainVersion)
-    : (await matchPattern(pattern, texts)).map((match) => match?.[0] ?? null);
+  const versions =
+    pattern === null
+      ? texts.map(plainVersion)
+      : (await matchPattern(pattern, texts)).map((match) => match?.[0] ?? null);
 
   const releases: ExtractedRelease[] = [];
   candidates.forEach((candidate, i) => {
@@ -118,22 +120,48 @@ export function resolveLink(link: string | null, base: string): string | null {
 // Text
 
 const NAMED_ENTITIES: Record<string, string> = {
-  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', copy: '©', reg: '®', trade: '™',
-  hellip: '…', mdash: '—', ndash: '–', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', laquo: '«', raquo: '»',
-  bull: '•', middot: '·', deg: '°', times: '×', shy: '­', ensp: ' ', emsp: ' ', thinsp: ' ',
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+  copy: '©',
+  reg: '®',
+  trade: '™',
+  hellip: '…',
+  mdash: '—',
+  ndash: '–',
+  lsquo: '‘',
+  rsquo: '’',
+  ldquo: '“',
+  rdquo: '”',
+  laquo: '«',
+  raquo: '»',
+  bull: '•',
+  middot: '·',
+  deg: '°',
+  times: '×',
+  shy: '­',
+  ensp: ' ',
+  emsp: ' ',
+  thinsp: ' ',
 };
 
 /** Decodes numeric character references and the common named entities; unknown ones are kept. */
 export function decodeEntities(text: string): string {
   if (!text.includes('&')) return text;
-  return text.replace(/&(?:#(\d{1,7})|#x([\da-f]{1,6})|([a-z]{2,8}));?/gi, (all, dec?: string, hex?: string, name?: string) => {
-    if (dec !== undefined || hex !== undefined) {
-      const code = dec !== undefined ? Number(dec) : Number.parseInt(hex ?? '', 16);
-      return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : '�';
-    }
-    if (!all.endsWith(';')) return all;
-    return NAMED_ENTITIES[(name ?? '').toLowerCase()] ?? all;
-  });
+  return text.replace(
+    /&(?:#(\d{1,7})|#x([\da-f]{1,6})|([a-z]{2,8}));?/gi,
+    (all, dec?: string, hex?: string, name?: string) => {
+      if (dec !== undefined || hex !== undefined) {
+        const code = dec !== undefined ? Number(dec) : Number.parseInt(hex ?? '', 16);
+        return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : '�';
+      }
+      if (!all.endsWith(';')) return all;
+      return NAMED_ENTITIES[(name ?? '').toLowerCase()] ?? all;
+    },
+  );
 }
 
 /** Decoded text with runs of whitespace collapsed to one space. */
@@ -170,8 +198,7 @@ export async function plainText(body: string): Promise<string> {
 
 const escapeText = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-const XML_TAG =
-  /<(\/?)([A-Za-z_][\w.:-]*)((?:\s+[^\s=/>]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?)*)\s*(\/?)>/g;
+const XML_TAG = /<(\/?)([A-Za-z_][\w.:-]*)((?:\s+[^\s=/>]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?)*)\s*(\/?)>/g;
 
 /**
  * Makes an XML document parse like XML with the HTML parser of HTMLRewriter: CDATA sections become escaped text,

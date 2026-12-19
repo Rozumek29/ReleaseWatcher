@@ -75,7 +75,12 @@ describe('Sign-in pages', () => {
     el.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
     const request = http.expectOne('/api/auth/login');
     expect(request.request.body).toEqual({ username: 'admin', password: 'correct horse battery' });
-    request.flush({ setupRequired: false, authenticated: true, username: 'admin', hasPasskeys: false });
+    request.flush({
+      setupRequired: false,
+      authenticated: true,
+      username: 'admin',
+      hasPasskeys: false,
+    });
     await settle(fixture);
     expect(navigate).toHaveBeenCalledWith('/containers');
   });
@@ -87,7 +92,12 @@ describe('Sign-in pages', () => {
       type(el, '#login-password', 'correct horse battery');
       await settle(fixture);
       el.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
-      http.expectOne('/api/auth/login').flush({ setupRequired: false, authenticated: true, username: 'admin', hasPasskeys: false });
+      http.expectOne('/api/auth/login').flush({
+        setupRequired: false,
+        authenticated: true,
+        username: 'admin',
+        hasPasskeys: false,
+      });
       await settle(fixture);
       expect(navigate).toHaveBeenCalledWith('/');
     });
@@ -99,14 +109,22 @@ describe('Sign-in pages', () => {
     type(el, '#login-password', 'wrong');
     await settle(fixture);
     el.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
-    http.expectOne('/api/auth/login').flush({ status: 401, title: 'Wrong user name or password.' }, { status: 401, statusText: 'Unauthorized' });
+    http
+      .expectOne('/api/auth/login')
+      .flush(
+        { status: 401, title: 'Wrong user name or password.' },
+        { status: 401, statusText: 'Unauthorized' },
+      );
     await settle(fixture);
     expect(el.querySelector('.form-error')?.textContent).toContain('Wrong user name or password.');
 
     el.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
     http
       .expectOne('/api/auth/login')
-      .flush({ status: 429, title: 'Too many failed attempts – try again in 60 s.' }, { status: 429, statusText: 'Too Many Requests' });
+      .flush(
+        { status: 429, title: 'Too many failed attempts – try again in 60 s.' },
+        { status: 429, statusText: 'Too Many Requests' },
+      );
     await settle(fixture);
     expect(el.querySelector('.form-error')?.textContent).toContain('try again in 60 s');
   });
@@ -117,9 +135,13 @@ describe('Sign-in pages', () => {
     expect(button.textContent).toContain('Sign in with a passkey');
     webauthn.authenticate.mockResolvedValueOnce({ id: 'cred' });
     button.click();
-    http.expectOne('/api/auth/passkey/options').flush({ challengeId: 'c', options: { challenge: 'x' } });
+    http
+      .expectOne('/api/auth/passkey/options')
+      .flush({ challengeId: 'c', options: { challenge: 'x' } });
     await settle(fixture);
-    http.expectOne('/api/auth/passkey/login').flush({ setupRequired: false, authenticated: true, username: 'admin', hasPasskeys: true });
+    http
+      .expectOne('/api/auth/passkey/login')
+      .flush({ setupRequired: false, authenticated: true, username: 'admin', hasPasskeys: true });
     await settle(fixture);
     expect(navigate).toHaveBeenCalledWith('/');
 
@@ -137,11 +159,19 @@ describe('Sign-in pages', () => {
     const { fixture, el } = await login(true, '/containers', false);
     expect(el.querySelector('#login-password')).toBeNull();
     expect(el.textContent).toContain('Password sign-in is turned off');
-    http.expectOne('/api/auth/passkey/options').flush({ challengeId: 'c', options: { challenge: 'x' } });
+    http
+      .expectOne('/api/auth/passkey/options')
+      .flush({ challengeId: 'c', options: { challenge: 'x' } });
     await settle(fixture);
     const request = http.expectOne('/api/auth/passkey/login');
     expect(request.request.body).toEqual({ challengeId: 'c', response: { id: 'cred' } });
-    request.flush({ setupRequired: false, authenticated: true, username: 'admin', hasPasskeys: true, passwordLogin: false });
+    request.flush({
+      setupRequired: false,
+      authenticated: true,
+      username: 'admin',
+      hasPasskeys: true,
+      passwordLogin: false,
+    });
     await settle(fixture);
     expect(navigate).toHaveBeenCalledWith('/containers');
   });
@@ -149,14 +179,24 @@ describe('Sign-in pages', () => {
   it('lets a cancelled passkey prompt be retried with the button', async () => {
     webauthn.authenticate.mockRejectedValueOnce(new DOMException('cancelled', 'NotAllowedError'));
     const { fixture, el } = await login(true, undefined, false);
-    http.expectOne('/api/auth/passkey/options').flush({ challengeId: 'c', options: { challenge: 'x' } });
+    http
+      .expectOne('/api/auth/passkey/options')
+      .flush({ challengeId: 'c', options: { challenge: 'x' } });
     await settle(fixture);
     expect(el.querySelector('.form-error')?.textContent).toContain('cancelled or timed out');
     webauthn.authenticate.mockResolvedValueOnce({ id: 'cred' });
     el.querySelector<HTMLButtonElement>('.passkey-btn')!.click();
-    http.expectOne('/api/auth/passkey/options').flush({ challengeId: 'd', options: { challenge: 'y' } });
+    http
+      .expectOne('/api/auth/passkey/options')
+      .flush({ challengeId: 'd', options: { challenge: 'y' } });
     await settle(fixture);
-    http.expectOne('/api/auth/passkey/login').flush({ setupRequired: false, authenticated: true, username: 'admin', hasPasskeys: true, passwordLogin: false });
+    http.expectOne('/api/auth/passkey/login').flush({
+      setupRequired: false,
+      authenticated: true,
+      username: 'admin',
+      hasPasskeys: true,
+      passwordLogin: false,
+    });
     await settle(fixture);
     expect(navigate).toHaveBeenCalledWith('/');
   });
@@ -190,17 +230,28 @@ describe('Sign-in pages', () => {
     button.click();
     await settle(fixture);
     expect(button.textContent).toContain('Opening Pocket ID…');
-    http.expectOne({ method: 'POST', url: '/api/auth/oidc/login' }).flush({ url: 'https://id.example/authorize?x=1' });
+    http
+      .expectOne({ method: 'POST', url: '/api/auth/oidc/login' })
+      .flush({ url: 'https://id.example/authorize?x=1' });
     await settle(fixture);
     expect(openExternal).toHaveBeenCalledWith('https://id.example/authorize?x=1');
   });
 
   it('shows a single sign-on error sent back by the server and does not open the passkey prompt', async () => {
     const navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    const { el } = await login(true, undefined, false, null, 'alex at Pocket ID is not linked to ReleaseWatcher.');
+    const { el } = await login(
+      true,
+      undefined,
+      false,
+      null,
+      'alex at Pocket ID is not linked to ReleaseWatcher.',
+    );
     http.expectNone('/api/auth/passkey/options');
     expect(el.querySelector('.form-error')?.textContent).toContain('not linked to ReleaseWatcher');
-    expect(navigateSpy).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { ssoError: null }, replaceUrl: true }));
+    expect(navigateSpy).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { ssoError: null }, replaceUrl: true }),
+    );
   });
 
   it('lets the user choose between single sign-on and a passkey when the password is off', async () => {
@@ -217,7 +268,10 @@ describe('Sign-in pages', () => {
     el.querySelector<HTMLButtonElement>('.sso-btn')!.click();
     http
       .expectOne('/api/auth/oidc/login')
-      .flush({ status: 502, title: 'The provider could not be reached.' }, { status: 502, statusText: 'Bad Gateway' });
+      .flush(
+        { status: 502, title: 'The provider could not be reached.' },
+        { status: 502, statusText: 'Bad Gateway' },
+      );
     await settle(fixture);
     expect(el.querySelector('.form-error')?.textContent).toContain('could not be reached');
     expect(el.querySelector<HTMLButtonElement>('.sso-btn')!.disabled).toBe(false);
@@ -242,13 +296,22 @@ describe('Sign-in pages', () => {
     type(el, '#setup-confirm', 'correct horse battery');
     el.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
     const wrong = http.expectOne('/api/auth/setup');
-    expect(wrong.request.body).toEqual({ code: 'abcd-efgh', username: 'admin', password: 'correct horse battery' });
-    wrong.flush({ status: 400, errors: { code: ['Wrong setup code.'] } }, { status: 400, statusText: 'Bad Request' });
+    expect(wrong.request.body).toEqual({
+      code: 'abcd-efgh',
+      username: 'admin',
+      password: 'correct horse battery',
+    });
+    wrong.flush(
+      { status: 400, errors: { code: ['Wrong setup code.'] } },
+      { status: 400, statusText: 'Bad Request' },
+    );
     await settle(fixture);
     expect(el.textContent).toContain('Wrong setup code.');
 
     el.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
-    http.expectOne('/api/auth/setup').flush({ setupRequired: false, authenticated: true, username: 'admin', hasPasskeys: false });
+    http
+      .expectOne('/api/auth/setup')
+      .flush({ setupRequired: false, authenticated: true, username: 'admin', hasPasskeys: false });
     await settle(fixture);
     expect(navigate).toHaveBeenCalledWith('/');
   });

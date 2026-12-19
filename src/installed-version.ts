@@ -29,7 +29,11 @@ export interface InstalledVersionLocator {
 }
 
 /** Locator of a version URL configured before formats existed. */
-export const autoLocator = (field: string | null = null): InstalledVersionLocator => ({ format: null, field, pattern: null });
+export const autoLocator = (field: string | null = null): InstalledVersionLocator => ({
+  format: null,
+  field,
+  pattern: null,
+});
 
 /** Stored form of a locator: trimmed values, no path for `text` and no pattern for auto. */
 export function normalizeLocator(locator: InstalledVersionLocator): InstalledVersionLocator {
@@ -93,7 +97,9 @@ export async function readInstalledVersion(body: string, locator: InstalledVersi
   }
   if (!found) {
     const what =
-      locator.format === 'text' ? 'the version pattern' : `the ${locator.format === 'json' ? 'path' : 'selector'}${locator.pattern ? ' and the version pattern' : ''}`;
+      locator.format === 'text'
+        ? 'the version pattern'
+        : `the ${locator.format === 'json' ? 'path' : 'selector'}${locator.pattern ? ' and the version pattern' : ''}`;
     throw new InstalledVersionError(`No version found in the response – check ${what}.`);
   }
   return locator.pattern === null ? fromVersion(found) : found.trim();
@@ -130,7 +136,8 @@ export async function fetchInstalledVersion(
       signal: AbortSignal.timeout(10_000),
     });
   } catch (error) {
-    const cause = error instanceof Error ? ((error.cause as Error | undefined)?.message ?? error.message) : String(error);
+    const cause =
+      error instanceof Error ? ((error.cause as Error | undefined)?.message ?? error.message) : String(error);
     throw new InstalledVersionError(`Could not reach ${url}: ${cause}`);
   }
 

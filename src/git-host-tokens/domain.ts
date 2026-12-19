@@ -29,7 +29,9 @@ export interface GitHostToken {
 /** Why a host can't have a token of this provider (a well-known host such as codeberg.org fixes it), or null. */
 export function providerMismatch(provider: GitHostProvider, host: string): string | null {
   const known = knownProvider(host);
-  return known !== null && known !== provider ? `${host} is ${PROVIDER_LABELS[known]}, not ${PROVIDER_LABELS[provider]}.` : null;
+  return known !== null && known !== provider
+    ? `${host} is ${PROVIDER_LABELS[known]}, not ${PROVIDER_LABELS[provider]}.`
+    : null;
 }
 
 /** The token a repository is read with: its own, otherwise the one of its host (never GitHub's or a web source's). */

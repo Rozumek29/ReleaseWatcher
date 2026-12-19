@@ -179,7 +179,10 @@ export class RunLogDialog {
     if (!run.finishedAt) {
       return null;
     }
-    const seconds = Math.max(0, Math.round((Date.parse(run.finishedAt) - Date.parse(run.startedAt)) / 1000));
+    const seconds = Math.max(
+      0,
+      Math.round((Date.parse(run.finishedAt) - Date.parse(run.startedAt)) / 1000),
+    );
     return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
   }
 
@@ -211,7 +214,10 @@ export class RunLogDialog {
       this.error.set(null);
       if (run.status === 'running') {
         const next = outputCursor ?? null;
-        this.timer = setTimeout(() => void this.poll(runId, generation, run.status, next), RUN_POLL_MS);
+        this.timer = setTimeout(
+          () => void this.poll(runId, generation, run.status, next),
+          RUN_POLL_MS,
+        );
       } else if (previous === 'running' || (previous === null && this.isTargetRun(runId))) {
         this.finished.emit(run);
       }

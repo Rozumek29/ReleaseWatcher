@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'bun:test';
 import { buildDigestPayload, buildUpdateResultPayload, buildVulnerabilityPayload } from '../src/notifiers/discord.ts';
 import { buildEmail } from '../src/notifiers/email.ts';
-import { DEFAULT_NOTIFICATION_PREFERENCES, NotificationDispatcher, type NotificationPreferences } from '../src/notifiers/dispatcher.ts';
+import {
+  DEFAULT_NOTIFICATION_PREFERENCES,
+  NotificationDispatcher,
+  type NotificationPreferences,
+} from '../src/notifiers/dispatcher.ts';
 import {
   targetName,
   type ContainerUpdatesNotification,
@@ -139,7 +143,12 @@ describe('NotificationDispatcher digest', () => {
 });
 
 describe('Discord digest and update results', () => {
-  const options = { username: 'ReleaseWatcher', avatarUrl: null, mention: '@here', publicUrl: 'https://rw.example.com' };
+  const options = {
+    username: 'ReleaseWatcher',
+    avatarUrl: null,
+    mention: '@here',
+    publicUrl: 'https://rw.example.com',
+  };
 
   it('lists every event in one embed', () => {
     const events: NotificationEvent[] = [
@@ -162,7 +171,10 @@ describe('Discord digest and update results', () => {
     assert.equal(failed?.title, 'CT 105 (cloud): apt upgrade failed');
     assert.equal(failed?.description, 'Update failed – exit code 100');
     assert.equal(failed?.color, 0xe74c3c);
-    const ok = buildUpdateResultPayload({ ...failedUpdate, kind: 'app-update', appName: 'Nextcloud', succeeded: true, detail: null }, options).embeds[0];
+    const ok = buildUpdateResultPayload(
+      { ...failedUpdate, kind: 'app-update', appName: 'Nextcloud', succeeded: true, detail: null },
+      options,
+    ).embeds[0];
     assert.equal(ok?.title, 'CT 105 (cloud): update of Nextcloud finished');
     assert.equal(ok?.color, 0x2ecc71);
   });
@@ -180,7 +192,11 @@ describe('Vulnerability notifications', () => {
   const vulnerability: VulnerabilityNotification = {
     owner: 'acme',
     repository: 'widget',
-    advisory: advisory('GHSA-aaaa-bbbb-cccc', 1, '< 2.0.0', { cveId: 'CVE-2026-1234', severity: 'critical', cvssScore: 9.8 }),
+    advisory: advisory('GHSA-aaaa-bbbb-cccc', 1, '< 2.0.0', {
+      cveId: 'CVE-2026-1234',
+      severity: 'critical',
+      cvssScore: 9.8,
+    }),
     installedVersion: '1.5.0',
     affectsInstalled: true,
   };
@@ -207,7 +223,10 @@ describe('Vulnerability notifications', () => {
     const [embed] = buildDigestPayload(events, options).embeds;
     assert.equal(embed?.title, '1 new release, 1 new vulnerability');
     assert.equal(embed?.url, undefined);
-    assert.match(embed.description, /\*\*New vulnerabilities\*\*\n• \*\*acme\/widget\*\* \[GHSA-aaaa-bbbb-cccc\]\(.+\) · Critical – Problem GHSA-aaaa-bbbb-cccc \(installed 1\.5\.0 is affected\)/);
+    assert.match(
+      embed.description,
+      /\*\*New vulnerabilities\*\*\n• \*\*acme\/widget\*\* \[GHSA-aaaa-bbbb-cccc\]\(.+\) · Critical – Problem GHSA-aaaa-bbbb-cccc \(installed 1\.5\.0 is affected\)/,
+    );
   });
 
   it('builds an e-mail', () => {

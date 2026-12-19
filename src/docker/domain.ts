@@ -104,14 +104,17 @@ export function parseImageRef(input: string): ImageRef | null {
 }
 
 /** `registry/repository`, the key of an image repository (e.g. `docker.io/library/nginx`). */
-export const repositoryKey = (ref: Pick<ImageRef, 'registry' | 'repository'>): string => `${ref.registry}/${ref.repository}`;
+export const repositoryKey = (ref: Pick<ImageRef, 'registry' | 'repository'>): string =>
+  `${ref.registry}/${ref.repository}`;
 
 /** `registry/repository:tag` – the key of a tag whose registry digest is checked; null for digest-pinned references. */
-export const tagKey = (ref: ImageRef): string | null => (ref.digest || !ref.tag ? null : `${repositoryKey(ref)}:${ref.tag}`);
+export const tagKey = (ref: ImageRef): string | null =>
+  ref.digest || !ref.tag ? null : `${repositoryKey(ref)}:${ref.tag}`;
 
 /** Short form for display: `nginx:1.27`, `ghcr.io/owner/app:latest`. */
 export function displayImage(ref: ImageRef): string {
-  const path = ref.registry === DOCKER_HUB && ref.repository.startsWith('library/') ? ref.repository.slice(8) : ref.repository;
+  const path =
+    ref.registry === DOCKER_HUB && ref.repository.startsWith('library/') ? ref.repository.slice(8) : ref.repository;
   const name = ref.registry === DOCKER_HUB ? path : `${ref.registry}/${path}`;
   return `${name}${ref.tag ? `:${ref.tag}` : ''}${ref.digest && !ref.tag ? `@${ref.digest.slice(0, 19)}` : ''}`;
 }
@@ -160,14 +163,21 @@ export function isVersionTag(tag: string | null | undefined): boolean {
   if (!tag || FLOATING_TAGS.has(tag.toLowerCase())) {
     return false;
   }
-  return /^(?:v|version-|release-)?\d+(?:\.\d+)*(?:[-+_.][0-9A-Za-z][0-9A-Za-z._-]*)?$/i.test(tag) && parseVersion(tag) !== null;
+  return (
+    /^(?:v|version-|release-)?\d+(?:\.\d+)*(?:[-+_.][0-9A-Za-z][0-9A-Za-z._-]*)?$/i.test(tag) &&
+    parseVersion(tag) !== null
+  );
 }
 
 /** Splits a version tag into its prefix, version numbers and the rest (`v1.2-alpine` → `v`, `[1, 2]`, `-alpine`). */
 function splitVersionTag(tag: string): { prefix: string; numbers: number[]; rest: string } | null {
   const match = /^(v|version-|release-)?(\d+(?:\.\d+)*)(.*)$/i.exec(tag);
   if (!match?.[2]) return null;
-  return { prefix: (match[1] ?? '').toLowerCase(), numbers: match[2].split('.').map(Number), rest: (match[3] ?? '').toLowerCase() };
+  return {
+    prefix: (match[1] ?? '').toLowerCase(),
+    numbers: match[2].split('.').map(Number),
+    rest: (match[3] ?? '').toLowerCase(),
+  };
 }
 
 /** Fewest version numbers of a tag that names one release (`1.2.3`); shorter ones (`17-alpine`, `1.25`) move along. */
@@ -242,7 +252,11 @@ export function labelVersion(labels: Readonly<Record<string, string>>): string |
 export function labelRepository(labels: Readonly<Record<string, string>>): string | null {
   for (const key of [LABELS.repository, LABELS.source, LABELS.legacySource, LABELS.url]) {
     const parsed = parseRepositoryReference(labels[key]);
-    if (parsed && (parsed.host === null || key !== LABELS.url) && (key === LABELS.repository || !BASE_IMAGE_NAME.test(parsed.name))) {
+    if (
+      parsed &&
+      (parsed.host === null || key !== LABELS.url) &&
+      (key === LABELS.repository || !BASE_IMAGE_NAME.test(parsed.name))
+    ) {
       return fullName(parsed).toLowerCase();
     }
   }
@@ -313,7 +327,11 @@ export const MAX_RESOLVE_CANDIDATES = 40;
  * - a moving version tag: more specific tags of the same line and variant (`17-alpine` → `17.7-alpine`,
  *   `17.7-alpine3.22`; `1.25` → `1.25.3`).
  */
-export function resolveCandidates(tags: readonly string[], tag: string | null, limit = MAX_RESOLVE_CANDIDATES): string[] {
+export function resolveCandidates(
+  tags: readonly string[],
+  tag: string | null,
+  limit = MAX_RESOLVE_CANDIDATES,
+): string[] {
   const line = tag && isVersionTag(tag) ? splitVersionTag(tag) : null;
   const flavour = !line && tag && !FLOATING_TAGS.has(tag.toLowerCase()) ? tag.toLowerCase() : null;
   const versionTags = tags.filter((t) => {
@@ -323,7 +341,9 @@ export function resolveCandidates(tags: readonly string[], tag: string | null, l
       if (!parts || parts.prefix !== line.prefix || parts.numbers.length <= line.numbers.length) return false;
       if (!line.numbers.every((n, i) => parts.numbers[i] === n)) return false;
       // Same variant: `-alpine` matches `-alpine` and `-alpine3.22`; no variant matches plain builds only.
-      return line.rest ? parts.rest === line.rest || new RegExp(`^${escapeRegExp(line.rest)}[\\d.]+$`).test(parts.rest) : isPlainBuild(parts.rest);
+      return line.rest
+        ? parts.rest === line.rest || new RegExp(`^${escapeRegExp(line.rest)}[\\d.]+$`).test(parts.rest)
+        : isPlainBuild(parts.rest);
     }
     const lower = t.toLowerCase();
     if (flavour) return lower.endsWith(`-${flavour}`);
@@ -401,7 +421,9 @@ export interface ImageTagState {
 }
 
 /** Normalizes an endpoint URL; returns where to connect or why the URL is not usable. */
-export function parseEndpointUrl(input: string): { baseUrl: string; unixSocket: string | null; url: string } | { error: string } {
+export function parseEndpointUrl(
+  input: string,
+): { baseUrl: string; unixSocket: string | null; url: string } | { error: string } {
   const value = input.trim();
   if (value.startsWith('/')) {
     return { baseUrl: 'http://localhost', unixSocket: value, url: `unix://${value}` };
@@ -449,7 +471,8 @@ export const DOCKER_LIST_SCRIPT = [
 ].join('\n');
 
 /** Adds the `sha256:` prefix Podman leaves out. */
-const imageIdOf = (id: string): string => (id.startsWith('sha256:') || !/^[0-9a-f]{64}$/.test(id) ? id : `sha256:${id}`);
+const imageIdOf = (id: string): string =>
+  id.startsWith('sha256:') || !/^[0-9a-f]{64}$/.test(id) ? id : `sha256:${id}`;
 
 /** Parses the output of {@link DOCKER_LIST_SCRIPT}; null when neither Docker nor Podman is installed. */
 export function parseDockerListOutput(output: string): EngineListing | null {
@@ -482,12 +505,17 @@ export function parseDockerListOutput(output: string): EngineListing | null {
     } else if (line.startsWith('I {')) {
       const image = parseObject(line.slice(2));
       if (image && typeof image['id'] === 'string' && Array.isArray(image['repoDigests'])) {
-        digests.set(imageIdOf(image['id']), image['repoDigests'].filter((d): d is string => typeof d === 'string'));
+        digests.set(
+          imageIdOf(image['id']),
+          image['repoDigests'].filter((d): d is string => typeof d === 'string'),
+        );
       }
     }
   }
   if (!runtime) {
-    throw new Error(output.trim().split('\n').slice(-3).join(' ').slice(0, 300) || 'No output from the container runtime.');
+    throw new Error(
+      output.trim().split('\n').slice(-3).join(' ').slice(0, 300) || 'No output from the container runtime.',
+    );
   }
   for (const c of containers) {
     c.repoDigests = digests.get(c.imageId) ?? [];

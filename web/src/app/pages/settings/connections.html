@@ -21,9 +21,13 @@
             <div class="row-main">
               <div class="row-title">
                 <span class="name">{{ h.name }}</span>
-                <span class="badge" [class.badge-accent]="h.type === 'proxmox'">{{ typeLabel(h.type) }}</span>
+                <span class="badge" [class.badge-accent]="h.type === 'proxmox'">{{
+                  typeLabel(h.type)
+                }}</span>
                 @if (!h.configured) {
-                  <span class="badge badge-warning"><app-icon name="alert" [size]="12" /> No SSH key</span>
+                  <span class="badge badge-warning"
+                    ><app-icon name="alert" [size]="12" /> No SSH key</span
+                  >
                 }
               </div>
               <div class="row-meta">
@@ -39,19 +43,45 @@
             </div>
             <div class="row-actions">
               @if (confirming() === 'delete-host-' + h.id) {
-                <span class="confirm-text">Remove {{ h.name }}?{{ h.type === 'server' ? ' It is no longer watched.' : '' }}</span>
+                <span class="confirm-text"
+                  >Remove {{ h.name }}?{{
+                    h.type === 'server' ? ' It is no longer watched.' : ''
+                  }}</span
+                >
                 <button type="button" class="btn btn-sm" (click)="deleteHost(h)">Yes</button>
-                <button type="button" class="btn btn-sm btn-ghost" (click)="confirming.set(null)">No</button>
+                <button type="button" class="btn btn-sm btn-ghost" (click)="confirming.set(null)">
+                  No
+                </button>
               } @else if (confirming() === 'forget-host-' + h.id) {
-                <span class="confirm-text">Forget the pinned host key? Do this only after reinstalling the machine.</span>
+                <span class="confirm-text"
+                  >Forget the pinned host key? Do this only after reinstalling the machine.</span
+                >
                 <button type="button" class="btn btn-sm" (click)="forgetHostKey(h)">Yes</button>
-                <button type="button" class="btn btn-sm btn-ghost" (click)="confirming.set(null)">No</button>
+                <button type="button" class="btn btn-sm btn-ghost" (click)="confirming.set(null)">
+                  No
+                </button>
               } @else {
-                <button type="button" class="btn btn-sm btn-secondary" (click)="testHost(h)" [disabled]="isBusy('host-' + h.id) || !h.configured">
-                  <app-icon [name]="isBusy('host-' + h.id) ? 'refresh' : 'terminal'" [size]="14" [class.spin]="isBusy('host-' + h.id)" />
+                <button
+                  type="button"
+                  class="btn btn-sm btn-secondary"
+                  (click)="testHost(h)"
+                  [disabled]="isBusy('host-' + h.id) || !h.configured"
+                >
+                  <app-icon
+                    [name]="isBusy('host-' + h.id) ? 'refresh' : 'terminal'"
+                    [size]="14"
+                    [class.spin]="isBusy('host-' + h.id)"
+                  />
                   {{ isBusy('host-' + h.id) ? 'Connecting…' : 'Test connection' }}
                 </button>
-                <button type="button" class="btn btn-sm btn-ghost" (click)="editHost(h)" [disabled]="isBusy('host-' + h.id)">Edit</button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-ghost"
+                  (click)="editHost(h)"
+                  [disabled]="isBusy('host-' + h.id)"
+                >
+                  Edit
+                </button>
                 <button
                   type="button"
                   class="btn btn-sm btn-ghost"
@@ -66,22 +96,29 @@
                   class="btn btn-sm btn-danger-ghost"
                   (click)="confirming.set('delete-host-' + h.id)"
                   [disabled]="isBusy('host-' + h.id) || (h.type === 'proxmox' && h.targetCount > 0)"
-                  [title]="h.type === 'proxmox' && h.targetCount > 0 ? 'Remove its machines on the Machines page first' : 'Remove host'"
+                  [title]="
+                    h.type === 'proxmox' && h.targetCount > 0
+                      ? 'Remove its machines on the Machines page first'
+                      : 'Remove host'
+                  "
                 >
                   Remove
                 </button>
               }
             </div>
             @if (testResults().get(h.id); as t) {
-              <pre class="node-test" [class.failed]="!t.ok" aria-label="Connection test result">{{ t.text }}</pre>
+              <pre class="node-test" [class.failed]="!t.ok" aria-label="Connection test result">{{
+                t.text
+              }}</pre>
             }
           </div>
         } @empty {
           <div class="empty-row">
             <app-icon name="server" [size]="20" />
             <p>
-              No hosts yet. Add your Proxmox node to check and update its containers, or a server to watch its system
-              packages and applications – first add or generate the SSH key it accepts below.
+              No hosts yet. Add your Proxmox node to check and update its containers, or a server to
+              watch its system packages and applications – first add or generate the SSH key it
+              accepts below.
             </p>
           </div>
         }
@@ -89,8 +126,9 @@
         <div class="skeleton row-skeleton"></div>
       }
       <p class="hint">
-        Only key authentication is used (no passwords). A host key is trusted on the first connection and pinned
-        afterwards. A user other than <code>root</code> needs passwordless <code>sudo</code>.
+        Only key authentication is used (no passwords). A host key is trusted on the first
+        connection and pinned afterwards. A user other than <code>root</code> needs passwordless
+        <code>sudo</code>.
       </p>
     </div>
   </section>
@@ -104,7 +142,11 @@
         <p>Named keys the hosts log in with – one for every machine or one per machine.</p>
       </div>
       <div class="head-actions">
-        <button type="button" class="btn btn-sm btn-secondary" (click)="keyDialog.set({ kind: 'add' })">
+        <button
+          type="button"
+          class="btn btn-sm btn-secondary"
+          (click)="keyDialog.set({ kind: 'add' })"
+        >
           <app-icon name="plus" [size]="14" /> Add key
         </button>
         <button type="button" class="btn btn-sm" (click)="keyDialog.set({ kind: 'generate' })">
@@ -134,18 +176,33 @@
               @if (confirming() === 'delete-key-' + k.id) {
                 <span class="confirm-text">Remove key {{ k.name }}?</span>
                 <button type="button" class="btn btn-sm" (click)="deleteKey(k)">Yes</button>
-                <button type="button" class="btn btn-sm btn-ghost" (click)="confirming.set(null)">No</button>
+                <button type="button" class="btn btn-sm btn-ghost" (click)="confirming.set(null)">
+                  No
+                </button>
               } @else {
-                <button type="button" class="btn btn-sm btn-secondary" (click)="copyPublicKey(k)" [disabled]="!k.publicKey">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-secondary"
+                  (click)="copyPublicKey(k)"
+                  [disabled]="!k.publicKey"
+                >
                   Copy public key
                 </button>
-                <button type="button" class="btn btn-sm btn-ghost" (click)="keyDialog.set({ kind: 'rename', key: k })">Rename</button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-ghost"
+                  (click)="keyDialog.set({ kind: 'rename', key: k })"
+                >
+                  Rename
+                </button>
                 <button
                   type="button"
                   class="btn btn-sm btn-danger-ghost"
                   (click)="confirming.set('delete-key-' + k.id)"
                   [disabled]="isBusy('key-' + k.id) || k.hostCount > 0"
-                  [title]="k.hostCount > 0 ? 'Choose another key for its hosts first' : 'Remove key'"
+                  [title]="
+                    k.hostCount > 0 ? 'Choose another key for its hosts first' : 'Remove key'
+                  "
                 >
                   Remove
                 </button>
@@ -157,14 +214,18 @@
             <app-icon name="key" [size]="20" />
             <p>
               No keys yet. <strong>Generate key</strong> creates one here – copy its public key into
-              <code>~/.ssh/authorized_keys</code> of your machines – or <strong>Add key</strong> pastes an existing private key.
+              <code>~/.ssh/authorized_keys</code> of your machines – or
+              <strong>Add key</strong> pastes an existing private key.
             </p>
           </div>
         }
       } @else {
         <div class="skeleton row-skeleton"></div>
       }
-      <p class="hint">Private keys are encrypted at rest and never shown again. Keys protected with a passphrase are not supported.</p>
+      <p class="hint">
+        Private keys are encrypted at rest and never shown again. Keys protected with a passphrase
+        are not supported.
+      </p>
     </div>
   </section>
 
@@ -174,10 +235,18 @@
       <span class="section-icon docker"><app-icon name="container" /></span>
       <div class="section-title">
         <h2 id="docker-title">Docker endpoints</h2>
-        <p>Docker or Podman engines read without SSH – a socket proxy, the mounted socket or a remote engine.</p>
+        <p>
+          Docker or Podman engines read without SSH – a socket proxy, the mounted socket or a remote
+          engine.
+        </p>
       </div>
       <div class="head-actions">
-        <button type="button" class="btn btn-sm" (click)="editingEndpoint.set({ endpoint: null })" [disabled]="endpoints() === null">
+        <button
+          type="button"
+          class="btn btn-sm"
+          (click)="editingEndpoint.set({ endpoint: null })"
+          [disabled]="endpoints() === null"
+        >
           <app-icon name="plus" [size]="14" /> Add endpoint
         </button>
       </div>
@@ -197,7 +266,9 @@
                   <span class="badge">Paused</span>
                 }
                 @if (e.lastError) {
-                  <span class="badge badge-danger"><app-icon name="alert" [size]="12" /> Error</span>
+                  <span class="badge badge-danger"
+                    ><app-icon name="alert" [size]="12" /> Error</span
+                  >
                 }
               </div>
               <div class="row-meta">
@@ -213,16 +284,42 @@
             </div>
             <div class="row-actions">
               @if (confirming() === 'delete-endpoint-' + e.id) {
-                <span class="confirm-text">Remove {{ e.name }}? Its containers are no longer watched.</span>
+                <span class="confirm-text"
+                  >Remove {{ e.name }}? Its containers are no longer watched.</span
+                >
                 <button type="button" class="btn btn-sm" (click)="deleteEndpoint(e)">Yes</button>
-                <button type="button" class="btn btn-sm btn-ghost" (click)="confirming.set(null)">No</button>
+                <button type="button" class="btn btn-sm btn-ghost" (click)="confirming.set(null)">
+                  No
+                </button>
               } @else {
-                <button type="button" class="btn btn-sm btn-secondary" (click)="checkEndpoint(e)" [disabled]="isBusy('endpoint-' + e.id) || e.isChecking">
-                  <app-icon name="refresh" [size]="14" [class.spin]="isBusy('endpoint-' + e.id) || e.isChecking" />
+                <button
+                  type="button"
+                  class="btn btn-sm btn-secondary"
+                  (click)="checkEndpoint(e)"
+                  [disabled]="isBusy('endpoint-' + e.id) || e.isChecking"
+                >
+                  <app-icon
+                    name="refresh"
+                    [size]="14"
+                    [class.spin]="isBusy('endpoint-' + e.id) || e.isChecking"
+                  />
                   {{ isBusy('endpoint-' + e.id) || e.isChecking ? 'Checking…' : 'Check now' }}
                 </button>
-                <button type="button" class="btn btn-sm btn-ghost" (click)="editingEndpoint.set({ endpoint: e })" [disabled]="isBusy('endpoint-' + e.id)">Edit</button>
-                <button type="button" class="btn btn-sm btn-danger-ghost" (click)="confirming.set('delete-endpoint-' + e.id)" [disabled]="isBusy('endpoint-' + e.id)" title="Remove endpoint">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-ghost"
+                  (click)="editingEndpoint.set({ endpoint: e })"
+                  [disabled]="isBusy('endpoint-' + e.id)"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-danger-ghost"
+                  (click)="confirming.set('delete-endpoint-' + e.id)"
+                  [disabled]="isBusy('endpoint-' + e.id)"
+                  title="Remove endpoint"
+                >
                   Remove
                 </button>
               }
@@ -235,9 +332,9 @@
           <div class="empty-row">
             <app-icon name="container" [size]="20" />
             <p>
-              No Docker endpoints yet. Add a socket proxy (<code>tcp://socket-proxy:2375</code>) or the mounted socket
-              (<code>unix:///var/run/docker.sock</code>). Docker and Podman on hosts watched over SSH are found
-              without one.
+              No Docker endpoints yet. Add a socket proxy (<code>tcp://socket-proxy:2375</code>) or
+              the mounted socket (<code>unix:///var/run/docker.sock</code>). Docker and Podman on
+              hosts watched over SSH are found without one.
             </p>
           </div>
         }
@@ -245,13 +342,18 @@
         <div class="skeleton row-skeleton"></div>
       }
       <p class="hint">
-        Only reading is needed: give a socket proxy <code>CONTAINERS=1</code> and <code>IMAGES=1</code>, and mount the
-        socket read-only. The containers are shown on the <strong>Docker</strong> page.
+        Only reading is needed: give a socket proxy <code>CONTAINERS=1</code> and
+        <code>IMAGES=1</code>, and mount the socket read-only. The containers are shown on the
+        <strong>Docker</strong> page.
       </p>
     </div>
   </section>
 </div>
 
 <app-host-dialog [data]="editingHost()" (saved)="hostSaved()" (closed)="editingHost.set(null)" />
-<app-docker-endpoint-dialog [data]="editingEndpoint()" (saved)="endpointSaved($event)" (closed)="editingEndpoint.set(null)" />
+<app-docker-endpoint-dialog
+  [data]="editingEndpoint()"
+  (saved)="endpointSaved($event)"
+  (closed)="editingEndpoint.set(null)"
+/>
 <app-ssh-key-dialog [mode]="keyDialog()" (saved)="keySaved()" (closed)="keyDialog.set(null)" />

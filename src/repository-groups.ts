@@ -1,5 +1,12 @@
 import type { RepositoryStore } from './db.ts';
-import { GROUP_NAME_MAX_LENGTH, ICON_MAX_LENGTH, iconUrls, normalizeGroupName, type RepositoryGroup, validateIcon } from './domain.ts';
+import {
+  GROUP_NAME_MAX_LENGTH,
+  ICON_MAX_LENGTH,
+  iconUrls,
+  normalizeGroupName,
+  type RepositoryGroup,
+  validateIcon,
+} from './domain.ts';
 import { problem, validationProblem } from './http.ts';
 import { body, parseId, readBody, z } from './validation.ts';
 
@@ -55,7 +62,9 @@ export function repositoryGroupRoutes({ store }: RepositoryGroupRoutesDeps) {
         return Response.json(groupDto(store.getGroup(id)!));
       },
       DELETE: (req: Bun.BunRequest<'/api/repository-groups/:id'>) =>
-        store.deleteGroup(parseId(req.params.id)) ? new Response(null, { status: 204 }) : problem(404, 'Group not found.'),
+        store.deleteGroup(parseId(req.params.id))
+          ? new Response(null, { status: 204 })
+          : problem(404, 'Group not found.'),
     },
   };
 }

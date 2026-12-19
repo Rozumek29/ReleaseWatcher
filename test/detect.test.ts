@@ -81,7 +81,9 @@ describe('app detection', () => {
 
   it('suggests the community-scripts application with its version file and update command', () => {
     const apps = detectedApps(
-      parseDetectOutput('update\tct/vaultwarden.sh\nfile\t/root/.vaultwarden\t1.34.3\nfile\t/root/.bw_web_builds\tv2025.1.0'),
+      parseDetectOutput(
+        'update\tct/vaultwarden.sh\nfile\t/root/.vaultwarden\t1.34.3\nfile\t/root/.bw_web_builds\tv2025.1.0',
+      ),
       known,
     );
     assert.deepEqual(apps, [
@@ -97,7 +99,10 @@ describe('app detection', () => {
   });
 
   it('matches the version file by the repository name when the slug differs', () => {
-    const apps = detectedApps(parseDetectOutput('update\tct/adguard.sh\nfile\t/root/.adguardhome\tv0.107.0\nfile\t/root/.x\t1'), known);
+    const apps = detectedApps(
+      parseDetectOutput('update\tct/adguard.sh\nfile\t/root/.adguardhome\tv0.107.0\nfile\t/root/.x\t1'),
+      known,
+    );
     assert.equal(apps[0]?.versionCommand, 'cat /root/.adguardhome');
     assert.equal(apps[0]?.repository, 'AdguardTeam/AdGuardHome');
   });
@@ -105,7 +110,9 @@ describe('app detection', () => {
   it('suggests /opt version files and known dot files without a community-scripts script', () => {
     const apps = detectedApps(
       parseDetectOutput(
-        ['file\t/opt/My App_version.txt\t1.0.0', 'file\t/root/.unknown\t2.0.0', 'file\t/root/.jellyfin\t10.10.0'].join('\n'),
+        ['file\t/opt/My App_version.txt\t1.0.0', 'file\t/root/.unknown\t2.0.0', 'file\t/root/.jellyfin\t10.10.0'].join(
+          '\n',
+        ),
       ),
       known,
     );

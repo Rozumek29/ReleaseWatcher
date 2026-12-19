@@ -101,18 +101,22 @@ export class HostStore {
   }
 
   keyNameExists(name: string, exceptId: number | null = null): boolean {
-    return (
-      this.db
-        .query<{ id: number }, [string]>('SELECT id FROM ssh_keys WHERE name = ? COLLATE NOCASE')
-        .all(name.trim())
-        .some((r) => r.id !== exceptId)
-    );
+    return this.db
+      .query<{ id: number }, [string]>('SELECT id FROM ssh_keys WHERE name = ? COLLATE NOCASE')
+      .all(name.trim())
+      .some((r) => r.id !== exceptId);
   }
 
   addKey(key: Pick<SshKey, 'name' | 'privateKey' | 'publicKey' | 'fingerprint'>): number {
     const result = this.db
       .query('INSERT INTO ssh_keys (name, private_key, public_key, fingerprint, created_at) VALUES (?, ?, ?, ?, ?)')
-      .run(key.name.trim(), this.secrets.encrypt(key.privateKey), key.publicKey, key.fingerprint, new Date().toISOString());
+      .run(
+        key.name.trim(),
+        this.secrets.encrypt(key.privateKey),
+        key.publicKey,
+        key.fingerprint,
+        new Date().toISOString(),
+      );
     return Number(result.lastInsertRowid);
   }
 
@@ -172,7 +176,9 @@ export class HostStore {
   /** Saves the connection fields (the type of a host never changes). */
   saveHost(host: Host): void {
     this.db
-      .query('UPDATE hosts SET name = ?, address = ?, port = ?, user = ?, ssh_key_id = ?, backup_storage = ? WHERE id = ?')
+      .query(
+        'UPDATE hosts SET name = ?, address = ?, port = ?, user = ?, ssh_key_id = ?, backup_storage = ? WHERE id = ?',
+      )
       .run(host.name.trim(), host.address, host.port, host.user, host.sshKeyId, host.backupStorage, host.id);
   }
 
@@ -196,7 +202,9 @@ export class HostStore {
   }
 
   readMeta(key: string): string | null {
-    return this.db.query<{ value: string }, [string]>('SELECT value FROM app_meta WHERE key = ?').get(key)?.value ?? null;
+    return (
+      this.db.query<{ value: string }, [string]>('SELECT value FROM app_meta WHERE key = ?').get(key)?.value ?? null
+    );
   }
 
   writeMeta(key: string, value: string): void {

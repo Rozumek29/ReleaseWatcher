@@ -1,4 +1,11 @@
-import { buildMessage, type MessageOptions, type MessagePriority, PLAIN_TEXT, renderBody, type SimpleMessage } from './message.ts';
+import {
+  buildMessage,
+  type MessageOptions,
+  type MessagePriority,
+  PLAIN_TEXT,
+  renderBody,
+  type SimpleMessage,
+} from './message.ts';
 import type { NotificationEvent } from './notifier.ts';
 import { postWithRetry, SimpleNotifier } from './simple.ts';
 import { isNameValue } from '../json.ts';
@@ -52,7 +59,11 @@ export class WebhookNotifier extends SimpleNotifier<WebhookOptions> {
     return !!this.getOptions().url;
   }
 
-  protected async send(message: SimpleMessage, options: WebhookOptions, events: readonly NotificationEvent[]): Promise<void> {
+  protected async send(
+    message: SimpleMessage,
+    options: WebhookOptions,
+    events: readonly NotificationEvent[],
+  ): Promise<void> {
     await postWithRetry(options.url!, buildWebhookPayload(events, message), {
       service: 'The webhook',
       method: options.method ?? 'POST',
@@ -62,7 +73,10 @@ export class WebhookNotifier extends SimpleNotifier<WebhookOptions> {
   }
 }
 
-export function buildWebhookPayload(events: readonly NotificationEvent[], message: SimpleMessage = buildMessage(events)): WebhookPayload {
+export function buildWebhookPayload(
+  events: readonly NotificationEvent[],
+  message: SimpleMessage = buildMessage(events),
+): WebhookPayload {
   const [only] = events;
   return {
     source: 'releasewatcher',

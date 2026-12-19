@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  output,
+  signal,
+} from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ClockService } from '../../core/clock.service';
 import { ApiService, describeError } from '../../core/api.service';
@@ -38,7 +47,9 @@ export class ConnectionsPanel implements OnInit {
   /** Inline confirmation shown in place of the actions (`delete-host-1`, `forget-host-1`, `delete-key-2`, `delete-endpoint-3`). */
   protected readonly confirming = signal<string | null>(null);
   /** Result of "Test connection" per host. */
-  protected readonly testResults = signal<ReadonlyMap<number, { ok: boolean; text: string }>>(new Map());
+  protected readonly testResults = signal<ReadonlyMap<number, { ok: boolean; text: string }>>(
+    new Map(),
+  );
   protected readonly editingHost = signal<HostDialogData | null>(null);
   protected readonly keyDialog = signal<SshKeyDialogMode | null>(null);
   protected readonly endpoints = signal<DockerEndpoint[] | null>(null);
@@ -62,7 +73,10 @@ export class ConnectionsPanel implements OnInit {
 
   protected async reload(): Promise<void> {
     try {
-      const [hosts, keys] = await Promise.all([firstValueFrom(this.api.getHosts()), firstValueFrom(this.api.getSshKeys())]);
+      const [hosts, keys] = await Promise.all([
+        firstValueFrom(this.api.getHosts()),
+        firstValueFrom(this.api.getSshKeys()),
+      ]);
       this.hosts.set(hosts);
       this.keys.set(keys);
     } catch (error) {
@@ -116,7 +130,9 @@ export class ConnectionsPanel implements OnInit {
     this.confirming.set(null);
     await this.run(`host-${host.id}`, async () => {
       await firstValueFrom(this.api.forgetHostKey(host.id));
-      this.toast.success(`Host key of ${host.name} forgotten – the next connection trusts the new one.`);
+      this.toast.success(
+        `Host key of ${host.name} forgotten – the next connection trusts the new one.`,
+      );
     });
   }
 
@@ -178,7 +194,9 @@ export class ConnectionsPanel implements OnInit {
   protected async checkEndpoint(endpoint: DockerEndpoint): Promise<void> {
     await this.run(`endpoint-${endpoint.id}`, async () => {
       const checking = await firstValueFrom(this.api.checkDockerEndpoint(endpoint.id));
-      this.endpoints.update((list) => list?.map((e) => (e.id === checking.id ? checking : e)) ?? null);
+      this.endpoints.update(
+        (list) => list?.map((e) => (e.id === checking.id ? checking : e)) ?? null,
+      );
     });
   }
 

@@ -14,7 +14,16 @@ class Host {
 }
 
 /** The dialog box in the tests; points outside it are on the backdrop. */
-const BOX = { left: 100, top: 100, right: 300, bottom: 300, width: 200, height: 200, x: 100, y: 100 };
+const BOX = {
+  left: 100,
+  top: 100,
+  right: 300,
+  bottom: 300,
+  width: 200,
+  height: 200,
+  x: 100,
+  y: 100,
+};
 const OUTSIDE = { clientX: 20, clientY: 20 };
 const INSIDE = { clientX: 150, clientY: 150 };
 
@@ -31,7 +40,12 @@ describe('BackdropClose', () => {
     const element: HTMLElement = fixture.nativeElement;
     const dialog = element.querySelector('dialog')!;
     dialog.getBoundingClientRect = () => ({ ...BOX, toJSON: () => BOX }) as DOMRect;
-    return { host: fixture.componentInstance, dialog, content: element.querySelector('p')!, keepOpen };
+    return {
+      host: fixture.componentInstance,
+      dialog,
+      content: element.querySelector('p')!,
+      keepOpen,
+    };
   }
 
   /**

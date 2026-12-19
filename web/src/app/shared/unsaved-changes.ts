@@ -31,4 +31,5 @@ export class UnsavedChanges {
 }
 
 /** Whether two form snapshots hold the same values. */
-export const sameValues = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+export const sameValues = (a: unknown, b: unknown): boolean =>
+  JSON.stringify(a) === JSON.stringify(b);

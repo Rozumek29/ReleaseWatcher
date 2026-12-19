@@ -88,7 +88,10 @@ async function fakeSmtp(options: FakeSmtpOptions = {}): Promise<{ server: Server
             return reply('502 5.5.1 not offered');
           }
           reply('220 go ahead');
-          const secure = new TLSSocket(socket, { isServer: true, secureContext: createSecureContext({ cert: TEST_CERT, key: TEST_KEY }) });
+          const secure = new TLSSocket(socket, {
+            isServer: true,
+            secureContext: createSecureContext({ cert: TEST_CERT, key: TEST_KEY }),
+          });
           socket.removeAllListeners('data');
           socket = secure;
           received.tls = true;
@@ -166,11 +169,19 @@ const headersOf = (data: string): string => data.split('\r\n\r\n')[0]!.replace(/
 describe('sendMail', () => {
   it('delivers a message with AUTH PLAIN', async () => {
     const { port, received } = await fakeSmtp({ auth: 'PLAIN LOGIN' });
-    await sendMail(smtp(port, { username: 'user', password: 'secret' }), sampleMessage({ to: ['a@example.com', 'b@example.com'] }));
+    await sendMail(
+      smtp(port, { username: 'user', password: 'secret' }),
+      sampleMessage({ to: ['a@example.com', 'b@example.com'] }),
+    );
 
     assert.equal(received.commands[0]?.startsWith('EHLO '), true);
     assert.equal(received.commands[1], `AUTH PLAIN ${Buffer.from('\0user\0secret').toString('base64')}`);
-    assert.deepEqual(received.commands.slice(2, 6), ['MAIL FROM:<rw@example.com>', 'RCPT TO:<a@example.com>', 'RCPT TO:<b@example.com>', 'DATA']);
+    assert.deepEqual(received.commands.slice(2, 6), [
+      'MAIL FROM:<rw@example.com>',
+      'RCPT TO:<a@example.com>',
+      'RCPT TO:<b@example.com>',
+      'DATA',
+    ]);
     assert.ok(received.data);
     const head = headersOf(received.data);
     assert.match(head, /^From: ReleaseWatcher <rw@example\.com>$/m);
@@ -188,7 +199,12 @@ describe('sendMail', () => {
     const { port, received } = await fakeSmtp();
     await sendMail(
       smtp(port),
-      sampleMessage({ from: 'Wächter <rw@example.com>', subject: 'Neue Version – ok', text: 'Grüße '.repeat(400), html: `<p>${'Grüße '.repeat(400)}</p>` }),
+      sampleMessage({
+        from: 'Wächter <rw@example.com>',
+        subject: 'Neue Version – ok',
+        text: 'Grüße '.repeat(400),
+        html: `<p>${'Grüße '.repeat(400)}</p>`,
+      }),
     );
     const head = headersOf(received.data!);
     assert.match(head, /^From: =\?UTF-8\?[BQ]\?.+\?= <rw@example\.com>$/m);
@@ -199,12 +215,25 @@ describe('sendMail', () => {
   it('falls back to AUTH LOGIN', async () => {
     const { port, received } = await fakeSmtp({ auth: 'LOGIN' });
     await sendMail(smtp(port, { username: 'user', password: 'secret' }), sampleMessage());
-    assert.deepEqual(received.commands.slice(1, 4), ['AUTH LOGIN', Buffer.from('user').toString('base64'), Buffer.from('secret').toString('base64')]);
+    assert.deepEqual(received.commands.slice(1, 4), [
+      'AUTH LOGIN',
+      Buffer.from('user').toString('base64'),
+      Buffer.from('secret').toString('base64'),
+    ]);
   });
 
   it('upgrades the connection with STARTTLS and verifies the certificate', async () => {
     const { port, received } = await fakeSmtp({ starttls: true, auth: 'PLAIN' });
-    await sendMail(smtp(port, { host: 'localhost', security: 'starttls', username: 'user', password: 'secret', tls: { ca: TEST_CERT } }), sampleMessage());
+    await sendMail(
+      smtp(port, {
+        host: 'localhost',
+        security: 'starttls',
+        username: 'user',
+        password: 'secret',
+        tls: { ca: TEST_CERT },
+      }),
+      sampleMessage(),
+    );
     assert.equal(received.tls, true);
     assert.equal(received.commands[1], 'STARTTLS');
     assert.equal(received.commands[2]?.startsWith('EHLO '), true);
@@ -213,7 +242,9 @@ describe('sendMail', () => {
 
   it('refuses an untrusted certificate', async () => {
     const { port } = await fakeSmtp({ starttls: true });
-    const error = await sendMail(smtp(port, { host: 'localhost', security: 'starttls' }), sampleMessage()).catch((e: unknown) => e);
+    const error = await sendMail(smtp(port, { host: 'localhost', security: 'starttls' }), sampleMessage()).catch(
+      (e: unknown) => e,
+    );
     assert.ok(error instanceof SmtpError);
     assert.match(error.message, /self.signed certificate/i);
     assert.doesNotMatch(error.message, /does not offer STARTTLS/);
@@ -234,7 +265,9 @@ describe('sendMail', () => {
 
   it('reports a rejected login without the credentials', async () => {
     const { port } = await fakeSmtp({ auth: 'PLAIN', authReply: '535 5.7.8 bad credentials' });
-    const error = await sendMail(smtp(port, { username: 'user', password: 'hunter2' }), sampleMessage()).catch((e: unknown) => e);
+    const error = await sendMail(smtp(port, { username: 'user', password: 'hunter2' }), sampleMessage()).catch(
+      (e: unknown) => e,
+    );
     assert.ok(error instanceof SmtpError);
     assert.match(error.message, /rejected the login: 535 5\.7\.8 bad credentials/);
     assert.equal(error.message.includes('hunter2'), false);
@@ -251,23 +284,50 @@ describe('sendMail', () => {
 
 describe('addresses', () => {
   it('parses senders and recipients', () => {
-    assert.deepEqual(parseAddress('ReleaseWatcher <rw@example.com>'), { name: 'ReleaseWatcher', address: 'rw@example.com' });
+    assert.deepEqual(parseAddress('ReleaseWatcher <rw@example.com>'), {
+      name: 'ReleaseWatcher',
+      address: 'rw@example.com',
+    });
     assert.deepEqual(parseAddress('rw@example.com'), { name: null, address: 'rw@example.com' });
     assert.equal(parseAddress('not an address'), null);
     assert.equal(parseAddress('a@example.com\r\nBcc: x@example.com'), null);
-    assert.deepEqual(parseRecipients('a@example.com, b@example.com;\nc@example.com'), ['a@example.com', 'b@example.com', 'c@example.com']);
+    assert.deepEqual(parseRecipients('a@example.com, b@example.com;\nc@example.com'), [
+      'a@example.com',
+      'b@example.com',
+      'c@example.com',
+    ]);
     assert.throws(() => parseRecipients('a@example.com, nope'), /"nope" is not a valid e-mail address/);
   });
 });
 
 describe('buildEmail', () => {
   const events: NotificationEvent[] = [
-    { type: 'release', release: { owner: 'acme', repository: 'widget', release: release('v1.2.3', 1), installedVersion: 'v1.2.2' } },
+    {
+      type: 'release',
+      release: { owner: 'acme', repository: 'widget', release: release('v1.2.3', 1), installedVersion: 'v1.2.2' },
+    },
     {
       type: 'container-updates',
-      updates: { vmid: 105, targetKind: 'lxc', containerName: 'cloud', apps: [{ name: 'Nextcloud', installedVersion: '29.0.1', latestVersion: '29.0.2' }], systemPackages: [] },
+      updates: {
+        vmid: 105,
+        targetKind: 'lxc',
+        containerName: 'cloud',
+        apps: [{ name: 'Nextcloud', installedVersion: '29.0.1', latestVersion: '29.0.2' }],
+        systemPackages: [],
+      },
     },
-    { type: 'update-result', result: { vmid: 105, targetKind: 'lxc', containerName: 'cloud', kind: 'app-update', appName: 'Nextcloud', succeeded: false, detail: 'Update failed – exit code 1' } },
+    {
+      type: 'update-result',
+      result: {
+        vmid: 105,
+        targetKind: 'lxc',
+        containerName: 'cloud',
+        kind: 'app-update',
+        appName: 'Nextcloud',
+        succeeded: false,
+        detail: 'Update failed – exit code 1',
+      },
+    },
   ];
 
   it('builds a single notification', () => {
@@ -294,8 +354,14 @@ describe('buildEmail', () => {
 describe('EmailNotifier', () => {
   it('is enabled only with a server, a sender and recipients', () => {
     const server = smtp(25);
-    assert.equal(new EmailNotifier({ server, from: 'rw@example.com', to: ['a@example.com'], maxBodyLength: 100 }).isEnabled, true);
-    assert.equal(new EmailNotifier({ server: null, from: 'rw@example.com', to: ['a@example.com'], maxBodyLength: 100 }).isEnabled, false);
+    assert.equal(
+      new EmailNotifier({ server, from: 'rw@example.com', to: ['a@example.com'], maxBodyLength: 100 }).isEnabled,
+      true,
+    );
+    assert.equal(
+      new EmailNotifier({ server: null, from: 'rw@example.com', to: ['a@example.com'], maxBodyLength: 100 }).isEnabled,
+      false,
+    );
     assert.equal(new EmailNotifier({ server, from: null, to: ['a@example.com'], maxBodyLength: 100 }).isEnabled, false);
     assert.equal(new EmailNotifier({ server, from: 'rw@example.com', to: [], maxBodyLength: 100 }).isEnabled, false);
   });
@@ -321,13 +387,36 @@ describe('EmailNotifier', () => {
   });
 
   it('refuses an invalid sender address', async () => {
-    const notifier = new EmailNotifier({ server: smtp(25), from: 'nope', to: ['a@example.com'], maxBodyLength: 100, send: async () => undefined });
-    await assert.rejects(notifier.notify({ owner: 'acme', repository: 'widget', release: release('v1', 1) }), /Invalid sender address "nope"/);
+    const notifier = new EmailNotifier({
+      server: smtp(25),
+      from: 'nope',
+      to: ['a@example.com'],
+      maxBodyLength: 100,
+      send: async () => undefined,
+    });
+    await assert.rejects(
+      notifier.notify({ owner: 'acme', repository: 'widget', release: release('v1', 1) }),
+      /Invalid sender address "nope"/,
+    );
   });
 
   it('builds a mail about new Docker images', () => {
     const mail = buildEmail(
-      [{ type: 'docker-updates', docker: { images: [{ image: 'postgres:16', installedVersion: '16.4', latestVersion: null, containers: [{ name: 'db', source: 'CT 101' }] }] } }],
+      [
+        {
+          type: 'docker-updates',
+          docker: {
+            images: [
+              {
+                image: 'postgres:16',
+                installedVersion: '16.4',
+                latestVersion: null,
+                containers: [{ name: 'db', source: 'CT 101' }],
+              },
+            ],
+          },
+        },
+      ],
       { maxBodyLength: 1000, publicUrl: 'https://rw.example.com' },
     );
     assert.equal(mail.subject, 'New Docker image: postgres:16');

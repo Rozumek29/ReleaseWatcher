@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { ClockService } from '../../core/clock.service';
@@ -6,7 +14,10 @@ import { HomeAssistantConnection } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { Icon } from '../../shared/icon';
 import { RelativeTimePipe } from '../../shared/relative-time.pipe';
-import { HomeAssistantConnectionDialog, HomeAssistantConnectionDialogData } from './home-assistant-connection.dialog';
+import {
+  HomeAssistantConnectionDialog,
+  HomeAssistantConnectionDialogData,
+} from './home-assistant-connection.dialog';
 
 /** While a connection is being read, the list reloads this often. */
 const POLL_MS = 2000;
@@ -70,7 +81,9 @@ export class HomeAssistantConnections implements OnInit {
   protected async check(connection: HomeAssistantConnection): Promise<void> {
     await this.run(connection.id, async () => {
       const checking = await firstValueFrom(this.api.checkHomeAssistantConnection(connection.id));
-      this.connections.update((list) => list?.map((c) => (c.id === checking.id ? checking : c)) ?? null);
+      this.connections.update(
+        (list) => list?.map((c) => (c.id === checking.id ? checking : c)) ?? null,
+      );
     });
   }
 

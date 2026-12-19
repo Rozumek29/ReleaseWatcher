@@ -30,7 +30,10 @@ function fakeFetch(routes: Record<string, () => Response>): { fetch: typeof fetc
 }
 
 const json = (value: unknown, headers: Record<string, string> = {}, status = 200) =>
-  new Response(JSON.stringify(value), { status, headers: { 'content-type': 'application/json;charset=utf-8', ...headers } });
+  new Response(JSON.stringify(value), {
+    status,
+    headers: { 'content-type': 'application/json;charset=utf-8', ...headers },
+  });
 
 const codeberg: RepositoryRef = { provider: 'gitea', host: 'codeberg.org', owner: 'forgejo', name: 'forgejo' };
 const gitlab: RepositoryRef = { provider: 'gitlab', host: 'gitlab.com', owner: 'group/sub', name: 'project' };
@@ -54,8 +57,28 @@ describe('GiteaReleaseSource', () => {
               created_at: '2026-11-20T09:00:00+01:00',
               author: { login: 'forgejo-release', avatar_url: 'https://codeberg.org/avatars/1' },
             },
-            { tag_name: 'v16.0.0-rc1', name: '', html_url: 'x', body: '', draft: false, prerelease: true, published_at: '2026-11-21T00:00:00Z', created_at: null, author: null },
-            { tag_name: 'v99', name: null, html_url: 'x', body: null, draft: true, prerelease: false, published_at: null, created_at: null, author: null },
+            {
+              tag_name: 'v16.0.0-rc1',
+              name: '',
+              html_url: 'x',
+              body: '',
+              draft: false,
+              prerelease: true,
+              published_at: '2026-11-21T00:00:00Z',
+              created_at: null,
+              author: null,
+            },
+            {
+              tag_name: 'v99',
+              name: null,
+              html_url: 'x',
+              body: null,
+              draft: true,
+              prerelease: false,
+              published_at: null,
+              created_at: null,
+              author: null,
+            },
           ],
           { etag: '"e1"' },
         ),
@@ -87,7 +110,8 @@ describe('GiteaReleaseSource', () => {
   it('finds a repository only when the API answers with JSON', async () => {
     const { fetch } = fakeFetch({
       [api]: () => json({ full_name: 'forgejo/forgejo' }),
-      'https://codeberg.org/api/v1/repos/forgejo/html': () => new Response('<html>', { headers: { 'content-type': 'text/html' } }),
+      'https://codeberg.org/api/v1/repos/forgejo/html': () =>
+        new Response('<html>', { headers: { 'content-type': 'text/html' } }),
     });
     const source = new GiteaReleaseSource({ releasesPerPage: 10, fetch });
     assert.equal(await source.repositoryExists(codeberg), true);
@@ -120,8 +144,23 @@ describe('GitLabReleaseSource', () => {
             author: { username: 'maintainer', avatar_url: 'https://gitlab.com/a.png' },
             _links: { self: 'https://gitlab.com/group/sub/project/-/releases/v2.0.0' },
           },
-          { tag_name: 'v2.1.0-rc.1', name: 'Release candidate', description: null, created_at: '2026-11-21T00:00:00Z', released_at: null, author: null },
-          { tag_name: 'v3.0.0', name: null, description: '', created_at: '2026-11-21T00:00:00Z', released_at: '2027-01-01T00:00:00Z', upcoming_release: true, author: null },
+          {
+            tag_name: 'v2.1.0-rc.1',
+            name: 'Release candidate',
+            description: null,
+            created_at: '2026-11-21T00:00:00Z',
+            released_at: null,
+            author: null,
+          },
+          {
+            tag_name: 'v3.0.0',
+            name: null,
+            description: '',
+            created_at: '2026-11-21T00:00:00Z',
+            released_at: '2027-01-01T00:00:00Z',
+            upcoming_release: true,
+            author: null,
+          },
         ]),
     });
     const source = new GitLabReleaseSource({ releasesPerPage: 10, fetch });
@@ -130,9 +169,30 @@ describe('GitLabReleaseSource', () => {
     assert.deepEqual(
       releases.map((r) => [r.tag, r.name, r.isPrerelease, r.publishedAt, r.htmlUrl, r.authorLogin]),
       [
-        ['v2.0.0', null, false, '2026-11-20T00:00:00.000Z', 'https://gitlab.com/group/sub/project/-/releases/v2.0.0', 'maintainer'],
-        ['v2.1.0-rc.1', 'Release candidate', true, '2026-11-21T00:00:00.000Z', 'https://gitlab.com/group/sub/project/-/releases/v2.1.0-rc.1', null],
-        ['v3.0.0', null, true, '2027-01-01T00:00:00.000Z', 'https://gitlab.com/group/sub/project/-/releases/v3.0.0', null],
+        [
+          'v2.0.0',
+          null,
+          false,
+          '2026-11-20T00:00:00.000Z',
+          'https://gitlab.com/group/sub/project/-/releases/v2.0.0',
+          'maintainer',
+        ],
+        [
+          'v2.1.0-rc.1',
+          'Release candidate',
+          true,
+          '2026-11-21T00:00:00.000Z',
+          'https://gitlab.com/group/sub/project/-/releases/v2.1.0-rc.1',
+          null,
+        ],
+        [
+          'v3.0.0',
+          null,
+          true,
+          '2027-01-01T00:00:00.000Z',
+          'https://gitlab.com/group/sub/project/-/releases/v3.0.0',
+          null,
+        ],
       ],
     );
     assert.equal(calls[0]?.headers.get('private-token'), 'glpat-x');
@@ -169,7 +229,12 @@ describe('GitHubReleaseSource', () => {
         }),
       [`${base}/releases/latest`]: () => json(dto('v4.0.20.3014', false, '2026-09-16T16:39:36Z')),
     });
-    const source = new GitHubReleaseSource({ apiBaseUrl: 'https://api.github.com', token: null, releasesPerPage: 2, fetch });
+    const source = new GitHubReleaseSource({
+      apiBaseUrl: 'https://api.github.com',
+      token: null,
+      releasesPerPage: 2,
+      fetch,
+    });
     const result = await source.getRecentReleases(sonarr, null);
     assert.deepEqual(
       result.releases.map((r) => [r.tag, r.isPrerelease]),
@@ -189,19 +254,40 @@ describe('GitHubReleaseSource', () => {
         json([dto('v5.0.0.3041', true, '2026-11-22T16:09:21Z'), dto('v4.0.20.3014', false, '2026-09-16T16:39:36Z')]),
       [`${base}/releases?per_page=3`]: () => json([dto('v5.0.0.3041', true, '2026-11-22T16:09:21Z')]),
     });
-    const full = new GitHubReleaseSource({ apiBaseUrl: 'https://api.github.com', token: null, releasesPerPage: 2, fetch });
+    const full = new GitHubReleaseSource({
+      apiBaseUrl: 'https://api.github.com',
+      token: null,
+      releasesPerPage: 2,
+      fetch,
+    });
     assert.equal((await full.getRecentReleases(sonarr, null)).releases.length, 2);
-    const short = new GitHubReleaseSource({ apiBaseUrl: 'https://api.github.com', token: null, releasesPerPage: 3, fetch });
+    const short = new GitHubReleaseSource({
+      apiBaseUrl: 'https://api.github.com',
+      token: null,
+      releasesPerPage: 3,
+      fetch,
+    });
     assert.equal((await short.getRecentReleases(sonarr, null)).releases.length, 1);
-    assert.deepEqual(calls.map((c) => c.url.slice(base.length)), ['/releases?per_page=2', '/releases?per_page=3']);
+    assert.deepEqual(
+      calls.map((c) => c.url.slice(base.length)),
+      ['/releases?per_page=2', '/releases?per_page=3'],
+    );
   });
 
   it('keeps only the pre-releases when the repository has no stable release', async () => {
     const { fetch } = fakeFetch({
       [`${base}/releases?per_page=1`]: () => json([dto('v5.0.0.3041', true, '2026-11-22T16:09:21Z')]),
     });
-    const source = new GitHubReleaseSource({ apiBaseUrl: 'https://api.github.com', token: null, releasesPerPage: 1, fetch });
-    assert.deepEqual((await source.getRecentReleases(sonarr, null)).releases.map((r) => r.tag), ['v5.0.0.3041']);
+    const source = new GitHubReleaseSource({
+      apiBaseUrl: 'https://api.github.com',
+      token: null,
+      releasesPerPage: 1,
+      fetch,
+    });
+    assert.deepEqual(
+      (await source.getRecentReleases(sonarr, null)).releases.map((r) => r.tag),
+      ['v5.0.0.3041'],
+    );
   });
 });
 
@@ -209,7 +295,10 @@ describe('ProviderReleaseSource', () => {
   it('asks the source of the repository provider; only GitHub has advisories', async () => {
     const github = new FakeSource();
     const gitea = new FakeSource();
-    const gitlabSource: ReleaseSource = { repositoryExists: async () => true, getRecentReleases: gitea.getRecentReleases.bind(gitea) };
+    const gitlabSource: ReleaseSource = {
+      repositoryExists: async () => true,
+      getRecentReleases: gitea.getRecentReleases.bind(gitea),
+    };
     const source = new ProviderReleaseSource({ github, gitea, gitlab: gitlabSource, web: new FakeSource() });
 
     await source.getRecentReleases(codeberg, null);
@@ -237,9 +326,17 @@ describe('tags', () => {
   it('reads GitHub tags without dates, linking their tag pages', async () => {
     const { fetch, calls } = fakeFetch({
       'https://api.github.com/repos/truenas/middleware/tags?per_page=100': () =>
-        json(truenasTags.map((name) => ({ name, commit: { sha: 'x' } })), { etag: '"t1"' }),
+        json(
+          truenasTags.map((name) => ({ name, commit: { sha: 'x' } })),
+          { etag: '"t1"' },
+        ),
     });
-    const source = new GitHubReleaseSource({ apiBaseUrl: 'https://api.github.com', token: 'ghp', releasesPerPage: 10, fetch });
+    const source = new GitHubReleaseSource({
+      apiBaseUrl: 'https://api.github.com',
+      token: 'ghp',
+      releasesPerPage: 10,
+      fetch,
+    });
     const result = await source.getRecentReleases({ ...truenas, releaseSource: 'tags' }, null);
     assert.equal(result.order, 'version');
     assert.equal(result.etag, '"t1"');
@@ -267,7 +364,7 @@ describe('tags', () => {
     assert.deepEqual(
       result.releases.map((r) => [r.tag, r.htmlUrl, r.body, r.publishedAt]),
       [
-        ['v15.0.1', 'https://codeberg.org/forgejo/forgejo/src/tag/v15.0.1', 'Release','2026-11-20T09:00:00.000Z'],
+        ['v15.0.1', 'https://codeberg.org/forgejo/forgejo/src/tag/v15.0.1', 'Release', '2026-11-20T09:00:00.000Z'],
         ['feature/x', 'https://codeberg.org/forgejo/forgejo/src/tag/feature/x', null, ''],
       ],
     );
@@ -295,13 +392,29 @@ describe('tags', () => {
       notModified: false,
       order: 'version',
     });
-    const fromTags = await applyVersionPattern(result(truenasTags), { ...truenas, releaseSource: 'tags', versionPattern: '^TS-(.+)$' });
+    const fromTags = await applyVersionPattern(result(truenasTags), {
+      ...truenas,
+      releaseSource: 'tags',
+      versionPattern: '^TS-(.+)$',
+    });
     assert.deepEqual(
       fromTags.releases.map((r) => [r.tag, r.isPrerelease]),
-      [['27.0.0-RC.1', true], ['26.0.0-BETA.3', true], ['25.10.8', false], ['25.10.7', false]],
+      [
+        ['27.0.0-RC.1', true],
+        ['26.0.0-BETA.3', true],
+        ['25.10.8', false],
+        ['25.10.7', false],
+      ],
     );
-    const fromReleases = await applyVersionPattern(result(truenasTags), { ...truenas, releaseSource: 'releases', versionPattern: '^TS-' });
-    assert.deepEqual(fromReleases.releases.map((r) => r.tag), ['TS-27.0.0-RC.1', 'TS-26.0.0-BETA.3', 'TS-25.10.8', 'TS-25.10.7']);
+    const fromReleases = await applyVersionPattern(result(truenasTags), {
+      ...truenas,
+      releaseSource: 'releases',
+      versionPattern: '^TS-',
+    });
+    assert.deepEqual(
+      fromReleases.releases.map((r) => r.tag),
+      ['TS-27.0.0-RC.1', 'TS-26.0.0-BETA.3', 'TS-25.10.8', 'TS-25.10.7'],
+    );
     const unchanged = result(truenasTags);
     assert.equal(await applyVersionPattern(unchanged, { ...truenas, versionPattern: null }), unchanged);
   });
@@ -309,9 +422,17 @@ describe('tags', () => {
   it('applies the pattern through ProviderReleaseSource', async () => {
     const gitea = new FakeSource();
     gitea.releases = [release('v1.0.0', 1), release('nightly-5', 2)];
-    const source = new ProviderReleaseSource({ github: new FakeSource(), gitea, gitlab: new FakeSource(), web: new FakeSource() });
+    const source = new ProviderReleaseSource({
+      github: new FakeSource(),
+      gitea,
+      gitlab: new FakeSource(),
+      web: new FakeSource(),
+    });
     const result = await source.getRecentReleases({ ...codeberg, versionPattern: '^v' }, null);
-    assert.deepEqual(result.releases.map((r) => r.tag), ['v1.0.0']);
+    assert.deepEqual(
+      result.releases.map((r) => r.tag),
+      ['v1.0.0'],
+    );
     assert.equal(result.order, 'date');
   });
 });
@@ -333,7 +454,10 @@ describe('tags review fixes', () => {
     });
     assert.deepEqual(
       result.releases.map((r) => [r.tag, r.isPrerelease]),
-      [['2.0.0-rc1', true], ['2.0.0', false]],
+      [
+        ['2.0.0-rc1', true],
+        ['2.0.0', false],
+      ],
     );
     // The group ends before the suffix (not directly followed by it): the tag's suffix is still kept.
     const major = await applyVersionPattern(fetched(['v2.0.0-rc1', 'v2.0.0']), {
@@ -343,29 +467,48 @@ describe('tags review fixes', () => {
     });
     assert.deepEqual(
       major.releases.map((r) => [r.tag, r.isPrerelease]),
-      [['2-rc1', true], ['2', false]],
+      [
+        ['2-rc1', true],
+        ['2', false],
+      ],
     );
   });
 
   it('keeps only tags that look like versions when there is no pattern', async () => {
     const result = await applyVersionPattern(
-      fetched(['build-20231010', '2024-01-15', 'docs-2026', 'nightly', 'v1.2.3', 'TS-25.10.8', 'v2.5.0p21+security', 'TrueNAS-9.10.2-U5']),
+      fetched([
+        'build-20231010',
+        '2024-01-15',
+        'docs-2026',
+        'nightly',
+        'v1.2.3',
+        'TS-25.10.8',
+        'v2.5.0p21+security',
+        'TrueNAS-9.10.2-U5',
+      ]),
       { ...ref, releaseSource: 'tags', versionPattern: null },
     );
-    assert.deepEqual(result.releases.map((r) => r.tag), ['v1.2.3', 'TS-25.10.8', 'v2.5.0p21+security', 'TrueNAS-9.10.2-U5']);
+    assert.deepEqual(
+      result.releases.map((r) => r.tag),
+      ['v1.2.3', 'TS-25.10.8', 'v2.5.0p21+security', 'TrueNAS-9.10.2-U5'],
+    );
   });
 
   it('retries GitLab tags without order_by on an older instance', async () => {
     const { fetch, calls } = fakeFetch({
       'https://gitlab.com/api/v4/projects/group%2Fsub%2Fproject/repository/tags?per_page=100&order_by=version': () =>
         json({ message: 'order_by does not have a valid value' }, {}, 400),
-      'https://gitlab.com/api/v4/projects/group%2Fsub%2Fproject/repository/tags?per_page=100': () => json([{ name: 'v1.0.0' }]),
+      'https://gitlab.com/api/v4/projects/group%2Fsub%2Fproject/repository/tags?per_page=100': () =>
+        json([{ name: 'v1.0.0' }]),
     });
     const result = await new GitLabReleaseSource({ releasesPerPage: 10, fetch }).getRecentReleases(
       { ...gitlab, releaseSource: 'tags' },
       null,
     );
-    assert.deepEqual(result.releases.map((r) => r.tag), ['v1.0.0']);
+    assert.deepEqual(
+      result.releases.map((r) => r.tag),
+      ['v1.0.0'],
+    );
     assert.equal(calls.length, 2);
   });
 });

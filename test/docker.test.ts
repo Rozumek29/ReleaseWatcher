@@ -6,7 +6,17 @@ import { RepositoryStore } from '../src/db.ts';
 import { DockerStore } from '../src/docker/store.ts';
 import { silentLogger } from '../src/log.ts';
 import { SettingsService } from '../src/settings.ts';
-import { addProxmoxHost, digest, engineContainer, FakeEngine, FakeRegistry, FakeShell, FakeSource, RecordingNotifier, release } from './helpers.ts';
+import {
+  addProxmoxHost,
+  digest,
+  engineContainer,
+  FakeEngine,
+  FakeRegistry,
+  FakeShell,
+  FakeSource,
+  RecordingNotifier,
+  release,
+} from './helpers.ts';
 
 interface ContainerView {
   id: number;
@@ -46,7 +56,11 @@ describe('docker API', () => {
     return { status: response.status, json: () => JSON.parse(text), text };
   };
 
-  const overview = async () => (await request('GET', '/api/docker')).json() as { endpoints: { id: number; engine: string | null; lastError: string | null }[]; containers: ContainerView[] };
+  const overview = async () =>
+    (await request('GET', '/api/docker')).json() as {
+      endpoints: { id: number; engine: string | null; lastError: string | null }[];
+      containers: ContainerView[];
+    };
   const container = async (name: string) => (await overview()).containers.find((c) => c.name === name)!;
 
   /** Adds an endpoint and waits for its first check. */
@@ -62,7 +76,10 @@ describe('docker API', () => {
     engine = new FakeEngine();
     registry = new FakeRegistry();
     shell = new FakeShell()
-      .on(/^pct list /, { output: 'VMID       Status     Lock         Name\n101        running                 docker\n---releasewatcher-qm---\n' })
+      .on(/^pct list /, {
+        output:
+          'VMID       Status     Lock         Name\n101        running                 docker\n---releasewatcher-qm---\n',
+      })
       .on(/^pct status 101$/, { output: 'status: running\n' });
     source = new FakeSource();
     notifier = new RecordingNotifier();
@@ -95,8 +112,16 @@ describe('docker API', () => {
     const endpoint = await addEndpoint('tcp://socket-proxy');
     assert.equal(endpoint.url, 'tcp://socket-proxy:2375');
     assert.deepEqual(engineUrls, ['tcp://socket-proxy:2375']);
-    const list = (await request('GET', '/api/docker/endpoints')).json() as { id: number; url: string; engine: string | null; isChecking: boolean }[];
-    assert.deepEqual(list.map((e) => [e.id, e.url, e.isChecking]), [[endpoint.id, 'tcp://socket-proxy:2375', false]]);
+    const list = (await request('GET', '/api/docker/endpoints')).json() as {
+      id: number;
+      url: string;
+      engine: string | null;
+      isChecking: boolean;
+    }[];
+    assert.deepEqual(
+      list.map((e) => [e.id, e.url, e.isChecking]),
+      [[endpoint.id, 'tcp://socket-proxy:2375', false]],
+    );
     assert.ok(list[0]!.engine);
   });
 
@@ -115,7 +140,9 @@ describe('docker API', () => {
   it('lists containers with versions from tags and labels, grouped by compose project', async () => {
     engine.listing.containers = [
       engineContainer('web', 'nginx:1.27.3', { labels: { 'com.docker.compose.project': 'site' } }),
-      engineContainer('db', 'postgres:16', { labels: { 'org.opencontainers.image.version': '16.4', 'com.docker.compose.project': 'site' } }),
+      engineContainer('db', 'postgres:16', {
+        labels: { 'org.opencontainers.image.version': '16.4', 'com.docker.compose.project': 'site' },
+      }),
       engineContainer('local', 'myapp:dev'),
     ];
     await addEndpoint();
@@ -132,8 +159,15 @@ describe('docker API', () => {
   });
 
   it('resolves a latest digest to its version tag and reports a newer image of the same tag', async () => {
-    registry.set('docker.io/searxng/searxng', { latest: digest('b'), '2024.11.20': digest('b'), '2024.11.1': digest('a'), '2024.10.1': digest('9') });
-    engine.listing.containers = [engineContainer('searxng', 'searxng/searxng:latest', { repoDigests: [`searxng/searxng@${digest('a')}`] })];
+    registry.set('docker.io/searxng/searxng', {
+      latest: digest('b'),
+      '2024.11.20': digest('b'),
+      '2024.11.1': digest('a'),
+      '2024.10.1': digest('9'),
+    });
+    engine.listing.containers = [
+      engineContainer('searxng', 'searxng/searxng:latest', { repoDigests: [`searxng/searxng@${digest('a')}`] }),
+    ];
     await addEndpoint();
     const searxng = await container('searxng');
     assert.equal(searxng.installedVersion, '2024.11.1');
@@ -148,7 +182,11 @@ describe('docker API', () => {
   });
 
   it('reports each newer image of a tag once', async () => {
-    registry.set('docker.io/searxng/searxng', { latest: digest('b'), '2024.11.20': digest('b'), '2024.11.1': digest('a') });
+    registry.set('docker.io/searxng/searxng', {
+      latest: digest('b'),
+      '2024.11.20': digest('b'),
+      '2024.11.1': digest('a'),
+    });
     registry.set('docker.io/library/nginx', { '1.27': digest('1') });
     engine.listing.containers = [
       engineContainer('searxng', 'searxng/searxng:latest', { repoDigests: [`searxng/searxng@${digest('a')}`] }),
@@ -156,7 +194,16 @@ describe('docker API', () => {
     ];
     const endpoint = await addEndpoint();
     assert.deepEqual(notifier.dockerSent, [
-      { images: [{ image: 'searxng/searxng:latest', installedVersion: '2024.11.1', latestVersion: '2024.11.20', containers: [{ name: 'searxng', source: 'NAS' }] }] },
+      {
+        images: [
+          {
+            image: 'searxng/searxng:latest',
+            installedVersion: '2024.11.1',
+            latestVersion: '2024.11.20',
+            containers: [{ name: 'searxng', source: 'NAS' }],
+          },
+        ],
+      },
     ]);
 
     const check = async () => {
@@ -178,7 +225,10 @@ describe('docker API', () => {
 
     registry.set('docker.io/library/nginx', { '1.27': digest('3') });
     await check();
-    assert.deepEqual(notifier.dockerSent[1]?.images.map((i) => i.image), ['nginx:1.27']);
+    assert.deepEqual(
+      notifier.dockerSent[1]?.images.map((i) => i.image),
+      ['nginx:1.27'],
+    );
   });
 
   it('shows the exact versions of a moving version tag such as 17-alpine', async () => {
@@ -190,7 +240,9 @@ describe('docker API', () => {
       '17.6-alpine3.22': digest('a'),
       '18.1-alpine': digest('c'),
     });
-    engine.listing.containers = [engineContainer('db', 'postgres:17-alpine', { repoDigests: [`postgres@${digest('a')}`] })];
+    engine.listing.containers = [
+      engineContainer('db', 'postgres:17-alpine', { repoDigests: [`postgres@${digest('a')}`] }),
+    ];
     await addEndpoint();
     const db = await container('db');
     assert.equal(db.installedVersion, '17.6-alpine3.22');
@@ -209,7 +261,9 @@ describe('docker API', () => {
   });
 
   it('keeps going when the registry fails', async () => {
-    engine.listing.containers = [engineContainer('app', 'ghcr.io/owner/private:latest', { repoDigests: [`ghcr.io/owner/private@${digest('a')}`] })];
+    engine.listing.containers = [
+      engineContainer('app', 'ghcr.io/owner/private:latest', { repoDigests: [`ghcr.io/owner/private@${digest('a')}`] }),
+    ];
     await addEndpoint();
     const app_ = await container('app');
     assert.equal(app_.registry.state, 'unknown');
@@ -279,7 +333,11 @@ describe('docker API', () => {
     assert.equal(dto.installedVersionSource, 'manual');
     assert.match(dto.installedVersionError, /hidden or no longer linked/);
     const choose = () =>
-      request('PUT', `/api/repositories/${repo.id}`, { includePrereleases: false, isEnabled: true, installedVersionApp: { kind: 'docker', id: app_.id } });
+      request('PUT', `/api/repositories/${repo.id}`, {
+        includePrereleases: false,
+        isEnabled: true,
+        installedVersionApp: { kind: 'docker', id: app_.id },
+      });
     assert.equal((await choose()).status, 400);
     await request('PUT', `/api/docker/containers/${app_.id}`, { ignored: false });
     assert.equal((await repository()).installedVersionSource, 'manual'); // shown again, but not chosen again by itself
@@ -359,7 +417,10 @@ describe('docker API', () => {
   });
 
   it('keeps ignored containers ignored when they are re-created', async () => {
-    engine.listing.containers = [engineContainer('web', 'nginx:1.27'), engineContainer('old', 'nginx:1.25', { labels: { 'releasewatcher.ignore': 'true' } })];
+    engine.listing.containers = [
+      engineContainer('web', 'nginx:1.27'),
+      engineContainer('old', 'nginx:1.25', { labels: { 'releasewatcher.ignore': 'true' } }),
+    ];
     const endpoint = await addEndpoint();
     assert.equal((await container('old')).ignored, true);
     const web = await container('web');
@@ -369,7 +430,13 @@ describe('docker API', () => {
     engine.listing.containers = [];
     await request('POST', `/api/docker/endpoints/${endpoint.id}/check`);
     await app.docker.idle();
-    assert.deepEqual((await overview()).containers.map((c) => [c.name, c.present]), [['old', false], ['web', false]]);
+    assert.deepEqual(
+      (await overview()).containers.map((c) => [c.name, c.present]),
+      [
+        ['old', false],
+        ['web', false],
+      ],
+    );
     engine.listing.containers = [engineContainer('web', 'nginx:1.27', { id: 'new'.padEnd(64, '1') })];
     await request('POST', `/api/docker/endpoints/${endpoint.id}/check`);
     await app.docker.idle();
@@ -411,7 +478,12 @@ describe('docker API', () => {
     assert.equal(vw.installedVersion, '1.32.0');
     assert.equal(vw.registry.state, 'up-to-date');
 
-    const off = await request('PUT', `/api/targets/${added.id}`, { name: target.name, isEnabled: true, packagesEnabled: true, dockerEnabled: false });
+    const off = await request('PUT', `/api/targets/${added.id}`, {
+      name: target.name,
+      isEnabled: true,
+      packagesEnabled: true,
+      dockerEnabled: false,
+    });
     assert.equal(off.json().docker.enabled, false);
     assert.deepEqual((await overview()).containers, []);
     // Switched off: the next check does not list containers.
@@ -422,7 +494,10 @@ describe('docker API', () => {
   });
 
   it('keeps a failed listing out of the target error', async () => {
-    shell.on(/command -v docker/, { exitCode: 1, output: 'permission denied while trying to connect to the Docker daemon socket' });
+    shell.on(/command -v docker/, {
+      exitCode: 1,
+      output: 'permission denied while trying to connect to the Docker daemon socket',
+    });
     const added = (await request('POST', '/api/targets', { vmid: 101 })).json();
     await app.containers.wait(added.id);
     const target = (await request('GET', `/api/targets/${added.id}`)).json();
@@ -432,7 +507,10 @@ describe('docker API', () => {
 
   it('counts containers with updates in the status', async () => {
     registry.set('docker.io/library/nginx', { latest: digest('b') });
-    engine.listing.containers = [engineContainer('web', 'nginx', { repoDigests: [`nginx@${digest('a')}`] }), engineContainer('db', 'postgres:16')];
+    engine.listing.containers = [
+      engineContainer('web', 'nginx', { repoDigests: [`nginx@${digest('a')}`] }),
+      engineContainer('db', 'postgres:16'),
+    ];
     await addEndpoint();
     const status = (await request('GET', '/api/status')).json();
     assert.deepEqual(status.docker, { total: 2, updatesAvailable: 1 });

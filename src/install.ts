@@ -46,7 +46,9 @@ export async function setUpService(command: ServiceCommand, options: ServiceSetu
     return 1;
   }
   if (command === 'install' && !options.compiled) {
-    stderr('--install works only with the release executable (releasewatcher-<version>-linux-*), not with `bun src/main.ts`.');
+    stderr(
+      '--install works only with the release executable (releasewatcher-<version>-linux-*), not with `bun src/main.ts`.',
+    );
     return 1;
   }
   const dir = mkdtempSync(join(tmpdir(), 'releasewatcher-setup-'));

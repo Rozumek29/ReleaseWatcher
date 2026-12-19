@@ -17,7 +17,9 @@ describe('ContainerSettingsDialog', () => {
 
   const open = async (
     value: Container,
-    repositories: object[] = [{ id: 3, fullName: 'dani-garcia/vaultwarden', lastSeenTag: '1.32.0' }],
+    repositories: object[] = [
+      { id: 3, fullName: 'dani-garcia/vaultwarden', lastSeenTag: '1.32.0' },
+    ],
   ) => {
     await TestBed.configureTestingModule({
       imports: [ContainerSettingsDialog],
@@ -46,7 +48,9 @@ describe('ContainerSettingsDialog', () => {
     expect(backup.value).toBe('default');
     backup.value = 'no';
     backup.dispatchEvent(new Event('change'));
-    const startSwitch = el.querySelector<HTMLButtonElement>('[role=switch][aria-label="Start temporarily when stopped"]')!;
+    const startSwitch = el.querySelector<HTMLButtonElement>(
+      '[role=switch][aria-label="Start temporarily when stopped"]',
+    )!;
     expect(startSwitch.getAttribute('aria-checked')).toBe('false');
     startSwitch.click();
     await settle(fixture);
@@ -76,7 +80,11 @@ describe('ContainerSettingsDialog', () => {
       vmid: 111,
       name: 'ha',
       packagesEnabled: false,
-      homeAssistant: homeAssistant({ url: 'http://ha:8123', hasToken: true, tokenMasked: 'eyJh…abcd' }),
+      homeAssistant: homeAssistant({
+        url: 'http://ha:8123',
+        hasToken: true,
+        tokenMasked: 'eyJh…abcd',
+      }),
     });
     const { fixture, el } = await open(vm);
     expect(el.querySelector<HTMLInputElement>('#ct-ha-url')!.value).toBe('http://ha:8123');
@@ -95,7 +103,9 @@ describe('ContainerSettingsDialog', () => {
     await settle(fixture);
 
     // A new token is sent; "Remove" sends null; installing can be switched off (check only).
-    el.querySelector<HTMLButtonElement>('[role=switch][aria-label="Install Home Assistant updates from ReleaseWatcher"]')!.click();
+    el.querySelector<HTMLButtonElement>(
+      '[role=switch][aria-label="Install Home Assistant updates from ReleaseWatcher"]',
+    )!.click();
     type(el, '#ct-ha-token', 'new-token');
     await settle(fixture);
     el.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
@@ -105,7 +115,9 @@ describe('ContainerSettingsDialog', () => {
     request.flush(vm);
     await settle(fixture);
 
-    [...el.querySelectorAll<HTMLButtonElement>('.input-with-action button')].find((b) => b.textContent?.trim() === 'Remove')!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('.input-with-action button')]
+      .find((b) => b.textContent?.trim() === 'Remove')!
+      .click();
     await settle(fixture);
     el.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
     request = http.expectOne('/api/targets/1');
@@ -133,7 +145,9 @@ describe('ContainerSettingsDialog', () => {
   it('explains the guest agent for a virtual machine and leaves out resources', async () => {
     const { fixture, el } = await open(container({ kind: 'vm', vmid: 137, name: 'debian' }));
 
-    expect(el.querySelector('#ct-settings-title')?.textContent).toContain('Virtual machine settings');
+    expect(el.querySelector('#ct-settings-title')?.textContent).toContain(
+      'Virtual machine settings',
+    );
     expect(el.querySelector('.head-text p')?.textContent).toContain('VM 137');
     expect(el.textContent).toContain('qemu-guest-agent');
     expect(el.textContent).toContain('qm start');
@@ -191,7 +205,9 @@ describe('ContainerSettingsDialog', () => {
     link.click();
     expect(focus).toHaveBeenCalled();
 
-    [...el.querySelectorAll<HTMLButtonElement>('.app-form-actions button')].find((b) => b.textContent?.includes('Cancel'))!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('.app-form-actions button')]
+      .find((b) => b.textContent?.includes('Cancel'))!
+      .click();
     await settle(fixture);
     expect(note()).toBeNull();
   });
@@ -199,7 +215,9 @@ describe('ContainerSettingsDialog', () => {
   it('adds an application whose latest version comes from a watched repository', async () => {
     const { fixture, el } = await open(container({ apps: [] }));
 
-    [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Add application'))!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => b.textContent?.includes('Add application'))!
+      .click();
     await settle(fixture);
     type(el, '#app-name', 'Vaultwarden');
     type(el, '#app-version', 'cat /opt/vw_version.txt');
@@ -209,10 +227,14 @@ describe('ContainerSettingsDialog', () => {
     repo.selectedIndex = 1;
     repo.dispatchEvent(new Event('change'));
     type(el, '#app-update', 'update');
-    el.querySelector<HTMLButtonElement>('[role=switch][aria-label="Use a terminal (TTY)"]')!.click();
+    el.querySelector<HTMLButtonElement>(
+      '[role=switch][aria-label="Use a terminal (TTY)"]',
+    )!.click();
     await settle(fixture);
 
-    [...el.querySelectorAll<HTMLButtonElement>('.app-form-actions button')].find((b) => b.textContent?.includes('Add application'))!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('.app-form-actions button')]
+      .find((b) => b.textContent?.includes('Add application'))!
+      .click();
     const request = http.expectOne('/api/targets/1/apps');
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({
@@ -235,18 +257,39 @@ describe('ContainerSettingsDialog', () => {
   it('lists the watched repositories of an application alphabetically', async () => {
     const { fixture, el } = await open(container({ apps: [] }), [
       { id: 1, provider: 'github', fullName: 'Sonarr/Sonarr', name: 'Sonarr', lastSeenTag: null },
-      { id: 2, provider: 'web', fullName: 'web/example', name: 'example.com app', lastSeenTag: null },
-      { id: 3, provider: 'github', fullName: 'dani-garcia/vaultwarden', name: 'vaultwarden', lastSeenTag: null },
+      {
+        id: 2,
+        provider: 'web',
+        fullName: 'web/example',
+        name: 'example.com app',
+        lastSeenTag: null,
+      },
+      {
+        id: 3,
+        provider: 'github',
+        fullName: 'dani-garcia/vaultwarden',
+        name: 'vaultwarden',
+        lastSeenTag: null,
+      },
       { id: 4, provider: 'github', fullName: 'Radarr/Radarr', name: 'Radarr', lastSeenTag: null },
     ]);
 
-    [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Add application'))!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => b.textContent?.includes('Add application'))!
+      .click();
     await settle(fixture);
     type(el, '#app-source', 'repository');
     await settle(fixture);
 
-    const options = [...el.querySelectorAll<HTMLOptionElement>('#app-repo option')].slice(1).map((o) => o.textContent?.trim());
-    expect(options).toEqual(['dani-garcia/vaultwarden', 'example.com app', 'Radarr/Radarr', 'Sonarr/Sonarr']);
+    const options = [...el.querySelectorAll<HTMLOptionElement>('#app-repo option')]
+      .slice(1)
+      .map((o) => o.textContent?.trim());
+    expect(options).toEqual([
+      'dani-garcia/vaultwarden',
+      'example.com app',
+      'Radarr/Radarr',
+      'Sonarr/Sonarr',
+    ]);
   });
 
   it('takes the installed version by hand only without a version command', async () => {
@@ -259,7 +302,9 @@ describe('ContainerSettingsDialog', () => {
     expect(el.querySelector<HTMLInputElement>('#app-installed')!.value).toBe('1.30.0');
     type(el, '#app-installed', ' 1.31.0 ');
 
-    [...el.querySelectorAll<HTMLButtonElement>('.app-form-actions button')].find((b) => b.textContent?.includes('Save application'))!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('.app-form-actions button')]
+      .find((b) => b.textContent?.includes('Save application'))!
+      .click();
     const request = http.expectOne(`/api/targets/1/apps/${base.id}`);
     expect(request.request.body.installedVersion).toBe('1.31.0');
     request.flush({ ...base, versionCommand: null, installedVersion: '1.31.0' });
@@ -271,7 +316,9 @@ describe('ContainerSettingsDialog', () => {
     type(el, '#app-version', 'cat /opt/vw_version.txt');
     await settle(fixture);
     expect(el.querySelector('#app-installed')).toBeNull();
-    [...el.querySelectorAll<HTMLButtonElement>('.app-form-actions button')].find((b) => b.textContent?.includes('Save application'))!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('.app-form-actions button')]
+      .find((b) => b.textContent?.includes('Save application'))!
+      .click();
     const second = http.expectOne(`/api/targets/1/apps/${base.id}`);
     expect('installedVersion' in second.request.body).toBe(false);
     second.flush(base);
@@ -281,8 +328,11 @@ describe('ContainerSettingsDialog', () => {
   it('edits an application in place and keeps the list sorted by name', async () => {
     const base = container().apps[0]!;
     const app = (id: number, name: string) => ({ ...base, id, name });
-    const { fixture, el } = await open(container({ apps: [app(1, 'Alpha'), app(2, 'Beta'), app(3, 'Gamma')] }));
-    const names = () => [...el.querySelectorAll('.app-row strong')].map((s) => s.textContent?.trim());
+    const { fixture, el } = await open(
+      container({ apps: [app(1, 'Alpha'), app(2, 'Beta'), app(3, 'Gamma')] }),
+    );
+    const names = () =>
+      [...el.querySelectorAll('.app-row strong')].map((s) => s.textContent?.trim());
 
     el.querySelector<HTMLButtonElement>('[aria-label="Edit Beta"]')!.click();
     await settle(fixture);
@@ -294,7 +344,9 @@ describe('ContainerSettingsDialog', () => {
     expect(el.querySelector<HTMLInputElement>('#app-name')!.value).toBe('Beta');
 
     type(el, '#app-name', 'Zeta');
-    [...el.querySelectorAll<HTMLButtonElement>('.app-form-actions button')].find((b) => b.textContent?.includes('Save application'))!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('.app-form-actions button')]
+      .find((b) => b.textContent?.includes('Save application'))!
+      .click();
     const request = http.expectOne('/api/targets/1/apps/2');
     expect(request.request.body.name).toBe('Zeta');
     request.flush(app(2, 'Zeta'));
@@ -306,7 +358,9 @@ describe('ContainerSettingsDialog', () => {
   it('detects applications and adds one, watching its repository first', async () => {
     const { fixture, el } = await open(container({ apps: [] }));
     const button = (text: string) =>
-      [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes(text))!;
+      [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+        b.textContent?.includes(text),
+      )!;
 
     button('Detect applications').click();
     await settle(fixture);
@@ -341,11 +395,16 @@ describe('ContainerSettingsDialog', () => {
     expect(found.textContent).toContain('(watched when added)');
     expect(found.querySelector('.badge')?.textContent).toContain('Added');
 
-    [...found.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === 'Add')!.click();
+    [...found.querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => b.textContent?.trim() === 'Add')!
+      .click();
     await settle(fixture);
     const watch = http.expectOne('/api/repositories');
     expect(watch.request.method).toBe('POST');
-    expect(watch.request.body).toEqual({ repository: 'immich-app/immich', includePrereleases: false });
+    expect(watch.request.body).toEqual({
+      repository: 'immich-app/immich',
+      includePrereleases: false,
+    });
     watch.flush({ id: 7, fullName: 'immich-app/immich', lastSeenTag: 'v1.131.0' });
     await settle(fixture);
 
@@ -368,7 +427,9 @@ describe('ContainerSettingsDialog', () => {
 
   it('shows why applications could not be detected', async () => {
     const { fixture, el } = await open(container({ apps: [] }));
-    [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Detect applications'))!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => b.textContent?.includes('Detect applications'))!
+      .click();
     http
       .expectOne('/api/targets/1/detect-apps')
       .flush(
@@ -382,18 +443,23 @@ describe('ContainerSettingsDialog', () => {
 
   it('shows validation errors of an application', async () => {
     const { fixture, el } = await open(container({ apps: [] }));
-    [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Add application'))!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => b.textContent?.includes('Add application'))!
+      .click();
     await settle(fixture);
     type(el, '#app-name', 'X');
     type(el, '#app-source', 'command');
     await settle(fixture);
-    [...el.querySelectorAll<HTMLButtonElement>('.app-form-actions button')].find((b) => b.textContent?.includes('Add application'))!.click();
-    http
-      .expectOne('/api/targets/1/apps')
-      .flush(
-        { status: 400, errors: { latestCommand: ['Enter a command that prints the latest version.'] } },
-        { status: 400, statusText: 'Bad Request' },
-      );
+    [...el.querySelectorAll<HTMLButtonElement>('.app-form-actions button')]
+      .find((b) => b.textContent?.includes('Add application'))!
+      .click();
+    http.expectOne('/api/targets/1/apps').flush(
+      {
+        status: 400,
+        errors: { latestCommand: ['Enter a command that prints the latest version.'] },
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
     await settle(fixture);
     expect(el.querySelector('.app-form .save-error')?.textContent).toContain('latest version');
   });

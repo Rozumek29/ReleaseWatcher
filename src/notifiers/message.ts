@@ -86,7 +86,10 @@ function releaseMessage(n: ReleaseNotification): SimpleMessage {
     lines.push({ text: `Installed: ${n.installedVersion} → ${release.tag}` });
   }
   return {
-    title: !release.name || release.name === release.tag ? `${repo} ${release.tag}` : `${repo} ${release.tag} – ${release.name}`,
+    title:
+      !release.name || release.name === release.tag
+        ? `${repo} ${release.tag}`
+        : `${repo} ${release.tag} – ${release.name}`,
     url: release.htmlUrl,
     urlLabel: 'Open release',
     sections: [{ heading: null, lines }],
@@ -98,7 +101,8 @@ function releaseMessage(n: ReleaseNotification): SimpleMessage {
 
 function vulnerabilityMessage(n: VulnerabilityNotification): SimpleMessage {
   const { advisory } = n;
-  const severity = advisory.cvssScore !== null ? `${severityLabel(n)} (CVSS ${advisory.cvssScore.toFixed(1)})` : severityLabel(n);
+  const severity =
+    advisory.cvssScore !== null ? `${severityLabel(n)} (CVSS ${advisory.cvssScore.toFixed(1)})` : severityLabel(n);
   const impact = installedImpact(n);
   const versions = affectedVersions(n);
   const serious = advisory.severity === 'critical' || advisory.severity === 'high';
@@ -247,11 +251,15 @@ function digestMessage(events: readonly NotificationEvent[], options: MessageOpt
 
 function machinesLink(options: MessageOptions): Pick<SimpleMessage, 'url' | 'urlLabel'> {
   // PUBLIC_URL is normalised to an origin (no trailing slash) by the config.
-  return options.publicUrl ? { url: `${options.publicUrl}/machines`, urlLabel: 'Open machines' } : { url: null, urlLabel: null };
+  return options.publicUrl
+    ? { url: `${options.publicUrl}/machines`, urlLabel: 'Open machines' }
+    : { url: null, urlLabel: null };
 }
 
 function dockerLink(options: MessageOptions): Pick<SimpleMessage, 'url' | 'urlLabel'> {
-  return options.publicUrl ? { url: `${options.publicUrl}/docker`, urlLabel: 'Open Docker' } : { url: null, urlLabel: null };
+  return options.publicUrl
+    ? { url: `${options.publicUrl}/docker`, urlLabel: 'Open Docker' }
+    : { url: null, urlLabel: null };
 }
 
 // --- Rendering ---
@@ -329,7 +337,8 @@ export const SLACK_MRKDWN: MessageFormat = {
  * that do not fit are left out ("… and N more"), then the release notes get the room that is left. Markup is never cut.
  */
 export function renderBody(message: SimpleMessage, format: MessageFormat, maxLength: number): string {
-  const link = message.url && message.urlLabel && format.mainLink ? format.mainLink(message.urlLabel, message.url) : null;
+  const link =
+    message.url && message.urlLabel && format.mainLink ? format.mainLink(message.urlLabel, message.url) : null;
   // Room for the main link and an "… and N more" line.
   const budget = maxLength - (link ? link.length + 2 : 0) - 40;
   const blocks: string[] = [];
@@ -342,7 +351,8 @@ export function renderBody(message: SimpleMessage, format: MessageFormat, maxLen
     const lines: string[] = [];
     for (const line of section.lines) {
       const text = format.escape(line.text);
-      const rendered = format.inlineLinks && line.url ? `• ${format.link(text, line.url)}` : section.heading ? `• ${text}` : text;
+      const rendered =
+        format.inlineLinks && line.url ? `• ${format.link(text, line.url)}` : section.heading ? `• ${text}` : text;
       const candidate = [...(head ? [head] : []), ...lines, rendered].join('\n');
       if (omitted > 0 || used + added(candidate) > budget) {
         omitted++;

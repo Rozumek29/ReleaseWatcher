@@ -15,7 +15,14 @@ import {
   xmlSelector,
   type WebSourceConfig,
 } from '../src/web-source/domain.ts';
-import { decodeEntities, extractReleases, parseDate, plainText, prepareXml, resolveLink } from '../src/web-source/extract.ts';
+import {
+  decodeEntities,
+  extractReleases,
+  parseDate,
+  plainText,
+  prepareXml,
+  resolveLink,
+} from '../src/web-source/extract.ts';
 
 const fixture = (name: string): Promise<string> => Bun.file(`${import.meta.dir}/fixtures/web-source/${name}`).text();
 
@@ -80,10 +87,7 @@ describe('extractReleases – real pages', () => {
     );
     assert.equal(releases[0]?.version, '25.04.2.6');
     assert.ok(releases[0]?.publishedAt?.startsWith('2025-10-'));
-    assert.equal(
-      releases[0]?.url,
-      'https://www.truenas.com/docs/scale/25.04/gettingstarted/scalereleasenotes/#250426',
-    );
+    assert.equal(releases[0]?.url, 'https://www.truenas.com/docs/scale/25.04/gettingstarted/scalereleasenotes/#250426');
   });
 
   it('finds versions in the text of a page with the text format (TrueNAS)', async () => {
@@ -206,12 +210,21 @@ describe('extractReleases – HTML and XML', () => {
 
   it('keeps a feed item without a pattern when its title holds a dotted version; drops bad dates and javascript: links', async () => {
     const releases = await extractReleases(await fixture('atom.xml'), config({ ...ATOM_PRESET }), null);
-    assert.deepEqual(releases[2], { version: 'Roadmap for 2027.1', title: 'Roadmap for 2027.1', publishedAt: null, url: null });
+    assert.deepEqual(releases[2], {
+      version: 'Roadmap for 2027.1',
+      title: 'Roadmap for 2027.1',
+      publishedAt: null,
+      url: null,
+    });
   });
 
   it('skips texts without a dotted version when there is no pattern', async () => {
-    const html = '<a class="t">28 Nightlies</a><a class="t">27-RC.1</a><a class="t">25.10.8</a><a class="t">22.02.4 (Angelfish)</a>';
-    assert.deepEqual(versions(await extractReleases(html, config({ version: '.t' }), null)), ['25.10.8', '22.02.4 (Angelfish)']);
+    const html =
+      '<a class="t">28 Nightlies</a><a class="t">27-RC.1</a><a class="t">25.10.8</a><a class="t">22.02.4 (Angelfish)</a>';
+    assert.deepEqual(versions(await extractReleases(html, config({ version: '.t' }), null)), [
+      '25.10.8',
+      '22.02.4 (Angelfish)',
+    ]);
   });
 
   it('selects namespaced XML elements with a colon or a dash', async () => {
@@ -329,11 +342,20 @@ describe('selectors and paths', () => {
 
   it('splits selector lists and scopes them to the items', () => {
     assert.deepEqual(splitSelectorList('a, b[x="1,2"], :not(c, d)'), ['a', 'b[x="1,2"]', ':not(c, d)']);
-    assert.equal(scopedSelector('item, entry', 'updated, > published'), 'item updated, item > published, entry updated, entry > published');
+    assert.equal(
+      scopedSelector('item, entry', 'updated, > published'),
+      'item updated, item > published, entry updated, entry > published',
+    );
   });
 
   it('parses and evaluates JSON paths', () => {
-    assert.deepEqual(parseJsonPath('a.b[0][*].c'), [{ key: 'a' }, { key: 'b' }, { index: 0 }, { any: true }, { key: 'c' }]);
+    assert.deepEqual(parseJsonPath('a.b[0][*].c'), [
+      { key: 'a' },
+      { key: 'b' },
+      { index: 0 },
+      { any: true },
+      { key: 'c' },
+    ]);
     assert.deepEqual(parseJsonPath('[*].tag_name'), [{ any: true }, { key: 'tag_name' }]);
     for (const invalid of ['', 'a..b', 'a[x]', 'a[', '.']) assert.equal(parseJsonPath(invalid), null, invalid);
     const data = { a: [{ v: 1 }, { v: 2 }, { w: 3 }] };
@@ -390,17 +412,29 @@ describe('validateWebSource', () => {
 
   it('requires a valid pattern for the text format', () => {
     assert.match(validateWebSource(config({ format: 'text' }), null)?.pattern?.[0] ?? '', /version pattern/);
-    assert.match(validateWebSource(config({ format: 'text' }), '(a')?.pattern?.[0] ?? '', /not a valid regular expression/);
+    assert.match(
+      validateWebSource(config({ format: 'text' }), '(a')?.pattern?.[0] ?? '',
+      /not a valid regular expression/,
+    );
   });
 
   it('checks selectors and paths', () => {
-    assert.match(validateWebSource(config({ version: 'a[' }), null)?.version?.[0] ?? '', /version selector is not supported/);
+    assert.match(
+      validateWebSource(config({ version: 'a[' }), null)?.version?.[0] ?? '',
+      /version selector is not supported/,
+    );
     assert.match(validateWebSource(config({ version: '> a' }), null)?.version?.[0] ?? '', /not supported/);
     assert.equal(validateWebSource(config({ items: 'li', version: '> a' }), null), null);
     assert.match(validateWebSource(config({ items: 'li', date: 'a::before' }), null)?.date?.[0] ?? '', /date selector/);
     assert.deepEqual(Object.keys(validateWebSource(config({ items: 'li[', version: 'a' }), null) ?? {}), ['items']);
-    assert.match(validateWebSource(config({ format: 'json', version: 'a..b' }), null)?.version?.[0] ?? '', /path is not valid/);
-    assert.match(validateWebSource(config({ items: ' ', version: 'p' }), null)?.items?.[0] ?? '', /Enter the items selector/);
+    assert.match(
+      validateWebSource(config({ format: 'json', version: 'a..b' }), null)?.version?.[0] ?? '',
+      /path is not valid/,
+    );
+    assert.match(
+      validateWebSource(config({ items: ' ', version: 'p' }), null)?.items?.[0] ?? '',
+      /Enter the items selector/,
+    );
     assert.match(validateWebSource(config({ version: 'p'.repeat(501) }), null)?.version?.[0] ?? '', /at most 500/);
     assert.match(
       validateWebSource({ ...config(), format: 'yaml' as WebSourceConfig['format'] }, null)?.format?.[0] ?? '',

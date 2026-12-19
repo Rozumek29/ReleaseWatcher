@@ -27,7 +27,10 @@ const out = join(root, 'release', name);
 const binaryName = (target: string) => `${name}-${target.replace(/^bun-/, '')}`;
 
 if (!args.includes('--skip-build')) {
-  const result = Bun.spawnSync([process.execPath, 'run', 'build'], { cwd: root, stdio: ['inherit', 'inherit', 'inherit'] });
+  const result = Bun.spawnSync([process.execPath, 'run', 'build'], {
+    cwd: root,
+    stdio: ['inherit', 'inherit', 'inherit'],
+  });
   if (result.exitCode !== 0) process.exit(result.exitCode ?? 1);
 }
 

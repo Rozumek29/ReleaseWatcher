@@ -29,7 +29,10 @@ describe('HTTP API', () => {
       method,
       ...(payload === undefined
         ? {}
-        : { body: typeof payload === 'string' ? payload : JSON.stringify(payload), headers: { 'content-type': 'application/json' } }),
+        : {
+            body: typeof payload === 'string' ? payload : JSON.stringify(payload),
+            headers: { 'content-type': 'application/json' },
+          }),
     });
     const body = await response.text();
     return { statusCode: response.status, headers: response.headers, body, json: () => JSON.parse(body) };
@@ -63,25 +66,43 @@ describe('HTTP API', () => {
 
   afterEach(() => app.close());
 
-  const add = (repository: string) =>
-    inject({ method: 'POST', url: '/api/repositories', payload: { repository } });
+  const add = (repository: string) => inject({ method: 'POST', url: '/api/repositories', payload: { repository } });
 
   it('lists security advisories with their impact on the installed version', async () => {
-    source.advisories = [advisory('GHSA-old1-0000-0000', 1, '< 0.5.0'), advisory('GHSA-new1-0000-0000', 2, '< 1.0.0', { severity: 'critical' })];
+    source.advisories = [
+      advisory('GHSA-old1-0000-0000', 1, '< 0.5.0'),
+      advisory('GHSA-new1-0000-0000', 2, '< 1.0.0', { severity: 'critical' }),
+    ];
     const created = (await add('acme/widget')).json();
     // The first fetch only sets the baseline – no notifications.
     assert.equal(notifier.vulnerabilitiesSent.length, 0);
-    assert.deepEqual(created.advisories, { total: 2, affecting: 0, highestSeverity: 'critical', checkedAt: created.advisories.checkedAt, error: null });
+    assert.deepEqual(created.advisories, {
+      total: 2,
+      affecting: 0,
+      highestSeverity: 'critical',
+      checkedAt: created.advisories.checkedAt,
+      error: null,
+    });
 
-    await inject({ method: 'PUT', url: `/api/repositories/${created.id}`, payload: { includePrereleases: false, isEnabled: true, installedVersionUrl: 'https://widget.lan/version' } });
+    await inject({
+      method: 'PUT',
+      url: `/api/repositories/${created.id}`,
+      payload: { includePrereleases: false, isEnabled: true, installedVersionUrl: 'https://widget.lan/version' },
+    });
     const repo = (await inject(`/api/repositories/${created.id}`)).json();
     assert.equal(repo.installedVersion, '0.9.0');
-    assert.deepEqual([repo.advisories.total, repo.advisories.affecting, repo.advisories.highestSeverity], [2, 1, 'critical']);
+    assert.deepEqual(
+      [repo.advisories.total, repo.advisories.affecting, repo.advisories.highestSeverity],
+      [2, 1, 'critical'],
+    );
 
     const list = (await inject(`/api/repositories/${created.id}/advisories`)).json();
     assert.deepEqual(
       list.map((a: { id: string; affectsInstalled: boolean | null }) => [a.id, a.affectsInstalled]),
-      [['GHSA-new1-0000-0000', true], ['GHSA-old1-0000-0000', false]],
+      [
+        ['GHSA-new1-0000-0000', true],
+        ['GHSA-old1-0000-0000', false],
+      ],
     );
     assert.equal(list[0].vulnerabilities[0].patchedVersions, '2.0.0');
     assert.equal((await inject('/api/repositories/999/advisories')).statusCode, 404);
@@ -134,7 +155,11 @@ describe('HTTP API', () => {
       }),
     );
     const created = (await add('acme/widget')).json();
-    await inject({ method: 'PUT', url: `/api/repositories/${created.id}`, payload: { includePrereleases: false, isEnabled: true, installedVersionUrl: 'https://widget.lan/version' } });
+    await inject({
+      method: 'PUT',
+      url: `/api/repositories/${created.id}`,
+      payload: { includePrereleases: false, isEnabled: true, installedVersionUrl: 'https://widget.lan/version' },
+    });
 
     type Item = { id: string; affectsInstalled: boolean | null; severity: string; publishedAt: string };
     const rank = { critical: 4, high: 3, medium: 2, low: 1, unknown: 0 } as Record<string, number>;
@@ -148,7 +173,11 @@ describe('HTTP API', () => {
         assert.equal(page.total, 12);
         assert.equal(page.overview.affecting, 6);
         // A new advisory between two pages must not shift or repeat rows of the following pages.
-        store.saveAdvisory(created.id, advisory('GHSA-zzzz-0000-0000', 30, '< 1.0.0', { severity: 'critical' }), new Date());
+        store.saveAdvisory(
+          created.id,
+          advisory('GHSA-zzzz-0000-0000', 30, '< 1.0.0', { severity: 'critical' }),
+          new Date(),
+        );
         first = false;
       } else {
         assert.equal(page.total, null);
@@ -165,23 +194,40 @@ describe('HTTP API', () => {
         rank[b.severity]! - rank[a.severity]! ||
         Date.parse(b.publishedAt) - Date.parse(a.publishedAt),
     );
-    assert.deepEqual(seen.map((a) => a.id), sorted.map((a) => a.id));
+    assert.deepEqual(
+      seen.map((a) => a.id),
+      sorted.map((a) => a.id),
+    );
 
     // Filters and search run in SQLite; the counts above the list ignore them.
     const affectingCritical = (await inject('/api/advisories?impact=affecting&severity=critical')).json();
     // Even ones are low/medium, so only the advisory added meanwhile is critical and affects 0.9.0.
-    assert.deepEqual(affectingCritical.items.map((a: Item) => a.id), ['GHSA-zzzz-0000-0000']);
+    assert.deepEqual(
+      affectingCritical.items.map((a: Item) => a.id),
+      ['GHSA-zzzz-0000-0000'],
+    );
     assert.equal(affectingCritical.total, 1);
     assert.equal(affectingCritical.overview.total, 13);
     assert.equal(affectingCritical.overview.critical, 1);
     const unaffected = (await inject('/api/advisories?impact=unaffected&source=github')).json();
     assert.equal(unaffected.total, 6);
-    assert.deepEqual((await inject('/api/advisories?q=POLLUTION')).json().items.map((a: Item) => a.id), ['GHSA-0007-0000-0000']);
+    assert.deepEqual(
+      (await inject('/api/advisories?q=POLLUTION')).json().items.map((a: Item) => a.id),
+      ['GHSA-0007-0000-0000'],
+    );
     assert.equal((await inject('/api/advisories?q=acme/wid')).json().total, 13);
     assert.equal((await inject('/api/advisories?q=100%25')).json().total, 0);
     assert.equal((await inject('/api/advisories?source=osv')).json().total, 0);
 
-    for (const query of ['impact=maybe', 'severity=huge', 'source=nvd', 'limit=0', 'limit=500', 'limit=abc', 'cursor=bm9wZQ']) {
+    for (const query of [
+      'impact=maybe',
+      'severity=huge',
+      'source=nvd',
+      'limit=0',
+      'limit=500',
+      'limit=abc',
+      'cursor=bm9wZQ',
+    ]) {
       assert.equal((await inject(`/api/advisories?${query}`)).statusCode, 400, query);
     }
   });
@@ -193,7 +239,10 @@ describe('HTTP API', () => {
 
     const containers = new ContainerStore(store.database, store.secretBox);
     const container = containers.add(addProxmoxHost(store).id, 101, 'widget');
-    for (const [name, version] of [['Widget', '0.4.0'], ['Widget (staging)', '1.2.0']] as const) {
+    for (const [name, version] of [
+      ['Widget', '0.4.0'],
+      ['Widget (staging)', '1.2.0'],
+    ] as const) {
       const linked = containers.addApp(container.id, {
         name,
         versionCommand: 'cat /opt/widget/version',
@@ -214,8 +263,15 @@ describe('HTTP API', () => {
 
     const all = (await inject('/api/advisories')).json().items;
     assert.deepEqual(
-      all.map((a: { id: string; affectsInstalled: boolean | null; affectedVersions: string[] }) => [a.id, a.affectsInstalled, a.affectedVersions]),
-      [['GHSA-new1-0000-0000', true, ['0.4.0']], ['GHSA-old1-0000-0000', true, ['0.4.0']]],
+      all.map((a: { id: string; affectsInstalled: boolean | null; affectedVersions: string[] }) => [
+        a.id,
+        a.affectsInstalled,
+        a.affectedVersions,
+      ]),
+      [
+        ['GHSA-new1-0000-0000', true, ['0.4.0']],
+        ['GHSA-old1-0000-0000', true, ['0.4.0']],
+      ],
     );
     assert.deepEqual(all[0].repository.installedVersions, ['0.4.0', '1.2.0']);
     assert.deepEqual((await inject('/api/status')).json().advisories, { total: 2, affecting: 2 });
@@ -227,7 +283,10 @@ describe('HTTP API', () => {
     assert.match(refreshed.headers.get('content-type') ?? '', /^application\/json/);
     assert.deepEqual(
       refreshed.json().items.map((a: { id: string; affectsInstalled: boolean | null }) => [a.id, a.affectsInstalled]),
-      [['GHSA-new1-0000-0000', true], ['GHSA-old1-0000-0000', false]],
+      [
+        ['GHSA-new1-0000-0000', true],
+        ['GHSA-old1-0000-0000', false],
+      ],
     );
     assert.equal((await inject('/api/repositories')).json()[0].advisories.affecting, 1);
     assert.deepEqual((await inject('/api/status')).json().advisories, { total: 2, affecting: 1 });
@@ -250,7 +309,11 @@ describe('HTTP API', () => {
     const created = (await add('acme/widget')).json();
     assert.equal(created.osvEcosystem, null);
     const put = (payload: object) =>
-      inject({ method: 'PUT', url: `/api/repositories/${created.id}`, payload: { includePrereleases: false, isEnabled: true, ...payload } });
+      inject({
+        method: 'PUT',
+        url: `/api/repositories/${created.id}`,
+        payload: { includePrereleases: false, isEnabled: true, ...payload },
+      });
 
     const half = await put({ osvEcosystem: 'npm' });
     assert.equal(half.statusCode, 400);
@@ -269,7 +332,11 @@ describe('HTTP API', () => {
     assert.equal(created.icon, null);
     assert.deepEqual(created.iconUrls, []);
     const put = (payload: object) =>
-      inject({ method: 'PUT', url: `/api/repositories/${created.id}`, payload: { includePrereleases: false, isEnabled: true, ...payload } });
+      inject({
+        method: 'PUT',
+        url: `/api/repositories/${created.id}`,
+        payload: { includePrereleases: false, isEnabled: true, ...payload },
+      });
 
     const shorthand = (await put({ icon: ' sh:frigate-light ' })).json();
     assert.equal(shorthand.icon, 'sh:frigate-light');
@@ -302,13 +369,19 @@ describe('HTTP API', () => {
     const gadget = (await add('acme/gadget')).json();
     assert.equal(widget.groupId, null);
     const put = (id: number, payload: object) =>
-      inject({ method: 'PUT', url: `/api/repositories/${id}`, payload: { includePrereleases: false, isEnabled: true, ...payload } });
+      inject({
+        method: 'PUT',
+        url: `/api/repositories/${id}`,
+        payload: { includePrereleases: false, isEnabled: true, ...payload },
+      });
     const groups = async () => (await inject('/api/repository-groups')).json();
 
     // A new name creates the group; the same name in another case joins it.
     const grouped = (await put(widget.id, { groupName: '  Home   lab ' })).json();
     assert.equal((await put(gadget.id, { groupName: 'home lab' })).json().groupId, grouped.groupId);
-    assert.deepEqual(await groups(), [{ id: grouped.groupId, name: 'Home lab', icon: null, iconUrls: [], repositoryCount: 2 }]);
+    assert.deepEqual(await groups(), [
+      { id: grouped.groupId, name: 'Home lab', icon: null, iconUrls: [], repositoryCount: 2 },
+    ]);
     // Omitted = keep.
     assert.equal((await put(widget.id, {})).json().groupId, grouped.groupId);
     assert.equal((await put(widget.id, { groupName: 'x'.repeat(61) })).statusCode, 400);
@@ -320,7 +393,10 @@ describe('HTTP API', () => {
     assert.equal(renamed.json().iconUrls[0], 'https://cdn.jsdelivr.net/gh/selfhst/icons/svg/proxmox.svg');
     assert.equal((await inject({ method: 'PUT', url: groupUrl, payload: { icon: 'logo.png' } })).statusCode, 400);
     assert.equal((await inject({ method: 'PUT', url: groupUrl, payload: { name: ' ' } })).statusCode, 400);
-    assert.equal((await inject({ method: 'PUT', url: '/api/repository-groups/999', payload: { name: 'X' } })).statusCode, 404);
+    assert.equal(
+      (await inject({ method: 'PUT', url: '/api/repository-groups/999', payload: { name: 'X' } })).statusCode,
+      404,
+    );
     // Omitted icon = keep, null = the folder again.
     assert.equal((await inject({ method: 'PUT', url: groupUrl, payload: { name: 'Lab' } })).json().icon, 'sh:proxmox');
 
@@ -332,7 +408,10 @@ describe('HTTP API', () => {
 
     // A group disappears with its last repository; removing a group keeps its repositories.
     await put(widget.id, { groupName: null });
-    assert.deepEqual((await groups()).map((g: { name: string }) => g.name), ['Media']);
+    assert.deepEqual(
+      (await groups()).map((g: { name: string }) => g.name),
+      ['Media'],
+    );
     const media = (await groups())[0].id;
     assert.equal((await inject({ method: 'DELETE', url: `/api/repository-groups/${media}` })).statusCode, 204);
     assert.deepEqual(await groups(), []);
@@ -428,7 +507,10 @@ describe('HTTP API', () => {
     const codeberg = await add('https://codeberg.org/forgejo/forgejo');
     assert.equal(codeberg.statusCode, 201);
     const body = codeberg.json();
-    assert.deepEqual([body.provider, body.host, body.owner, body.name, body.fullName], ['gitea', 'codeberg.org', 'forgejo', 'forgejo', 'codeberg.org/forgejo/forgejo']);
+    assert.deepEqual(
+      [body.provider, body.host, body.owner, body.name, body.fullName],
+      ['gitea', 'codeberg.org', 'forgejo', 'forgejo', 'codeberg.org/forgejo/forgejo'],
+    );
     assert.equal(body.url, 'https://codeberg.org/forgejo/forgejo');
     assert.equal(body.avatarUrl, 'https://codeberg.org/user/avatar/forgejo/64');
     assert.equal(body.lastSeenTag, 'v1');
@@ -442,7 +524,10 @@ describe('HTTP API', () => {
     assert.equal(detected.statusCode, 201);
     assert.equal(detected.json().provider, 'gitlab');
     assert.equal(detected.json().avatarUrl, null);
-    assert.deepEqual(source.asked.slice(0, 2).map((r) => r.provider), ['gitea', 'gitlab']);
+    assert.deepEqual(
+      source.asked.slice(0, 2).map((r) => r.provider),
+      ['gitea', 'gitlab'],
+    );
     const chosen = await inject({
       method: 'POST',
       url: '/api/repositories',
@@ -454,7 +539,11 @@ describe('HTTP API', () => {
     const missing = await add('https://git.example.com/me/missing');
     assert.equal(missing.statusCode, 400);
     assert.match(missing.json().errors.repository[0], /not found on Gitea\/Forgejo or GitLab \(git\.example\.com\)/);
-    const notGithub = await inject({ method: 'POST', url: '/api/repositories', payload: { repository: 'git.lan/me/x', provider: 'github' } });
+    const notGithub = await inject({
+      method: 'POST',
+      url: '/api/repositories',
+      payload: { repository: 'git.lan/me/x', provider: 'github' },
+    });
     assert.equal(notGithub.statusCode, 400);
 
     const list = (await inject('/api/repositories')).json();
@@ -514,8 +603,15 @@ describe('HTTP API', () => {
     assert.deepEqual([repo.releaseSource, repo.versionPattern, repo.lastSeenTag], ['tags', '^TS-(.+)$', '25.10.8']);
 
     // Omitted = keep.
-    const kept = await inject({ method: 'PUT', url: `/api/repositories/${repo.id}`, payload: { includePrereleases: false, isEnabled: true } });
-    assert.deepEqual([kept.json().releaseSource, kept.json().versionPattern, kept.json().lastSeenTag], ['tags', '^TS-(.+)$', '25.10.8']);
+    const kept = await inject({
+      method: 'PUT',
+      url: `/api/repositories/${repo.id}`,
+      payload: { includePrereleases: false, isEnabled: true },
+    });
+    assert.deepEqual(
+      [kept.json().releaseSource, kept.json().versionPattern, kept.json().lastSeenTag],
+      ['tags', '^TS-(.+)$', '25.10.8'],
+    );
 
     const badPut = await inject({
       method: 'PUT',
@@ -581,7 +677,11 @@ describe('HTTP API', () => {
     assert.equal(status.poller.cron, '*/5 * * * *');
     assert.equal(status.advisoryPoller.cron, '@daily');
 
-    const cleared = await inject({ method: 'PUT', url: '/api/settings', payload: { releaseCheckCron: null, advisoryCheckCron: null } });
+    const cleared = await inject({
+      method: 'PUT',
+      url: '/api/settings',
+      payload: { releaseCheckCron: null, advisoryCheckCron: null },
+    });
     assert.equal(cleared.json().polling.releaseCron, '*/15 * * * *');
     assert.equal(cleared.json().polling.advisoryCron, '0 */6 * * *');
   });
@@ -593,7 +693,10 @@ describe('HTTP API', () => {
     assert.equal(migrated.current.releaseCheckCron, '*/30 * * * *');
     assert.equal(migrated.sourceOf('releaseCheckCron'), 'ui');
     assert.equal(legacy.readSettings()['pollIntervalMinutes'], undefined);
-    assert.equal(new SettingsService(new RepositoryStore(':memory:'), loadConfig({})).current.releaseCheckCron, '*/15 * * * *');
+    assert.equal(
+      new SettingsService(new RepositoryStore(':memory:'), loadConfig({})).current.releaseCheckCron,
+      '*/15 * * * *',
+    );
   });
 
   it('validates settings', async () => {
@@ -651,7 +754,9 @@ describe('HTTP API', () => {
     assert.equal(body.notifications.digest, true);
     assert.equal(body.notifications.packageUpdates, false);
     // Encrypted at rest.
-    const stored = store.database.query<{ value: string }, []>("SELECT value FROM settings WHERE key = 'smtpPassword'").get();
+    const stored = store.database
+      .query<{ value: string }, []>("SELECT value FROM settings WHERE key = 'smtpPassword'")
+      .get();
     assert.ok(stored && !stored.value.includes('smtp-secret-value'));
 
     // Omitted = keep, null = remove.
@@ -673,7 +778,12 @@ describe('HTTP API', () => {
     const put = (payload: object) => inject({ method: 'PUT', url: '/api/settings', payload });
     const initial = (await inject('/api/settings')).json();
     assert.deepEqual(Object.keys(initial.channels), ['ntfy', 'gotify', 'telegram', 'slack', 'pushover', 'webhook']);
-    assert.deepEqual(initial.channels.ntfy.settings.ntfyUrl, { value: null, secret: false, configured: false, source: null });
+    assert.deepEqual(initial.channels.ntfy.settings.ntfyUrl, {
+      value: null,
+      secret: false,
+      configured: false,
+      source: null,
+    });
 
     const saved = await put({
       ntfyTopic: 'release-watcher_1',
@@ -689,15 +799,34 @@ describe('HTTP API', () => {
     assert.equal(saved.statusCode, 200);
     const body = saved.json();
     const text = JSON.stringify(body);
-    for (const secret of ['secretntfytoken', 'AAEexample', 'slacksecretpart', 'u'.repeat(30), 'a'.repeat(30), 'secret-path']) {
+    for (const secret of [
+      'secretntfytoken',
+      'AAEexample',
+      'slacksecretpart',
+      'u'.repeat(30),
+      'a'.repeat(30),
+      'secret-path',
+    ]) {
       assert.equal(text.includes(secret), false, secret);
     }
-    assert.deepEqual(body.channels.ntfy.settings.ntfyTopic, { value: 'release-watcher_1', secret: false, configured: true, source: 'ui' });
-    assert.deepEqual(body.channels.ntfy.settings.ntfyToken, { value: '…1234', secret: true, configured: true, source: 'ui' });
+    assert.deepEqual(body.channels.ntfy.settings.ntfyTopic, {
+      value: 'release-watcher_1',
+      secret: false,
+      configured: true,
+      source: 'ui',
+    });
+    assert.deepEqual(body.channels.ntfy.settings.ntfyToken, {
+      value: '…1234',
+      secret: true,
+      configured: true,
+      source: 'ui',
+    });
     assert.equal(body.channels.webhook.settings.webhookUrl.value, 'https://n8n.exam…1234');
     assert.equal(body.channels.telegram.settings.telegramChatId.value, '-1001234567890');
     assert.equal(body.notifications.dockerUpdates, false);
-    const stored = store.database.query<{ value: string }, []>("SELECT value FROM settings WHERE key = 'webhookUrl'").get();
+    const stored = store.database
+      .query<{ value: string }, []>("SELECT value FROM settings WHERE key = 'webhookUrl'")
+      .get();
     assert.ok(stored && !stored.value.includes('secret-path'));
 
     const removed = (await put({ ntfyToken: null })).json();
@@ -721,12 +850,16 @@ describe('HTTP API', () => {
       { name: 'Authorization', hasValue: true },
       { name: 'X-Source', hasValue: true },
     ]);
-    const stored = store.database.query<{ value: string }, []>("SELECT value FROM settings WHERE key = 'webhookHeaders'").get();
+    const stored = store.database
+      .query<{ value: string }, []>("SELECT value FROM settings WHERE key = 'webhookHeaders'")
+      .get();
     assert.ok(stored && !stored.value.includes('hook-secret'));
 
     // A header without a value keeps the saved one; left out = removed.
     await put({ webhookHeaders: [{ name: 'authorization', value: null }] });
-    assert.deepEqual(JSON.parse(store.readSettings()['webhookHeaders']!), [{ name: 'authorization', value: 'Bearer hook-secret' }]);
+    assert.deepEqual(JSON.parse(store.readSettings()['webhookHeaders']!), [
+      { name: 'authorization', value: 'Bearer hook-secret' },
+    ]);
     assert.ok((await put({ webhookHeaders: [{ name: 'X-New', value: null }] })).json().errors.webhookHeaders);
     assert.ok((await put({ webhookHeaders: [{ name: 'bad name', value: 'x' }] })).json().errors.webhookHeaders);
     assert.ok((await put({ webhookMethod: 'GET' })).json().errors.webhookMethod);
@@ -734,7 +867,8 @@ describe('HTTP API', () => {
   });
 
   it('validates push channel settings', async () => {
-    const put = async (payload: object) => (await inject({ method: 'PUT', url: '/api/settings', payload })).json().errors ?? {};
+    const put = async (payload: object) =>
+      (await inject({ method: 'PUT', url: '/api/settings', payload })).json().errors ?? {};
     assert.ok((await put({ ntfyUrl: 'ftp://ntfy.example.com' })).ntfyUrl);
     assert.ok((await put({ ntfyTopic: 'has space' })).ntfyTopic);
     assert.ok((await put({ gotifyUrl: 'gotify' })).gotifyUrl);
@@ -809,7 +943,11 @@ describe('HTTP API', () => {
   it('reads the installed version with a format, a path or selector and a pattern', async () => {
     const { id } = (await add('acme/widget')).json();
     const put = (payload: object) =>
-      inject({ method: 'PUT', url: `/api/repositories/${id}`, payload: { includePrereleases: false, isEnabled: true, ...payload } });
+      inject({
+        method: 'PUT',
+        url: `/api/repositories/${id}`,
+        payload: { includePrereleases: false, isEnabled: true, ...payload },
+      });
 
     const saved = await put({
       installedVersionUrl: 'https://widget.lan/about',
@@ -843,7 +981,11 @@ describe('HTTP API', () => {
   it('takes an installed version entered by hand when no URL is set', async () => {
     const { id } = (await add('acme/widget')).json();
     const put = (payload: object) =>
-      inject({ method: 'PUT', url: `/api/repositories/${id}`, payload: { includePrereleases: false, isEnabled: true, ...payload } });
+      inject({
+        method: 'PUT',
+        url: `/api/repositories/${id}`,
+        payload: { includePrereleases: false, isEnabled: true, ...payload },
+      });
 
     const manual = (await put({ installedVersion: ' 0.5.0 ' })).json();
     assert.equal(manual.installedVersion, '0.5.0');
@@ -902,7 +1044,11 @@ describe('HTTP API', () => {
   });
 
   it('tests an installed-version URL without saving it', async () => {
-    const ok = await inject({ method: 'POST', url: '/api/installed-version/test', payload: { url: 'https://a.lan/v' } });
+    const ok = await inject({
+      method: 'POST',
+      url: '/api/installed-version/test',
+      payload: { url: 'https://a.lan/v' },
+    });
     assert.deepEqual(ok.json(), { version: '0.9.0', preview: '"0.9.0"' });
     assert.deepEqual(lastLocator, { format: null, field: null, pattern: null });
 
@@ -913,11 +1059,19 @@ describe('HTTP API', () => {
     });
     assert.equal(page.statusCode, 200);
     assert.deepEqual(lastLocator, { format: 'json', field: 'items[0].version', pattern: null });
-    const invalid = await inject({ method: 'POST', url: '/api/installed-version/test', payload: { url: 'https://a.lan/v', format: 'text' } });
+    const invalid = await inject({
+      method: 'POST',
+      url: '/api/installed-version/test',
+      payload: { url: 'https://a.lan/v', format: 'text' },
+    });
     assert.equal(invalid.statusCode, 400);
     assert.ok(invalid.json().errors.installedVersionPattern);
 
-    const down = await inject({ method: 'POST', url: '/api/installed-version/test', payload: { url: 'https://down.lan/v' } });
+    const down = await inject({
+      method: 'POST',
+      url: '/api/installed-version/test',
+      payload: { url: 'https://down.lan/v' },
+    });
     assert.equal(down.statusCode, 422);
     assert.match(down.json().title, /Could not reach/);
   });
@@ -925,7 +1079,11 @@ describe('HTTP API', () => {
   it('stores headers without ever returning their values', async () => {
     const { id } = (await add('acme/widget')).json();
     const put = (payload: object) =>
-      inject({ method: 'PUT', url: `/api/repositories/${id}`, payload: { includePrereleases: false, isEnabled: true, ...payload } });
+      inject({
+        method: 'PUT',
+        url: `/api/repositories/${id}`,
+        payload: { includePrereleases: false, isEnabled: true, ...payload },
+      });
 
     const saved = await put({
       installedVersionUrl: 'https://widget.lan/api/version',
@@ -972,7 +1130,11 @@ describe('HTTP API', () => {
   });
 
   it('ignores unknown settings properties', async () => {
-    const response = await inject({ method: 'PUT', url: '/api/settings', payload: { unknown: 1, releaseCheckCron: '*/7 * * * *' } });
+    const response = await inject({
+      method: 'PUT',
+      url: '/api/settings',
+      payload: { unknown: 1, releaseCheckCron: '*/7 * * * *' },
+    });
     assert.equal(response.statusCode, 200);
     assert.equal(response.json().polling.releaseCron, '*/7 * * * *');
   });

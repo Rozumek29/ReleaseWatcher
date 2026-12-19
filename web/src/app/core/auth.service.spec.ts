@@ -1,7 +1,13 @@
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
+import {
+  ActivatedRouteSnapshot,
+  Router,
+  RouterStateSnapshot,
+  UrlTree,
+  provideRouter,
+} from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { authGuard, loginGuard, setupGuard } from './auth.guards';
 import { authInterceptor } from './auth.interceptor';
@@ -57,12 +63,17 @@ describe('AuthService, guards and interceptor', () => {
 
   it('signs in with a passkey: options → authenticator → login', async () => {
     const done = auth.loginWithPasskey();
-    http.expectOne('/api/auth/passkey/options').flush({ challengeId: 'c1', options: { challenge: 'abc' } });
+    http
+      .expectOne('/api/auth/passkey/options')
+      .flush({ challengeId: 'c1', options: { challenge: 'abc' } });
     await Promise.resolve();
     await Promise.resolve();
     const login = http.expectOne('/api/auth/passkey/login');
     expect(webauthn.authenticate).toHaveBeenCalledWith({ challenge: 'abc' });
-    expect(login.request.body).toEqual({ challengeId: 'c1', response: { id: 'cred', type: 'public-key' } });
+    expect(login.request.body).toEqual({
+      challengeId: 'c1',
+      response: { id: 'cred', type: 'public-key' },
+    });
     login.flush(state({ authenticated: true, username: 'admin', hasPasskeys: true }));
     await done;
     expect(auth.authenticated()).toBe(true);
@@ -75,13 +86,18 @@ describe('AuthService, guards and interceptor', () => {
     await Promise.resolve();
     await Promise.resolve();
     const save = http.expectOne('/api/auth/passkeys');
-    expect(save.request.body).toEqual({ name: 'Laptop', response: { id: 'new-cred', type: 'public-key' } });
+    expect(save.request.body).toEqual({
+      name: 'Laptop',
+      response: { id: 'new-cred', type: 'public-key' },
+    });
     save.flush([{ id: 'a+b/c', name: 'Laptop' }]);
     await added;
     expect(auth.state()?.hasPasskeys).toBe(true);
 
     const removed = auth.deletePasskey('a+b/c');
-    http.expectOne('/api/auth/passkeys/a%2Bb%2Fc').flush(null, { status: 204, statusText: 'No Content' });
+    http
+      .expectOne('/api/auth/passkeys/a%2Bb%2Fc')
+      .flush(null, { status: 204, statusText: 'No Content' });
     await removed;
   });
 
@@ -95,7 +111,9 @@ describe('AuthService, guards and interceptor', () => {
     http.expectOne('/api/targets').flush(null, { status: 401, statusText: 'Unauthorized' });
     await expect(request).rejects.toBeTruthy();
     expect(auth.authenticated()).toBe(false);
-    expect(navigate).toHaveBeenCalledWith(['/login'], { queryParams: { returnUrl: '/containers' } });
+    expect(navigate).toHaveBeenCalledWith(['/login'], {
+      queryParams: { returnUrl: '/containers' },
+    });
 
     // A wrong password (401 from /api/auth) is the login form's business, not a redirect.
     navigate.mockClear();

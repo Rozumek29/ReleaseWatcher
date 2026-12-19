@@ -20,8 +20,8 @@
     "test:web": "bun run --cwd web test --watch=false",
     "typecheck": "bun check && bun check -p web/tsconfig.json",
     "lint": "bun lint",
-    "format": "bun fmt",
-    "format:check": "bun fmt --check",
+    "format": "bun fmt src test scripts web/src",
+    "format:check": "bun fmt --check src test scripts web/src",
     "build:executable": "bun scripts/build-executable.ts",
     "package": "bun scripts/package.ts",
     "deploy": "bun scripts/deploy-lxc.ts"

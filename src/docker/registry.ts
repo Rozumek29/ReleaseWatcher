@@ -66,7 +66,9 @@ export class OciRegistryClient implements RegistryClient {
       response = await this.request(ref, url, 'GET', MANIFEST_ACCEPT, signal);
       if (response.ok) {
         const body = new Uint8Array(await response.arrayBuffer());
-        digest = response.headers.get('docker-content-digest') ?? `sha256:${new Bun.CryptoHasher('sha256').update(body).digest('hex')}`;
+        digest =
+          response.headers.get('docker-content-digest') ??
+          `sha256:${new Bun.CryptoHasher('sha256').update(body).digest('hex')}`;
       }
     }
     if (!response.ok) {
@@ -111,7 +113,9 @@ export class OciRegistryClient implements RegistryClient {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         redirect: 'follow',
-        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]) : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        signal: signal
+          ? AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
+          : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
     let response = await send(this.tokens.get(tokenKey));
     if (response.status !== 401) {
@@ -125,7 +129,9 @@ export class OciRegistryClient implements RegistryClient {
     this.tokens.set(tokenKey, token);
     response = await send(token);
     if (response.status === 401) {
-      throw new RegistryError(`${ref.registry}/${ref.repository} is private or does not exist – only public images are supported.`);
+      throw new RegistryError(
+        `${ref.registry}/${ref.repository} is private or does not exist – only public images are supported.`,
+      );
     }
     return response;
   }
@@ -136,13 +142,18 @@ export class OciRegistryClient implements RegistryClient {
     url.searchParams.set('scope', params['scope'] || `repository:${repository}:pull`);
     const response = await this.fetch(url.href, {
       headers: { 'User-Agent': `ReleaseWatcher/${APP_VERSION}` },
-      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]) : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal: signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
+        : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (!response.ok) {
-      throw new RegistryError(`The registry refused an anonymous token (HTTP ${response.status}) – only public images are supported.`);
+      throw new RegistryError(
+        `The registry refused an anonymous token (HTTP ${response.status}) – only public images are supported.`,
+      );
     }
     const body = (await response.json()) as { token?: unknown; access_token?: unknown };
-    const token = typeof body.token === 'string' ? body.token : typeof body.access_token === 'string' ? body.access_token : null;
+    const token =
+      typeof body.token === 'string' ? body.token : typeof body.access_token === 'string' ? body.access_token : null;
     if (!token) {
       throw new RegistryError('The registry returned no token.');
     }

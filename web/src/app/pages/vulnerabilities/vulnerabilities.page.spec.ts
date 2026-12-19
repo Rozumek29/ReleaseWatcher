@@ -1,10 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+  TestRequest,
+} from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AdvisoryOverview, AdvisoryPage, AppStatus, RepositoryAdvisory } from '../../core/models';
 import { StatusService } from '../../core/status.service';
-import { settle } from '../../testing';
+import { settle, visibleText } from '../../testing';
 import { SEARCH_DELAY_MS, VulnerabilitiesPage } from './vulnerabilities.page';
 
 const advisory = (id: string, extra: Partial<RepositoryAdvisory> = {}): RepositoryAdvisory => ({
@@ -70,7 +74,8 @@ describe('VulnerabilitiesPage', () => {
 
   /** The pending request for advisories; fails unless exactly one is open. */
   const request = (): TestRequest => http.expectOne((r) => r.url === '/api/advisories');
-  const params = (r: TestRequest) => Object.fromEntries(r.request.params.keys().map((k) => [k, r.request.params.get(k)]));
+  const params = (r: TestRequest) =>
+    Object.fromEntries(r.request.params.keys().map((k) => [k, r.request.params.get(k)]));
 
   async function render(first: AdvisoryPage) {
     const fixture = TestBed.createComponent(VulnerabilitiesPage);
@@ -83,7 +88,16 @@ describe('VulnerabilitiesPage', () => {
     return { el: fixture.nativeElement as HTMLElement, fixture };
   }
 
-  const vault = { id: 2, fullName: 'dani-garcia/vaultwarden', owner: 'dani-garcia', url: 'https://github.com/dani-garcia/vaultwarden', avatarUrl: '', iconUrls: [], installedVersion: '1.30.0', installedVersions: ['1.30.0'] };
+  const vault = {
+    id: 2,
+    fullName: 'dani-garcia/vaultwarden',
+    owner: 'dani-garcia',
+    url: 'https://github.com/dani-garcia/vaultwarden',
+    avatarUrl: '',
+    iconUrls: [],
+    installedVersion: '1.30.0',
+    installedVersions: ['1.30.0'],
+  };
   const crit = advisory('GHSA-crit', {
     severity: 'critical',
     cvssScore: 9.8,
@@ -92,35 +106,61 @@ describe('VulnerabilitiesPage', () => {
     repository: vault,
     vulnerabilities: [{ packageName: null, vulnerableRange: '< 1.31.0', patchedVersions: null }],
   });
-  const summaries = (el: HTMLElement) => [...el.querySelectorAll('.advisory .summary')].map((s) => s.textContent);
+  const summaries = (el: HTMLElement) =>
+    [...el.querySelectorAll('.advisory .summary')].map((s) => s.textContent);
   const waitForSearch = () => new Promise((resolve) => setTimeout(resolve, SEARCH_DELAY_MS + 20));
 
   it('shows the vulnerability check schedule', async () => {
-    const job = { cron: '0 */6 * * *', isRunning: false, lastRunStartedAt: null, lastRunFinishedAt: null };
+    const job = {
+      cron: '0 */6 * * *',
+      isRunning: false,
+      lastRunStartedAt: null,
+      lastRunFinishedAt: null,
+    };
     TestBed.inject(StatusService).status.set({
       advisoryPoller: { ...job, nextRunAt: new Date(Date.now() + 2 * 3_600_000).toISOString() },
     } as AppStatus);
-    const { el } = await render(page([], { overview: overview({ total: 0, affecting: 0, unknown: 0, unaffected: 0 }) }));
-    expect(el.querySelector('.page-header .schedule')?.textContent).toMatch(/Checked every 6 hours\s+· next in 2 hours/);
+    const { el } = await render(
+      page([], { overview: overview({ total: 0, affecting: 0, unknown: 0, unaffected: 0 }) }),
+    );
+    expect(el.querySelector('.page-header .schedule')?.textContent).toMatch(
+      /Checked every 6 hours\s+· next in 2 hours/,
+    );
   });
 
   it('starts on the advisories affecting an installed version and sends the filters to the server', async () => {
     const { el, fixture } = await render(page([crit], { total: 1 }));
     const tabs = () => [...el.querySelectorAll<HTMLButtonElement>('.tab')];
-    expect(tabs().find((t) => t.getAttribute('aria-selected') === 'true')?.textContent).toContain('Affects installed');
+    expect(tabs().find((t) => t.getAttribute('aria-selected') === 'true')?.textContent).toContain(
+      'Affects installed',
+    );
     expect(summaries(el)).toEqual(['Problem GHSA-crit']);
     const first = el.querySelector<HTMLElement>('.advisory')!;
-    expect(first.textContent).toContain('Critical · 9.8');
+    expect(visibleText(first)).toContain('Critical · 9.8');
     expect(first.textContent).toContain('Affects 1.30.0');
     expect(first.textContent).toContain('No fix yet');
-    expect([...el.querySelectorAll('.stat .stat-value')].map((s) => s.textContent)).toEqual(['1', '1', '1', '1']);
-    expect(tabs().map((t) => t.querySelector('.tab-count')?.textContent)).toEqual(['3', '1', '1', '1']);
+    expect([...el.querySelectorAll('.stat .stat-value')].map((s) => s.textContent)).toEqual([
+      '1',
+      '1',
+      '1',
+      '1',
+    ]);
+    expect(tabs().map((t) => t.querySelector('.tab-count')?.textContent)).toEqual([
+      '3',
+      '1',
+      '1',
+      '1',
+    ]);
 
-    tabs().find((t) => t.textContent?.includes('Not affected'))!.click();
+    tabs()
+      .find((t) => t.textContent?.includes('Not affected'))!
+      .click();
     await settle(fixture);
     const unaffected = request();
     expect(params(unaffected)).toEqual({ impact: 'unaffected', limit: '50' });
-    unaffected.flush(page([advisory('GHSA-low', { severity: 'low', affectsInstalled: false, repository: vault })]));
+    unaffected.flush(
+      page([advisory('GHSA-low', { severity: 'low', affectsInstalled: false, repository: vault })]),
+    );
     await settle(fixture);
     expect(summaries(el)).toEqual(['Problem GHSA-low']);
     expect(el.textContent).toContain('1.30.0 not affected');
@@ -153,11 +193,20 @@ describe('VulnerabilitiesPage', () => {
     const fixture = TestBed.createComponent(VulnerabilitiesPage);
     fixture.detectChanges();
     await settle(fixture);
-    request().flush(page([], { total: 0, overview: overview({ affecting: 0, critical: 0, repositories: 0, noFix: 0 }) }));
+    request().flush(
+      page([], {
+        total: 0,
+        overview: overview({ affecting: 0, critical: 0, repositories: 0, noFix: 0 }),
+      }),
+    );
     await settle(fixture);
     const all = request();
     expect(params(all)).toEqual({ limit: '50' });
-    all.flush(page([advisory('GHSA-unknown')], { overview: overview({ affecting: 0, critical: 0, repositories: 0, noFix: 0 }) }));
+    all.flush(
+      page([advisory('GHSA-unknown')], {
+        overview: overview({ affecting: 0, critical: 0, repositories: 0, noFix: 0 }),
+      }),
+    );
     await settle(fixture);
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.tab[aria-selected="true"]')?.textContent).toContain('All');
@@ -165,22 +214,37 @@ describe('VulnerabilitiesPage', () => {
   });
 
   it('names the affected versions of linked container apps', async () => {
-    const containers = { ...vault, installedVersion: null, installedVersions: ['1.29.0', '1.32.0'] };
+    const containers = {
+      ...vault,
+      installedVersion: null,
+      installedVersions: ['1.29.0', '1.32.0'],
+    };
     const { el } = await render(
-      page([advisory('GHSA-crit', { severity: 'critical', affectsInstalled: true, affectedVersions: ['1.29.0'], repository: containers })]),
+      page([
+        advisory('GHSA-crit', {
+          severity: 'critical',
+          affectsInstalled: true,
+          affectedVersions: ['1.29.0'],
+          repository: containers,
+        }),
+      ]),
     );
     expect(el.querySelector('.advisory')?.textContent).toContain('Affects 1.29.0');
   });
 
   it('shows an empty state without advisories', async () => {
-    const { el } = await render(page([], { overview: overview({ total: 0, affecting: 0, unknown: 0, unaffected: 0 }) }));
+    const { el } = await render(
+      page([], { overview: overview({ total: 0, affecting: 0, unknown: 0, unaffected: 0 }) }),
+    );
     expect(el.querySelector('.empty h2')?.textContent).toContain('No known vulnerabilities');
     expect(el.querySelector('.stats')).toBeNull();
   });
 
   it('loads the next pages with the cursor and starts over when a filter changes', async () => {
     const batch = (from: number, count: number) =>
-      Array.from({ length: count }, (_, i) => advisory(`GHSA-${String(from + i).padStart(3, '0')}`, { affectsInstalled: true }));
+      Array.from({ length: count }, (_, i) =>
+        advisory(`GHSA-${String(from + i).padStart(3, '0')}`, { affectsInstalled: true }),
+      );
     const { el, fixture } = await render(page(batch(0, 50), { total: 120, nextCursor: 'c1' }));
     const rows = () => el.querySelectorAll('.advisory').length;
     const more = () => el.querySelector<HTMLButtonElement>('.list-foot button');

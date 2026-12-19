@@ -60,7 +60,8 @@ describe('RepositorySettingsDialog', () => {
     await settle(fixture);
 
     const el = fixture.nativeElement as HTMLElement;
-    const preview = () => el.querySelector<HTMLImageElement>('.dialog-head app-avatar img')!.getAttribute('src');
+    const preview = () =>
+      el.querySelector<HTMLImageElement>('.dialog-head app-avatar img')!.getAttribute('src');
     expect(preview()).toBe(repo.avatarUrl);
     expect(el.querySelector('app-unsaved-changes')).toBeNull();
     const icon = el.querySelector<HTMLInputElement>('#repo-icon')!;
@@ -127,11 +128,21 @@ describe('RepositorySettingsDialog', () => {
     await settle(fixture);
 
     const el = fixture.nativeElement as HTMLElement;
-    [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Browse'))!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => b.textContent?.includes('Browse'))!
+      .click();
     await settle(fixture);
-    http
-      .expectOne(SELFHST_INDEX_URL)
-      .flush([{ Name: 'Vaultwarden', Reference: 'vaultwarden', SVG: 'Yes', Light: 'No', Dark: 'No', Category: '', Tags: '' }]);
+    http.expectOne(SELFHST_INDEX_URL).flush([
+      {
+        Name: 'Vaultwarden',
+        Reference: 'vaultwarden',
+        SVG: 'Yes',
+        Light: 'No',
+        Dark: 'No',
+        Category: '',
+        Tags: '',
+      },
+    ]);
     await settle(fixture);
     // The search starts with the repository name.
     el.querySelector<HTMLButtonElement>('app-icon-picker-dialog .tile')!.click();
@@ -147,7 +158,11 @@ describe('RepositorySettingsDialog', () => {
     }).compileComponents();
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(RepositorySettingsDialog);
-    fixture.componentRef.setInput('repository', { ...repo, icon: 'https://example.com/a.png', iconUrls: ['https://example.com/a.png'] });
+    fixture.componentRef.setInput('repository', {
+      ...repo,
+      icon: 'https://example.com/a.png',
+      iconUrls: ['https://example.com/a.png'],
+    });
     await settle(fixture);
 
     const el = fixture.nativeElement as HTMLElement;
@@ -166,14 +181,23 @@ describe('RepositorySettingsDialog', () => {
     }).compileComponents();
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(RepositorySettingsDialog);
-    const group = (id: number, name: string) => ({ id, name, icon: null, iconUrls: [], repositoryCount: 1 });
+    const group = (id: number, name: string) => ({
+      id,
+      name,
+      icon: null,
+      iconUrls: [],
+      repositoryCount: 1,
+    });
     fixture.componentRef.setInput('groups', [group(1, 'Home'), group(2, 'Media')]);
     fixture.componentRef.setInput('repository', { ...repo, groupId: 2 });
     await settle(fixture);
 
     const el = fixture.nativeElement as HTMLElement;
     const input = el.querySelector<HTMLInputElement>('#repo-group')!;
-    const options = () => [...el.querySelectorAll('#repo-group-list [role=option]')].map((o) => o.textContent?.replace(/\s+/g, ' ').trim());
+    const options = () =>
+      [...el.querySelectorAll('#repo-group-list [role=option]')].map((o) =>
+        o.textContent?.replace(/\s+/g, ' ').trim(),
+      );
     await fixture.whenStable();
     expect(input.value).toBe('Media');
     expect(el.querySelector('#repo-group-list')).toBeNull();
@@ -182,7 +206,9 @@ describe('RepositorySettingsDialog', () => {
     input.dispatchEvent(new Event('focus'));
     await settle(fixture);
     expect(options()).toEqual(['Home', 'Media']);
-    expect(el.querySelector('#repo-group-list [aria-selected=true]')?.textContent).toContain('Media');
+    expect(el.querySelector('#repo-group-list [aria-selected=true]')?.textContent).toContain(
+      'Media',
+    );
 
     // Typing filters the groups and offers a new one; arrows and Enter pick a suggestion.
     input.value = 'e';
@@ -244,7 +270,12 @@ describe('RepositorySettingsDialog', () => {
     expect(request.request.body.installedVersionPattern).toBeNull();
     expect(request.request.body.installedVersionHeaders).toEqual([]);
     expect('accessToken' in request.request.body).toBe(false); // untouched token field = keep
-    request.flush({ ...repo, installedVersionUrl: 'https://vault.lan/api/version', installedVersion: '1.31.0', updateAvailable: true });
+    request.flush({
+      ...repo,
+      installedVersionUrl: 'https://vault.lan/api/version',
+      installedVersion: '1.31.0',
+      updateAvailable: true,
+    });
     await settle(fixture);
 
     expect(saved[0]?.installedVersion).toBe('1.31.0');
@@ -293,7 +324,12 @@ describe('RepositorySettingsDialog', () => {
     el.querySelector<HTMLButtonElement>('.test-row button')!.click();
     const test = http.expectOne('/api/installed-version/test');
     expect(test.request.body).toEqual(
-      expect.objectContaining({ url: 'https://vault.lan/about', format: 'html', field: 'footer .version', pattern: String.raw`v(\d+)` }),
+      expect.objectContaining({
+        url: 'https://vault.lan/about',
+        format: 'html',
+        field: 'footer .version',
+        pattern: String.raw`v(\d+)`,
+      }),
     );
     test.flush({ version: '4.2', preview: '<html>…' });
     await settle(fixture);
@@ -325,7 +361,9 @@ describe('RepositorySettingsDialog', () => {
     const value = el.querySelector<HTMLInputElement>('.header-row input[type=password]')!;
     expect(value.placeholder).toContain('Saved');
 
-    [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Add header'))!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => b.textContent?.includes('Add header'))!
+      .click();
     await settle(fixture);
     const rows = el.querySelectorAll('.header-row');
     expect(rows.length).toBe(2);
@@ -350,7 +388,11 @@ describe('RepositorySettingsDialog', () => {
     }).compileComponents();
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(RepositorySettingsDialog);
-    fixture.componentRef.setInput('repository', { ...repo, hasAccessToken: true, accessTokenMasked: 'gith…1234' });
+    fixture.componentRef.setInput('repository', {
+      ...repo,
+      hasAccessToken: true,
+      accessTokenMasked: 'gith…1234',
+    });
     await settle(fixture);
 
     const el = fixture.nativeElement as HTMLElement;
@@ -358,7 +400,9 @@ describe('RepositorySettingsDialog', () => {
     expect(token.value).toBe('');
     expect(token.placeholder).toContain('gith…1234');
 
-    [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Remove it'))!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => b.textContent?.includes('Remove it'))!
+      .click();
     await settle(fixture);
     el.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
     const request = http.expectOne('/api/repositories/7');
@@ -391,19 +435,50 @@ describe('RepositorySettingsDialog', () => {
     http.expectOne('/api/machine-apps').flush([
       {
         machine: { kind: 'target', id: 1, name: 'vaultwarden' },
-        apps: [{ kind: 'app', id: 3, name: 'Vaultwarden', installedVersion: '1.30.0', checkedAt: null, repositoryId: null, repository: null }],
+        apps: [
+          {
+            kind: 'app',
+            id: 3,
+            name: 'Vaultwarden',
+            installedVersion: '1.30.0',
+            checkedAt: null,
+            repositoryId: null,
+            repository: null,
+          },
+        ],
       },
       {
         machine: { kind: 'endpoint', id: 2, name: 'NAS' },
         apps: [
-          { kind: 'docker', id: 4, name: 'vaultwarden', installedVersion: '1.31.0', checkedAt: null, repositoryId: 9, repository: 'acme/other' },
-          { kind: 'docker', id: 5, name: 'db', installedVersion: null, checkedAt: null, repositoryId: null, repository: null },
+          {
+            kind: 'docker',
+            id: 4,
+            name: 'vaultwarden',
+            installedVersion: '1.31.0',
+            checkedAt: null,
+            repositoryId: 9,
+            repository: 'acme/other',
+          },
+          {
+            kind: 'docker',
+            id: 5,
+            name: 'db',
+            installedVersion: null,
+            checkedAt: null,
+            repositoryId: null,
+            repository: null,
+          },
         ],
       },
     ]);
     await settle(fixture);
-    const options = (id: string) => [...el.querySelectorAll<HTMLOptionElement>(`${id} option`)].map((o) => o.textContent!.trim());
-    expect(options('#version-machine')).toEqual(['Choose a machine…', 'vaultwarden', 'NAS (Docker)']);
+    const options = (id: string) =>
+      [...el.querySelectorAll<HTMLOptionElement>(`${id} option`)].map((o) => o.textContent!.trim());
+    expect(options('#version-machine')).toEqual([
+      'Choose a machine…',
+      'vaultwarden',
+      'NAS (Docker)',
+    ]);
 
     // Saving without an app asks for one.
     el.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
@@ -443,7 +518,17 @@ describe('RepositorySettingsDialog', () => {
     http.expectOne('/api/machine-apps').flush([
       {
         machine: { kind: 'target', id: 1, name: 'vaultwarden' },
-        apps: [{ kind: 'app', id: 3, name: 'Vaultwarden', installedVersion: '1.30.0', checkedAt: null, repositoryId: 7, repository: 'dani-garcia/vaultwarden' }],
+        apps: [
+          {
+            kind: 'app',
+            id: 3,
+            name: 'Vaultwarden',
+            installedVersion: '1.30.0',
+            checkedAt: null,
+            repositoryId: 7,
+            repository: 'dani-garcia/vaultwarden',
+          },
+        ],
       },
     ]);
     await settle(fixture);
@@ -534,7 +619,9 @@ describe('RepositorySettingsDialog', () => {
       installedVersion: '1.31.0',
     });
     await settle(fixture);
-    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('button[type=submit]')!
+      .click();
 
     const request = http.expectOne('/api/repositories/7');
     expect(request.request.body.installedVersionUrl).toBe('https://vault.lan/api/version');
@@ -585,7 +672,9 @@ describe('RepositorySettingsDialog', () => {
       expect(el.querySelector('#repo-release-source')).toBeNull();
       expect(el.querySelector('#repo-version-pattern')).toBeNull();
       expect(el.querySelector<HTMLInputElement>('#repo-web-name')!.value).toBe('TrueNAS');
-      expect(el.querySelector<HTMLInputElement>('#repo-web-version')!.value).toBe('dt a.gdoc-props__title');
+      expect(el.querySelector<HTMLInputElement>('#repo-web-version')!.value).toBe(
+        'dt a.gdoc-props__title',
+      );
       expect(el.querySelector('app-unsaved-changes')).toBeNull();
 
       const pattern = el.querySelector<HTMLInputElement>('#repo-web-pattern')!;
@@ -607,16 +696,26 @@ describe('RepositorySettingsDialog', () => {
       const { http, fixture, el } = await open(web);
       el.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
       http.expectOne('/api/repositories/7').flush(
-        { status: 409, title: 'Conflict', errors: { name: ['A web page named TrueNAS is already watched on www.truenas.com.'] } },
+        {
+          status: 409,
+          title: 'Conflict',
+          errors: { name: ['A web page named TrueNAS is already watched on www.truenas.com.'] },
+        },
         { status: 409, statusText: 'Conflict' },
       );
       await settle(fixture);
-      expect(el.querySelector('#repo-web-name')!.parentElement!.querySelector('.error')?.textContent).toContain('already watched');
+      expect(
+        el.querySelector('#repo-web-name')!.parentElement!.querySelector('.error')?.textContent,
+      ).toContain('already watched');
       expect(el.querySelector('.save-error')).toBeNull();
 
       el.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
       http.expectOne('/api/repositories/7').flush(
-        { status: 409, title: 'Conflict', detail: 'A web page named TrueNAS is already watched.' },
+        {
+          status: 409,
+          title: 'Conflict',
+          detail: 'A web page named TrueNAS is already watched.',
+        },
         { status: 409, statusText: 'Conflict' },
       );
       await settle(fixture);
@@ -625,10 +724,16 @@ describe('RepositorySettingsDialog', () => {
 
     it('tests the page with the pre-release setting of the repository', async () => {
       const { http, fixture, el } = await open({ ...web, includePrereleases: true });
-      [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === 'Test')!.click();
+      [...el.querySelectorAll<HTMLButtonElement>('button')]
+        .find((b) => b.textContent?.trim() === 'Test')!
+        .click();
       await settle(fixture);
       const request = http.expectOne('/api/web-sources/preview');
-      expect(request.request.body).toEqual({ webSource: web.webSource, versionPattern: null, includePrereleases: true });
+      expect(request.request.body).toEqual({
+        webSource: web.webSource,
+        versionPattern: null,
+        includePrereleases: true,
+      });
     });
   });
 });

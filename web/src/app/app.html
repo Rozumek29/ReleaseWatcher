@@ -1,181 +1,242 @@
 @if (authLayout()) {
-<main class="auth-layout">
-  <router-outlet />
-</main>
-} @else {
-<div class="shell" [class.sidebar-open]="sidebarOpen()">
-  <header class="mobile-bar">
-    <button type="button" class="icon-btn" (click)="sidebarOpen.set(true)" aria-label="Open navigation">
-      <app-icon name="menu" [size]="20" />
-    </button>
-    <span class="brand-name">ReleaseWatcher</span>
-  </header>
-
-  <div class="backdrop" (click)="closeSidebar()"></div>
-
-  <aside class="sidebar" aria-label="Main navigation">
-    <div class="brand">
-      <span class="logo"><app-icon name="bell" [size]="18" /></span>
-      <span class="brand-name">ReleaseWatcher</span>
-      <button type="button" class="icon-btn close" (click)="closeSidebar()" aria-label="Close navigation">
-        <app-icon name="close" />
-      </button>
-    </div>
-
-    <nav [class.editing]="navigation.editing()" (keydown.escape)="navigation.editing.set(false)">
-      @if (navigation.editing()) {
-        <div class="edit-bar">
-          <span>Drag to reorder</span>
-          <button type="button" class="btn btn-sm" (click)="navigation.editing.set(false)">Done</button>
-        </div>
-        <!-- The list (not the item, which moves in the DOM) holds the pointer while dragging. -->
-        <ol
-          #editList
-          class="edit-list"
-          aria-label="Page order"
-          (pointermove)="moveDrag($event)"
-          (pointerup)="endDrag()"
-          (pointercancel)="endDrag()"
-          (lostpointercapture)="endDrag()"
-        >
-          @for (item of navigation.pages(); track item.id; let i = $index) {
-            <li>
-              <button
-                type="button"
-                class="nav-item"
-                [attr.data-page]="item.id"
-                [class.dragging]="draggingId() === item.id"
-                [class.hidden-page]="navigation.isHidden(item.id)"
-                [style.--i]="i"
-                [style.translate]="draggingId() === item.id ? '0 ' + dragOffset() + 'px' : null"
-                [attr.aria-label]="item.label + ', position ' + (i + 1) + ' of ' + navigation.pages().length + (item.id === navigation.home() ? ', start page' : '') + (navigation.isHidden(item.id) ? ', hidden' : '') + '. Move with the arrow keys.'"
-                (pointerdown)="startDrag($event, item.id)"
-                (keydown)="moveByKey($event, i)"
-              >
-                <app-icon [name]="item.icon" />
-                <span>{{ item.label }}</span>
-                @if (item.id === navigation.home()) {
-                  <span class="home-mark" title="Start page"><app-icon name="home" [size]="14" /></span>
-                }
-                <app-icon class="grip" name="grip" [size]="16" />
-              </button>
-            </li>
-          }
-        </ol>
-        <span class="visually-hidden" aria-live="polite">{{ moveAnnouncement() }}</span>
-      } @else {
-        @for (item of navigation.visiblePages(); track item.id) {
-          <a [routerLink]="'/' + item.id" routerLinkActive="active" #rla="routerLinkActive" [attr.aria-current]="rla.isActive ? 'page' : null">
-            <app-icon [name]="item.icon" />
-            <span>{{ item.label }}</span>
-            @if (item.id === 'repositories' && statusService.status(); as s) {
-              <span class="count">{{ s.repositories.total }}</span>
-            }
-            @if (item.id === 'vulnerabilities' && statusService.status()?.advisories; as a) {
-              @if (a.affecting > 0) {
-                <span class="count danger" [title]="a.affecting + ' affect installed versions'">{{ a.affecting }}</span>
-              } @else if (a.total > 0) {
-                <span class="count">{{ a.total }}</span>
-              }
-            }
-            @if (item.id === 'docker' && statusService.status()?.docker; as d) {
-              @if (d.updatesAvailable > 0) {
-                <span class="count warning" [title]="d.updatesAvailable + ' with a newer image or release'">{{ d.updatesAvailable }}</span>
-              } @else if (d.total > 0) {
-                <span class="count">{{ d.total }}</span>
-              }
-            }
-            @if (item.id === 'home-assistant' && statusService.status()?.homeAssistant; as h) {
-              @if (h.updatesAvailable > 0) {
-                <span class="count warning" [title]="h.updatesAvailable + ' with a newer version'">{{ h.updatesAvailable }}</span>
-              } @else if (h.total > 0) {
-                <span class="count">{{ h.total }}</span>
-              }
-            }
-            @if (item.id === 'machines' && statusService.status()?.targets; as c) {
-              @if (c.total > 0) {
-                <span class="count">{{ c.total }}</span>
-              }
-            }
-          </a>
-        }
-      }
-    </nav>
-
-    <section class="poller" aria-label="Polling status">
-      @if (statusService.status(); as s) {
-        <div class="poller-row">
-          <span class="dot" [class.busy]="s.poller.isRunning || statusService.checkingAll()" [class.warn]="s.repositories.withErrors > 0"></span>
-          <span>
-            @if (s.poller.isRunning || statusService.checkingAll()) {
-              Checking now…
-            } @else if (s.poller.nextRunAt) {
-              Next check {{ s.poller.nextRunAt | relativeTime: now() }}
-            } @else {
-              Waiting to start
-            }
-          </span>
-        </div>
-        <div class="poller-meta">
-          {{ describeCron(s.poller.cron) }}
-          @if (s.poller.lastRunFinishedAt) {
-            · last {{ s.poller.lastRunFinishedAt | relativeTime: now() }}
-          }
-        </div>
-        @if (s.repositories.updatesAvailable > 0) {
-          <a class="poller-meta update-link" routerLink="/repositories">
-            {{ s.repositories.updatesAvailable }} update(s) available for your installs
-          </a>
-        }
-        @if (s.repositories.withErrors > 0) {
-          <div class="poller-meta warn-text">{{ s.repositories.withErrors }} repo(s) with errors</div>
-        }
-        @if (s.targets; as c) {
-          @if (c.packagesPending + (c.appStorePending ?? 0) + c.appUpdatesAvailable > 0) {
-            <a class="poller-meta update-link containers-link" routerLink="/machines">
-              {{ c.packagesPending + (c.appStorePending ?? 0) + c.appUpdatesAvailable }} container update(s) waiting
-            </a>
-          }
-          @if (c.withErrors > 0) {
-            <div class="poller-meta warn-text">{{ c.withErrors }} container(s) with errors</div>
-          }
-        }
-      }
-      <button type="button" class="btn btn-secondary btn-block" (click)="statusService.checkAll()" [disabled]="statusService.checkingAll()">
-        <app-icon name="refresh" [size]="16" [class.spin]="statusService.checkingAll()" />
-        Check all now
-      </button>
-    </section>
-
-    <footer class="sidebar-foot">
-      <span class="version mono">{{ version() }}</span>
-      <a
-        class="icon-btn"
-        [href]="repositoryUrl"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="ReleaseWatcher on GitHub"
-        title="ReleaseWatcher on GitHub"
-      >
-        <app-icon name="github" [size]="16" />
-      </a>
-    </footer>
-
-    <section class="user" aria-label="Account">
-      <a routerLink="/account" routerLinkActive="active" class="user-link" [attr.aria-current]="null">
-        <app-icon name="user" [size]="16" />
-        <span class="user-name">{{ auth.username() }}</span>
-      </a>
-      <button type="button" class="icon-btn" (click)="signOut()" aria-label="Sign out" title="Sign out">
-        <app-icon name="logout" [size]="16" />
-      </button>
-    </section>
-  </aside>
-
-  <main class="content">
+  <main class="auth-layout">
     <router-outlet />
   </main>
-</div>
+} @else {
+  <div class="shell" [class.sidebar-open]="sidebarOpen()">
+    <header class="mobile-bar">
+      <button
+        type="button"
+        class="icon-btn"
+        (click)="sidebarOpen.set(true)"
+        aria-label="Open navigation"
+      >
+        <app-icon name="menu" [size]="20" />
+      </button>
+      <span class="brand-name">ReleaseWatcher</span>
+    </header>
+
+    <div class="backdrop" (click)="closeSidebar()"></div>
+
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <span class="logo"><app-icon name="bell" [size]="18" /></span>
+        <span class="brand-name">ReleaseWatcher</span>
+        <button
+          type="button"
+          class="icon-btn close"
+          (click)="closeSidebar()"
+          aria-label="Close navigation"
+        >
+          <app-icon name="close" />
+        </button>
+      </div>
+
+      <nav [class.editing]="navigation.editing()" (keydown.escape)="navigation.editing.set(false)">
+        @if (navigation.editing()) {
+          <div class="edit-bar">
+            <span>Drag to reorder</span>
+            <button type="button" class="btn btn-sm" (click)="navigation.editing.set(false)">
+              Done
+            </button>
+          </div>
+          <!-- The list (not the item, which moves in the DOM) holds the pointer while dragging. -->
+          <ol
+            #editList
+            class="edit-list"
+            aria-label="Page order"
+            (pointermove)="moveDrag($event)"
+            (pointerup)="endDrag()"
+            (pointercancel)="endDrag()"
+            (lostpointercapture)="endDrag()"
+          >
+            @for (item of navigation.pages(); track item.id; let i = $index) {
+              <li>
+                <button
+                  type="button"
+                  class="nav-item"
+                  [attr.data-page]="item.id"
+                  [class.dragging]="draggingId() === item.id"
+                  [class.hidden-page]="navigation.isHidden(item.id)"
+                  [style.--i]="i"
+                  [style.translate]="draggingId() === item.id ? '0 ' + dragOffset() + 'px' : null"
+                  [attr.aria-label]="
+                    item.label +
+                    ', position ' +
+                    (i + 1) +
+                    ' of ' +
+                    navigation.pages().length +
+                    (item.id === navigation.home() ? ', start page' : '') +
+                    (navigation.isHidden(item.id) ? ', hidden' : '') +
+                    '. Move with the arrow keys.'
+                  "
+                  (pointerdown)="startDrag($event, item.id)"
+                  (keydown)="moveByKey($event, i)"
+                >
+                  <app-icon [name]="item.icon" />
+                  <span>{{ item.label }}</span>
+                  @if (item.id === navigation.home()) {
+                    <span class="home-mark" title="Start page"
+                      ><app-icon name="home" [size]="14"
+                    /></span>
+                  }
+                  <app-icon class="grip" name="grip" [size]="16" />
+                </button>
+              </li>
+            }
+          </ol>
+          <span class="visually-hidden" aria-live="polite">{{ moveAnnouncement() }}</span>
+        } @else {
+          @for (item of navigation.visiblePages(); track item.id) {
+            <a
+              [routerLink]="'/' + item.id"
+              routerLinkActive="active"
+              #rla="routerLinkActive"
+              [attr.aria-current]="rla.isActive ? 'page' : null"
+            >
+              <app-icon [name]="item.icon" />
+              <span>{{ item.label }}</span>
+              @if (item.id === 'repositories' && statusService.status(); as s) {
+                <span class="count">{{ s.repositories.total }}</span>
+              }
+              @if (item.id === 'vulnerabilities' && statusService.status()?.advisories; as a) {
+                @if (a.affecting > 0) {
+                  <span class="count danger" [title]="a.affecting + ' affect installed versions'">{{
+                    a.affecting
+                  }}</span>
+                } @else if (a.total > 0) {
+                  <span class="count">{{ a.total }}</span>
+                }
+              }
+              @if (item.id === 'docker' && statusService.status()?.docker; as d) {
+                @if (d.updatesAvailable > 0) {
+                  <span
+                    class="count warning"
+                    [title]="d.updatesAvailable + ' with a newer image or release'"
+                    >{{ d.updatesAvailable }}</span
+                  >
+                } @else if (d.total > 0) {
+                  <span class="count">{{ d.total }}</span>
+                }
+              }
+              @if (item.id === 'home-assistant' && statusService.status()?.homeAssistant; as h) {
+                @if (h.updatesAvailable > 0) {
+                  <span
+                    class="count warning"
+                    [title]="h.updatesAvailable + ' with a newer version'"
+                    >{{ h.updatesAvailable }}</span
+                  >
+                } @else if (h.total > 0) {
+                  <span class="count">{{ h.total }}</span>
+                }
+              }
+              @if (item.id === 'machines' && statusService.status()?.targets; as c) {
+                @if (c.total > 0) {
+                  <span class="count">{{ c.total }}</span>
+                }
+              }
+            </a>
+          }
+        }
+      </nav>
+
+      <section class="poller" aria-label="Polling status">
+        @if (statusService.status(); as s) {
+          <div class="poller-row">
+            <span
+              class="dot"
+              [class.busy]="s.poller.isRunning || statusService.checkingAll()"
+              [class.warn]="s.repositories.withErrors > 0"
+            ></span>
+            <span>
+              @if (s.poller.isRunning || statusService.checkingAll()) {
+                Checking now…
+              } @else if (s.poller.nextRunAt) {
+                Next check {{ s.poller.nextRunAt | relativeTime: now() }}
+              } @else {
+                Waiting to start
+              }
+            </span>
+          </div>
+          <div class="poller-meta">
+            {{ describeCron(s.poller.cron) }}
+            @if (s.poller.lastRunFinishedAt) {
+              · last {{ s.poller.lastRunFinishedAt | relativeTime: now() }}
+            }
+          </div>
+          @if (s.repositories.updatesAvailable > 0) {
+            <a class="poller-meta update-link" routerLink="/repositories">
+              {{ s.repositories.updatesAvailable }} update(s) available for your installs
+            </a>
+          }
+          @if (s.repositories.withErrors > 0) {
+            <div class="poller-meta warn-text">
+              {{ s.repositories.withErrors }} repo(s) with errors
+            </div>
+          }
+          @if (s.targets; as c) {
+            @if (c.packagesPending + (c.appStorePending ?? 0) + c.appUpdatesAvailable > 0) {
+              <a class="poller-meta update-link containers-link" routerLink="/machines">
+                {{ c.packagesPending + (c.appStorePending ?? 0) + c.appUpdatesAvailable }} container
+                update(s) waiting
+              </a>
+            }
+            @if (c.withErrors > 0) {
+              <div class="poller-meta warn-text">{{ c.withErrors }} container(s) with errors</div>
+            }
+          }
+        }
+        <button
+          type="button"
+          class="btn btn-secondary btn-block"
+          (click)="statusService.checkAll()"
+          [disabled]="statusService.checkingAll()"
+        >
+          <app-icon name="refresh" [size]="16" [class.spin]="statusService.checkingAll()" />
+          Check all now
+        </button>
+      </section>
+
+      <footer class="sidebar-foot">
+        <span class="version mono">{{ version() }}</span>
+        <a
+          class="icon-btn"
+          [href]="repositoryUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="ReleaseWatcher on GitHub"
+          title="ReleaseWatcher on GitHub"
+        >
+          <app-icon name="github" [size]="16" />
+        </a>
+      </footer>
+
+      <section class="user" aria-label="Account">
+        <a
+          routerLink="/account"
+          routerLinkActive="active"
+          class="user-link"
+          [attr.aria-current]="null"
+        >
+          <app-icon name="user" [size]="16" />
+          <span class="user-name">{{ auth.username() }}</span>
+        </a>
+        <button
+          type="button"
+          class="icon-btn"
+          (click)="signOut()"
+          aria-label="Sign out"
+          title="Sign out"
+        >
+          <app-icon name="logout" [size]="16" />
+        </button>
+      </section>
+    </aside>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
 }
 
 <div class="toasts" aria-live="polite">
@@ -183,7 +244,12 @@
     <div class="toast" [class]="'toast toast-' + toast.kind" role="status">
       <app-icon [name]="toast.kind === 'error' ? 'alert' : 'check'" [size]="16" />
       <span>{{ toast.text }}</span>
-      <button type="button" class="icon-btn" (click)="toastService.dismiss(toast.id)" aria-label="Dismiss">
+      <button
+        type="button"
+        class="icon-btn"
+        (click)="toastService.dismiss(toast.id)"
+        aria-label="Dismiss"
+      >
         <app-icon name="close" [size]="14" />
       </button>
     </div>

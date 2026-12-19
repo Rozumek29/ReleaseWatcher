@@ -183,13 +183,16 @@ export function settingLabel(key: string): string {
 }
 
 /** Matching keys: items of a file match existing ones by these (case-insensitive where the app compares so). */
-export const repositoryKey = (r: { host?: string | null; owner: string; name: string }): string => fullName(r).toLowerCase();
-export const hostKey = (h: { type: string; address: string; port: number }): string => `${h.type}|${h.address.toLowerCase()}|${h.port}`;
+export const repositoryKey = (r: { host?: string | null; owner: string; name: string }): string =>
+  fullName(r).toLowerCase();
+export const hostKey = (h: { type: string; address: string; port: number }): string =>
+  `${h.type}|${h.address.toLowerCase()}|${h.port}`;
 export const targetKey = (t: { kind: string; vmid: number }): string => `${t.kind}|${t.vmid}`;
 export const appKey = (a: { name: string }): string => a.name.trim().toLowerCase();
 
 /** True when two items carry the same values (property order does not matter). */
-export const sameItem = (a: unknown, b: unknown): boolean => JSON.stringify(sortKeys(a)) === JSON.stringify(sortKeys(b));
+export const sameItem = (a: unknown, b: unknown): boolean =>
+  JSON.stringify(sortKeys(a)) === JSON.stringify(sortKeys(b));
 
 function sortKeys(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(sortKeys);

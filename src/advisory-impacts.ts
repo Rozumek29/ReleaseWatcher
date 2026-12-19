@@ -45,7 +45,12 @@ export class AdvisoryImpacts {
     this.store.saveAdvisoryImpacts(
       pending.map((a) => {
         const impact = advisoryImpact(a, versions.get(a.repositoryId) ?? []);
-        return { repositoryId: a.repositoryId, advisoryId: a.advisoryId, impact: impactRank(impact.affects), affectedVersions: impact.affectedVersions };
+        return {
+          repositoryId: a.repositoryId,
+          advisoryId: a.advisoryId,
+          impact: impactRank(impact.affects),
+          affectedVersions: impact.affectedVersions,
+        };
       }),
     );
     this.computedWith = keys;

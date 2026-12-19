@@ -6,7 +6,9 @@
   </div>
 
   @if (error(); as e) {
-    <div class="form-error" role="alert"><app-icon name="alert" [size]="16" /> <span>{{ e }}</span></div>
+    <div class="form-error" role="alert">
+      <app-icon name="alert" [size]="16" /> <span>{{ e }}</span>
+    </div>
   }
 
   <form (ngSubmit)="create()" novalidate>

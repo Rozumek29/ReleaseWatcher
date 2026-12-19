@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../core/api.service';
 import { DockerContainer, DockerContainerRequest, WatchedRepository } from '../core/models';
@@ -46,7 +54,9 @@ export class DockerContainers {
   protected readonly repositories = signal<WatchedRepository[] | null>(null);
   protected readonly label = repositoryLabel;
 
-  protected readonly ignoredCount = computed(() => this.containers().filter((c) => c.ignored).length);
+  protected readonly ignoredCount = computed(
+    () => this.containers().filter((c) => c.ignored).length,
+  );
 
   protected readonly groups = computed<ComposeGroup[]>(() => {
     const shown = this.containers().filter((c) => this.showIgnored() || !c.ignored);
@@ -56,7 +66,9 @@ export class DockerContainers {
     }
     return [...byProject]
       .map(([project, containers]) => ({ project, containers }))
-      .sort((a, b) => (a.project === null ? 1 : b.project === null ? -1 : a.project.localeCompare(b.project)));
+      .sort((a, b) =>
+        a.project === null ? 1 : b.project === null ? -1 : a.project.localeCompare(b.project),
+      );
   });
 
   protected versionTitle(c: DockerContainer): string {
@@ -74,7 +86,11 @@ export class DockerContainers {
   }
 
   protected toggleIgnored(c: DockerContainer): Promise<void> {
-    return this.save(c, { ignored: !c.ignored }, c.ignored ? `${c.name} is shown again.` : `${c.name} is ignored.`);
+    return this.save(
+      c,
+      { ignored: !c.ignored },
+      c.ignored ? `${c.name} is shown again.` : `${c.name} is ignored.`,
+    );
   }
 
   protected async startLinking(c: DockerContainer): Promise<void> {
@@ -82,7 +98,9 @@ export class DockerContainers {
     if (this.repositories() === null) {
       try {
         const repositories = await firstValueFrom(this.api.getRepositories());
-        this.repositories.set([...repositories].sort((a, b) => repositoryLabel(a).localeCompare(repositoryLabel(b))));
+        this.repositories.set(
+          [...repositories].sort((a, b) => repositoryLabel(a).localeCompare(repositoryLabel(b))),
+        );
       } catch (error) {
         this.toast.error(error);
         this.linking.set(null);
@@ -93,7 +111,9 @@ export class DockerContainers {
   /** `auto` = through the labels, `none` = no repository, otherwise a repository id. */
   protected async link(c: DockerContainer, value: string): Promise<void> {
     const request: DockerContainerRequest =
-      value === 'auto' ? { linkAuto: true } : { linkAuto: false, repositoryId: value === 'none' ? null : Number(value) };
+      value === 'auto'
+        ? { linkAuto: true }
+        : { linkAuto: false, repositoryId: value === 'none' ? null : Number(value) };
     this.linking.set(null);
     await this.save(c, request, 'Link saved.');
   }
@@ -120,7 +140,11 @@ export class DockerContainers {
     }
   }
 
-  private async save(c: DockerContainer, request: DockerContainerRequest, message: string): Promise<void> {
+  private async save(
+    c: DockerContainer,
+    request: DockerContainerRequest,
+    message: string,
+  ): Promise<void> {
     this.setBusy(c.id, true);
     try {
       this.changed.emit(await firstValueFrom(this.api.updateDockerContainer(c.id, request)));

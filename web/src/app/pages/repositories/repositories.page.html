@@ -1,7 +1,10 @@
 <header class="page-header">
   <div>
     <h1>Repositories</h1>
-    <p>Repositories on GitHub, Gitea/Forgejo and GitLab – and web pages that list versions – watched for new releases.</p>
+    <p>
+      Repositories on GitHub, Gitea/Forgejo and GitLab – and web pages that list versions – watched
+      for new releases.
+    </p>
   </div>
   <div class="header-actions">
     <ng-container *ngTemplateOutlet="addActions" />
@@ -9,7 +12,12 @@
 </header>
 
 <ng-template #addActions>
-  <button type="button" class="btn btn-secondary" (click)="addingWebSource.set(true)" title="Watch versions published on a web page, in a feed or by a JSON API">
+  <button
+    type="button"
+    class="btn btn-secondary"
+    (click)="addingWebSource.set(true)"
+    title="Watch versions published on a web page, in a feed or by a JSON API"
+  >
     <app-icon name="globe" [size]="16" />
     Add web page
   </button>
@@ -25,7 +33,9 @@
     <div>
       <strong>No notification channel configured.</strong>
       New releases will be detected but not sent anywhere.
-      <a routerLink="/settings" [queryParams]="{ tab: 'notifications' }">Set up Discord or e-mail in Settings</a>.
+      <a routerLink="/settings" [queryParams]="{ tab: 'notifications' }"
+        >Set up Discord or e-mail in Settings</a
+      >.
     </div>
   </div>
 }
@@ -42,43 +52,76 @@
         (click)="filter.set(f.value)"
       >
         {{ f.label }}
-        <span class="tab-count" [class.danger]="(f.value === 'errors' || f.value === 'vulnerable') && counts()[f.value] > 0">{{ counts()[f.value] }}</span>
+        <span
+          class="tab-count"
+          [class.danger]="
+            (f.value === 'errors' || f.value === 'vulnerable') && counts()[f.value] > 0
+          "
+          >{{ counts()[f.value] }}</span
+        >
       </button>
     }
   </div>
   <div class="toolbar-right">
-  @if (groups().length > 0) {
-    <button type="button" class="btn btn-sm btn-ghost" (click)="toggleAllGroups()">
-      {{ allCollapsed() ? 'Expand all' : 'Collapse all' }}
-    </button>
-  }
-  <div class="layout-toggle grouping-toggle" role="radiogroup" aria-label="Group by">
-    <span class="toggle-label" aria-hidden="true">Group</span>
-    @for (g of groupings; track g.value) {
-      <button type="button" role="radio" class="seg-btn" [title]="g.title"
-        [class.active]="preferences.repositoryGrouping() === g.value" [attr.aria-checked]="preferences.repositoryGrouping() === g.value"
-        (click)="preferences.repositoryGrouping.set(g.value)">
-        {{ g.label }}
+    @if (groups().length > 0) {
+      <button type="button" class="btn btn-sm btn-ghost" (click)="toggleAllGroups()">
+        {{ allCollapsed() ? 'Expand all' : 'Collapse all' }}
       </button>
     }
-  </div>
-  <div class="layout-toggle" role="radiogroup" aria-label="Layout">
-    <button type="button" role="radio" class="icon-btn" title="List" aria-label="List view"
-      [class.active]="preferences.repositoryLayout() === 'list'" [attr.aria-checked]="preferences.repositoryLayout() === 'list'"
-      (click)="preferences.repositoryLayout.set('list')">
-      <app-icon name="list" [size]="16" />
-    </button>
-    <button type="button" role="radio" class="icon-btn" title="Grid" aria-label="Grid view"
-      [class.active]="preferences.repositoryLayout() === 'grid'" [attr.aria-checked]="preferences.repositoryLayout() === 'grid'"
-      (click)="preferences.repositoryLayout.set('grid')">
-      <app-icon name="grid" [size]="16" />
-    </button>
-  </div>
-  <div class="search">
-    <app-icon name="search" [size]="16" />
-    <label for="search" class="visually-hidden">Search</label>
-    <input id="search" class="input" type="search" placeholder="Search" [value]="query()" (input)="query.set($any($event.target).value)" />
-  </div>
+    <div class="layout-toggle grouping-toggle" role="radiogroup" aria-label="Group by">
+      <span class="toggle-label" aria-hidden="true">Group</span>
+      @for (g of groupings; track g.value) {
+        <button
+          type="button"
+          role="radio"
+          class="seg-btn"
+          [title]="g.title"
+          [class.active]="preferences.repositoryGrouping() === g.value"
+          [attr.aria-checked]="preferences.repositoryGrouping() === g.value"
+          (click)="preferences.repositoryGrouping.set(g.value)"
+        >
+          {{ g.label }}
+        </button>
+      }
+    </div>
+    <div class="layout-toggle" role="radiogroup" aria-label="Layout">
+      <button
+        type="button"
+        role="radio"
+        class="icon-btn"
+        title="List"
+        aria-label="List view"
+        [class.active]="preferences.repositoryLayout() === 'list'"
+        [attr.aria-checked]="preferences.repositoryLayout() === 'list'"
+        (click)="preferences.repositoryLayout.set('list')"
+      >
+        <app-icon name="list" [size]="16" />
+      </button>
+      <button
+        type="button"
+        role="radio"
+        class="icon-btn"
+        title="Grid"
+        aria-label="Grid view"
+        [class.active]="preferences.repositoryLayout() === 'grid'"
+        [attr.aria-checked]="preferences.repositoryLayout() === 'grid'"
+        (click)="preferences.repositoryLayout.set('grid')"
+      >
+        <app-icon name="grid" [size]="16" />
+      </button>
+    </div>
+    <div class="search">
+      <app-icon name="search" [size]="16" />
+      <label for="search" class="visually-hidden">Search</label>
+      <input
+        id="search"
+        class="input"
+        type="search"
+        placeholder="Search"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+      />
+    </div>
   </div>
 </div>
 
@@ -92,7 +135,10 @@
   <div class="card empty">
     <span class="empty-icon"><app-icon name="repo" [size]="22" /></span>
     <h2>No repositories yet</h2>
-    <p>Watch a repository, e.g. <code>angular/angular</code> or <code>nodejs/node</code> – or a web page that lists versions.</p>
+    <p>
+      Watch a repository, e.g. <code>angular/angular</code> or <code>nodejs/node</code> – or a web
+      page that lists versions.
+    </p>
     <div class="empty-actions">
       <ng-container *ngTemplateOutlet="addActions" />
     </div>
@@ -121,7 +167,12 @@
                 @if (group.avatarUrl) {
                   <app-avatar [src]="group.avatarUrl" [name]="group.label" [size]="40" />
                 } @else if (group.iconUrls.length > 0) {
-                  <app-avatar class="group-logo" [icons]="group.iconUrls" [name]="group.label" [size]="40" />
+                  <app-avatar
+                    class="group-logo"
+                    [icons]="group.iconUrls"
+                    [name]="group.label"
+                    [size]="40"
+                  />
                 } @else {
                   <span class="folder-icon"><app-icon name="folder" [size]="20" /></span>
                 }
@@ -131,7 +182,8 @@
                     @if (group.updates > 0) {
                       <span class="badge badge-warning">
                         <app-icon name="arrowUp" [size]="12" />
-                        {{ group.updates }} {{ group.updates === 1 ? 'update' : 'updates' }} available
+                        {{ group.updates }}
+                        {{ group.updates === 1 ? 'update' : 'updates' }} available
                       </span>
                     }
                   </span>
@@ -140,7 +192,12 @@
                     {{ group.repositories.length === 1 ? 'repository' : 'repositories' }}
                   </span>
                 </span>
-                <app-icon name="chevronDown" [size]="18" class="chevron" [class.collapsed]="!open" />
+                <app-icon
+                  name="chevronDown"
+                  [size]="18"
+                  class="chevron"
+                  [class.collapsed]="!open"
+                />
               </button>
               @if (group.customGroup; as custom) {
                 <button
@@ -156,7 +213,11 @@
             </div>
           </h2>
           @if (open) {
-            <ul class="list group-list fade-in" [id]="'repository-group-' + $index" [class.grid]="preferences.repositoryLayout() === 'grid'">
+            <ul
+              class="list group-list fade-in"
+              [id]="'repository-group-' + $index"
+              [class.grid]="preferences.repositoryLayout() === 'grid'"
+            >
               @for (repo of group.repositories; track repo.id; let i = $index) {
                 <ng-container *ngTemplateOutlet="card; context: { $implicit: repo, index: i }" />
               }
@@ -167,7 +228,11 @@
     </div>
   }
   @if (ungrouped().length > 0) {
-    <ul class="list" [class.grid]="preferences.repositoryLayout() === 'grid'" [class.after-groups]="groups().length > 0">
+    <ul
+      class="list"
+      [class.grid]="preferences.repositoryLayout() === 'grid'"
+      [class.after-groups]="groups().length > 0"
+    >
       @for (repo of ungrouped(); track repo.id; let i = $index) {
         <ng-container *ngTemplateOutlet="card; context: { $implicit: repo, index: i }" />
       }
@@ -176,8 +241,19 @@
 }
 
 <ng-template #card let-repo let-i="index">
-  <li class="card row enter" [style.--i]="i" [class.paused]="!repo.isEnabled" [class.has-error]="!!repo.lastError">
-    <app-avatar class="avatar" [icons]="repo.iconUrls" [src]="repo.avatarUrl" [name]="repo.webSource ? repo.name : repo.owner" [size]="40" />
+  <li
+    class="card row enter"
+    [style.--i]="i"
+    [class.paused]="!repo.isEnabled"
+    [class.has-error]="!!repo.lastError"
+  >
+    <app-avatar
+      class="avatar"
+      [icons]="repo.iconUrls"
+      [src]="repo.avatarUrl"
+      [name]="repo.webSource ? repo.name : repo.owner"
+      [size]="40"
+    />
     <div class="main">
       <div class="title-line">
         @if (repo.webSource; as web) {
@@ -187,7 +263,8 @@
           </span>
         } @else {
           <a [href]="repo.url" target="_blank" rel="noopener" class="name">
-            <span class="owner">{{ repo.host ? repo.host + '/' : '' }}{{ repo.owner }}/</span>{{ repo.name }}
+            <span class="owner">{{ repo.host ? repo.host + '/' : '' }}{{ repo.owner }}/</span
+            >{{ repo.name }}
           </a>
         }
         @if (!repo.isEnabled) {
@@ -197,10 +274,19 @@
           <span class="badge badge-accent">Pre-releases</span>
         }
         @if (repo.releaseSource === 'tags') {
-          <span class="badge" [title]="repo.versionPattern ? 'Tags matching ' + repo.versionPattern : 'Newest tag by version'">Tags</span>
+          <span
+            class="badge"
+            [title]="
+              repo.versionPattern ? 'Tags matching ' + repo.versionPattern : 'Newest tag by version'
+            "
+            >Tags</span
+          >
         }
         @if (repo.updateAvailable === true) {
-          <span class="badge badge-warning" [title]="'Installed ' + repo.installedVersion + ', latest ' + repo.lastSeenTag">
+          <span
+            class="badge badge-warning"
+            [title]="'Installed ' + repo.installedVersion + ', latest ' + repo.lastSeenTag"
+          >
             <app-icon name="arrowUp" [size]="12" /> Update available
           </span>
         } @else if (repo.updateAvailable === false) {
@@ -216,9 +302,14 @@
           >
             <app-icon name="shield" [size]="12" />
             @if (repo.advisories.affecting > 0) {
-              {{ repo.advisories.affecting }} {{ repo.advisories.affecting === 1 ? 'vulnerability affects' : 'vulnerabilities affect' }} installed
+              {{ repo.advisories.affecting }}
+              {{
+                repo.advisories.affecting === 1 ? 'vulnerability affects' : 'vulnerabilities affect'
+              }}
+              installed
             } @else {
-              {{ repo.advisories.total }} {{ repo.advisories.total === 1 ? 'advisory' : 'advisories' }}
+              {{ repo.advisories.total }}
+              {{ repo.advisories.total === 1 ? 'advisory' : 'advisories' }}
             }
           </button>
         }
@@ -227,7 +318,9 @@
         <span class="meta-item" title="Latest release">
           <app-icon name="tag" [size]="14" />
           @if (repo.lastSeenTag && repo.lastSeenUrl) {
-            <a [href]="repo.lastSeenUrl" target="_blank" rel="noopener" class="mono">{{ repo.lastSeenTag }}</a>
+            <a [href]="repo.lastSeenUrl" target="_blank" rel="noopener" class="mono">{{
+              repo.lastSeenTag
+            }}</a>
           } @else if (repo.lastSeenTag) {
             <!-- A version picked by a pattern from tags is no tag name, so there is no page to link. -->
             <span class="mono">{{ repo.lastSeenTag }}</span>
@@ -254,7 +347,10 @@
             }
           </span>
         }
-        <span class="meta-item" [title]="repo.lastCheckedAt ? (repo.lastCheckedAt | date: 'medium') : 'Never checked'">
+        <span
+          class="meta-item"
+          [title]="repo.lastCheckedAt ? (repo.lastCheckedAt | date: 'medium') : 'Never checked'"
+        >
           <app-icon name="clock" [size]="14" />
           checked {{ repo.lastCheckedAt ? (repo.lastCheckedAt | relativeTime) : 'never' }}
         </span>
@@ -280,28 +376,67 @@
     </div>
 
     <div class="controls">
-      <app-switch label="Pre-releases" [checked]="repo.includePrereleases" [disabled]="isBusy(repo.id)" (toggled)="toggle(repo, 'includePrereleases')" />
-      <app-switch label="Active" [checked]="repo.isEnabled" [disabled]="isBusy(repo.id)" (toggled)="toggle(repo, 'isEnabled')" />
+      <app-switch
+        label="Pre-releases"
+        [checked]="repo.includePrereleases"
+        [disabled]="isBusy(repo.id)"
+        (toggled)="toggle(repo, 'includePrereleases')"
+      />
+      <app-switch
+        label="Active"
+        [checked]="repo.isEnabled"
+        [disabled]="isBusy(repo.id)"
+        (toggled)="toggle(repo, 'isEnabled')"
+      />
       <div class="actions">
         @if (confirmDeleteId() === repo.id) {
           <span class="confirm-text">Remove?</span>
-          <button type="button" class="btn btn-sm btn-danger-ghost" (click)="remove(repo)">Yes</button>
-          <button type="button" class="btn btn-sm btn-ghost" (click)="confirmDeleteId.set(null)">No</button>
+          <button type="button" class="btn btn-sm btn-danger-ghost" (click)="remove(repo)">
+            Yes
+          </button>
+          <button type="button" class="btn btn-sm btn-ghost" (click)="confirmDeleteId.set(null)">
+            No
+          </button>
         } @else {
           @if (canMarkInstalled(repo)) {
-            <button type="button" class="btn btn-sm btn-secondary" (click)="markInstalled(repo)" [disabled]="isBusy(repo.id)" [title]="'Set the installed version to ' + repo.lastSeenTag">
+            <button
+              type="button"
+              class="btn btn-sm btn-secondary"
+              (click)="markInstalled(repo)"
+              [disabled]="isBusy(repo.id)"
+              [title]="'Set the installed version to ' + repo.lastSeenTag"
+            >
               <app-icon name="check" [size]="14" />
               Mark as installed
             </button>
           }
-          <button type="button" class="btn btn-sm btn-secondary" (click)="checkNow(repo)" [disabled]="isBusy(repo.id)">
+          <button
+            type="button"
+            class="btn btn-sm btn-secondary"
+            (click)="checkNow(repo)"
+            [disabled]="isBusy(repo.id)"
+          >
             <app-icon name="refresh" [size]="14" [class.spin]="isBusy(repo.id)" />
             Check
           </button>
-          <button type="button" class="icon-btn" (click)="editing.set(repo)" [disabled]="isBusy(repo.id)" [attr.aria-label]="'Settings of ' + label(repo)" title="Settings">
+          <button
+            type="button"
+            class="icon-btn"
+            (click)="editing.set(repo)"
+            [disabled]="isBusy(repo.id)"
+            [attr.aria-label]="'Settings of ' + label(repo)"
+            title="Settings"
+          >
             <app-icon name="sliders" [size]="16" />
           </button>
-          <button type="button" class="icon-btn" (click)="confirmDeleteId.set(repo.id)" [disabled]="isBusy(repo.id)" [attr.aria-label]="'Remove ' + label(repo)" title="Remove">
+          <button
+            type="button"
+            class="icon-btn"
+            (click)="confirmDeleteId.set(repo.id)"
+            [disabled]="isBusy(repo.id)"
+            [attr.aria-label]="'Remove ' + label(repo)"
+            title="Remove"
+          >
             <app-icon name="trash" [size]="16" />
           </button>
         }
@@ -311,7 +446,25 @@
 </ng-template>
 
 <app-advisories-dialog [repository]="viewingAdvisories()" (closed)="viewingAdvisories.set(null)" />
-<app-repository-settings-dialog [repository]="editing()" [groups]="customGroups()" (saved)="onSettingsSaved($event)" (closed)="editing.set(null)" />
-<app-add-repository-dialog [open]="addingRepository()" (saved)="onRepositoryAdded($event)" (closed)="addingRepository.set(false)" />
-<app-web-source-dialog [open]="addingWebSource()" (saved)="onWebSourceAdded($event)" (closed)="addingWebSource.set(false)" />
-<app-repository-group-dialog [group]="editingGroup()" (saved)="onGroupSaved($event)" (removed)="onGroupRemoved($event)" (closed)="editingGroup.set(null)" />
+<app-repository-settings-dialog
+  [repository]="editing()"
+  [groups]="customGroups()"
+  (saved)="onSettingsSaved($event)"
+  (closed)="editing.set(null)"
+/>
+<app-add-repository-dialog
+  [open]="addingRepository()"
+  (saved)="onRepositoryAdded($event)"
+  (closed)="addingRepository.set(false)"
+/>
+<app-web-source-dialog
+  [open]="addingWebSource()"
+  (saved)="onWebSourceAdded($event)"
+  (closed)="addingWebSource.set(false)"
+/>
+<app-repository-group-dialog
+  [group]="editingGroup()"
+  (saved)="onGroupSaved($event)"
+  (removed)="onGroupRemoved($event)"
+  (closed)="editingGroup.set(null)"
+/>

@@ -93,7 +93,11 @@ function load(): Preferences {
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<Preferences>;
     return {
       repositoryLayout: stored.repositoryLayout === 'grid' ? 'grid' : DEFAULTS.repositoryLayout,
-      repositoryGrouping: oneOf(REPOSITORY_GROUPINGS, stored.repositoryGrouping, DEFAULTS.repositoryGrouping),
+      repositoryGrouping: oneOf(
+        REPOSITORY_GROUPINGS,
+        stored.repositoryGrouping,
+        DEFAULTS.repositoryGrouping,
+      ),
       collapsedGroups: Array.isArray(stored.collapsedGroups)
         ? stored.collapsedGroups.filter((key): key is string => typeof key === 'string')
         : DEFAULTS.collapsedGroups,

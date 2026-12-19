@@ -99,11 +99,15 @@ describe('RepositoryStore secrets', () => {
     assert.equal(store.readSettings()['proxmoxSshKey'], '-----BEGIN OPENSSH PRIVATE KEY-----');
     store.close();
 
-    const file = readFileSync(path).toString('latin1') + (existsSync(`${path}-wal`) ? readFileSync(`${path}-wal`).toString('latin1') : '');
+    const file =
+      readFileSync(path).toString('latin1') +
+      (existsSync(`${path}-wal`) ? readFileSync(`${path}-wal`).toString('latin1') : '');
     for (const secret of ['ghp_repo', 'Bearer abc', 'ghp_global', 'PRIVATE KEY']) {
       assert.ok(!file.includes(secret), `${secret} must not be stored in plain text`);
     }
-    const settings = Object.fromEntries(raw<{ key: string; value: string }>('SELECT key, value FROM settings').map((r) => [r.key, r.value]));
+    const settings = Object.fromEntries(
+      raw<{ key: string; value: string }>('SELECT key, value FROM settings').map((r) => [r.key, r.value]),
+    );
     assert.equal(settings['discordUsername'], 'Watcher', 'other settings stay readable');
   });
 

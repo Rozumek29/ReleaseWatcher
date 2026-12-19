@@ -190,7 +190,8 @@ export function homeAssistantRoutes(deps: HomeAssistantRoutesDeps) {
         try {
           service.startInstall(connection, component, body.backup ?? false);
         } catch (error) {
-          if (error instanceof InstallBlockedError || error instanceof ConnectionBusyError) return problem(409, error.message);
+          if (error instanceof InstallBlockedError || error instanceof ConnectionBusyError)
+            return problem(409, error.message);
           throw error;
         }
         const [view] = service.describe([component]);
@@ -206,7 +207,8 @@ export function homeAssistantRoutes(deps: HomeAssistantRoutesDeps) {
         try {
           await service.refresh(connection, component);
         } catch (error) {
-          if (error instanceof ConnectionBusyError || error instanceof InstallBlockedError) return problem(409, error.message);
+          if (error instanceof ConnectionBusyError || error instanceof InstallBlockedError)
+            return problem(409, error.message);
           return problem(502, 'Home Assistant could not check the component.', { detail: errorMessage(error) });
         }
         const updated = store.getComponent(component.id);
@@ -224,7 +226,8 @@ export function homeAssistantRoutes(deps: HomeAssistantRoutesDeps) {
         try {
           service.startUpdates(connection, body.ids, body.backup ?? false);
         } catch (error) {
-          if (error instanceof InstallBlockedError || error instanceof ConnectionBusyError) return problem(409, error.message);
+          if (error instanceof InstallBlockedError || error instanceof ConnectionBusyError)
+            return problem(409, error.message);
           throw error;
         }
         return Response.json(connectionDto(connection), { status: 202 });
@@ -238,7 +241,8 @@ export function homeAssistantRoutes(deps: HomeAssistantRoutesDeps) {
         try {
           service.startRestart(connection);
         } catch (error) {
-          if (error instanceof InstallBlockedError || error instanceof ConnectionBusyError) return problem(409, error.message);
+          if (error instanceof InstallBlockedError || error instanceof ConnectionBusyError)
+            return problem(409, error.message);
           throw error;
         }
         return Response.json(connectionDto(connection), { status: 202 });

@@ -16,7 +16,17 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ClockService } from '../../core/clock.service';
 import { ApiService, describeError } from '../../core/api.service';
-import { AppSettings, AppStore, Container, ContainerApp, DiscoveredContainer, DockerContainer, HomeAssistantUpdate, Host, Run } from '../../core/models';
+import {
+  AppSettings,
+  AppStore,
+  Container,
+  ContainerApp,
+  DiscoveredContainer,
+  DockerContainer,
+  HomeAssistantUpdate,
+  Host,
+  Run,
+} from '../../core/models';
 import { StatusService } from '../../core/status.service';
 import { ContainerSort, PreferencesService } from '../../core/preferences.service';
 import { ToastService } from '../../core/toast.service';
@@ -94,7 +104,9 @@ export class ContainersPage {
 
   protected readonly available = computed(() => this.discovered().filter((c) => !c.added));
   /** "Add all" adds containers only: virtual machines need the guest agent and may have no apt. */
-  protected readonly availableContainers = computed(() => this.available().filter((c) => c.kind === 'lxc'));
+  protected readonly availableContainers = computed(() =>
+    this.available().filter((c) => c.kind === 'lxc'),
+  );
   protected readonly globalCron = computed(() => this.settings()?.proxmox.checkCron ?? '');
   /** Proxmox nodes guests can be added from (the first one is the default). */
   protected readonly nodes = computed(() => this.settings()?.proxmox.nodes ?? []);
@@ -105,15 +117,25 @@ export class ContainersPage {
    * different storages are summarised.
    */
   protected readonly headerStorage = computed(() => {
-    const storages = new Set(this.updatable().map((c) => c.backupStorage).filter((s): s is string => s !== null));
-    return storages.size === 0 ? null : storages.size === 1 ? [...storages][0]! : 'each node’s storage';
+    const storages = new Set(
+      this.updatable()
+        .map((c) => c.backupStorage)
+        .filter((s): s is string => s !== null),
+    );
+    return storages.size === 0
+      ? null
+      : storages.size === 1
+        ? [...storages][0]!
+        : 'each node’s storage';
   });
   /** "Backup first" checkbox of the open update confirmation. */
   protected readonly backupFirst = signal(false);
   protected readonly anyBusy = computed(() => this.containers().some((c) => c.isBusy));
   /** The node picked in the add form has its own entry already ("Add host" is hidden). */
   protected readonly hasNode = computed(() =>
-    this.containers().some((c) => c.kind === 'node' && (this.addHostId() === null || c.hostId === this.addHostId())),
+    this.containers().some(
+      (c) => c.kind === 'node' && (this.addHostId() === null || c.hostId === this.addHostId()),
+    ),
   );
   /** At least one target can be reached (its host has a key) – "Check all" and "Update" need one. */
   protected readonly anyConfigured = computed(() => this.containers().some((c) => c.configured));
@@ -149,7 +171,13 @@ export class ContainersPage {
   protected readonly showDetail = signal(false);
 
   protected readonly counts = computed(() => {
-    const counts: Record<ContainerFilter, number> = { all: 0, updates: 0, errors: 0, working: 0, inactive: 0 };
+    const counts: Record<ContainerFilter, number> = {
+      all: 0,
+      updates: 0,
+      errors: 0,
+      working: 0,
+      inactive: 0,
+    };
     for (const c of this.containers()) {
       for (const f of FILTERS) {
         if (matchesFilter(c, f.value)) {
@@ -161,7 +189,9 @@ export class ContainersPage {
   });
 
   /** Targets of more than one host (several nodes, or a node and servers) are listed in groups. */
-  protected readonly grouped = computed(() => new Set(this.containers().map((c) => groupOf(c).key)).size > 1);
+  protected readonly grouped = computed(
+    () => new Set(this.containers().map((c) => groupOf(c).key)).size > 1,
+  );
 
   protected readonly visible = computed(() => {
     const filter = this.filter();
@@ -170,14 +200,24 @@ export class ContainersPage {
     const grouped = this.grouped();
     return this.containers()
       .filter((c) => matchesFilter(c, filter) && (!query || searchText(c).includes(query)))
-      .sort((a, b) => (grouped ? groupOf(a).order.localeCompare(groupOf(b).order) : 0) || compareContainers(a, b, sort));
+      .sort(
+        (a, b) =>
+          (grouped ? groupOf(a).order.localeCompare(groupOf(b).order) : 0) ||
+          compareContainers(a, b, sort),
+      );
   });
 
   /** Group headings of the list by the index of the group's first visible target (only when grouped). */
   protected readonly groupHeadings = computed(() => {
-    const headings = new Map<number, { label: string; kind: 'proxmox' | 'servers' | 'none'; count: number }>();
+    const headings = new Map<
+      number,
+      { label: string; kind: 'proxmox' | 'servers' | 'none'; count: number }
+    >();
     if (!this.grouped()) return headings;
-    let current: { key: string; heading: { label: string; kind: 'proxmox' | 'servers' | 'none'; count: number } } | null = null;
+    let current: {
+      key: string;
+      heading: { label: string; kind: 'proxmox' | 'servers' | 'none'; count: number };
+    } | null = null;
     this.visible().forEach((c, i) => {
       const group = groupOf(c);
       if (group.key !== current?.key) {
@@ -214,7 +254,9 @@ export class ContainersPage {
   protected async serverAdded(host: Host): Promise<void> {
     this.addingServer.set(null);
     this.toast.success(
-      host.configured ? `Added ${host.name} – checking it now.` : `Added ${host.name} – choose an SSH key for it in Settings → Connections.`,
+      host.configured
+        ? `Added ${host.name} – checking it now.`
+        : `Added ${host.name} – choose an SSH key for it in Settings → Connections.`,
     );
     await this.load();
     void this.statusService.refresh();
@@ -249,7 +291,8 @@ export class ContainersPage {
       const { containers } = await firstValueFrom(this.api.getDocker());
       const byTarget = new Map<number, DockerContainer[]>();
       for (const c of containers) {
-        if (c.source.kind === 'target') byTarget.set(c.source.id, [...(byTarget.get(c.source.id) ?? []), c]);
+        if (c.source.kind === 'target')
+          byTarget.set(c.source.id, [...(byTarget.get(c.source.id) ?? []), c]);
       }
       this.dockerByTarget.set(byTarget);
     } catch {
@@ -260,7 +303,11 @@ export class ContainersPage {
   protected onDockerChanged(container: DockerContainer): void {
     const next = new Map(this.dockerByTarget());
     const list = next.get(container.source.id);
-    if (list) next.set(container.source.id, list.map((c) => (c.id === container.id ? container : c)));
+    if (list)
+      next.set(
+        container.source.id,
+        list.map((c) => (c.id === container.id ? container : c)),
+      );
     this.dockerByTarget.set(next);
   }
 
@@ -349,7 +396,9 @@ export class ContainersPage {
     try {
       const created = await firstValueFrom(this.api.addAllContainers(this.nodeParam()));
       const vmids = new Set(created.map((c) => c.vmid));
-      this.discovered.update((list) => list.map((c) => (vmids.has(c.vmid) ? { ...c, added: true } : c)));
+      this.discovered.update((list) =>
+        list.map((c) => (vmids.has(c.vmid) ? { ...c, added: true } : c)),
+      );
       this.addOpen.set(false);
       this.toast.success(
         created.length > 0
@@ -430,7 +479,9 @@ export class ContainersPage {
   /** Ticks every container with updates, or none when all of them are ticked. */
   protected togglePickAll(): void {
     const all = this.updatable();
-    this.picked.set(new Set(this.pickedUpdatable().length === all.length ? [] : all.map((c) => c.id)));
+    this.picked.set(
+      new Set(this.pickedUpdatable().length === all.length ? [] : all.map((c) => c.id)),
+    );
   }
 
   /** Second click on "Update": updates the ticked containers one after another. */
@@ -468,7 +519,9 @@ export class ContainersPage {
   /** Opens an update confirmation; "Backup first" starts with the container's default. */
   protected ask(key: string, container: Container): void {
     this.backupFirst.set(
-      container.capabilities.backup !== null && container.effectiveBackupBeforeUpdate && container.backupStorage !== null,
+      container.capabilities.backup !== null &&
+        container.effectiveBackupBeforeUpdate &&
+        container.backupStorage !== null,
     );
     this.confirming.set(key);
   }
@@ -501,7 +554,10 @@ export class ContainersPage {
   }
 
   /** Installs one Home Assistant update, or every installable one (`update` null). */
-  protected updateHomeAssistant(container: Container, update: HomeAssistantUpdate | null): Promise<void> {
+  protected updateHomeAssistant(
+    container: Container,
+    update: HomeAssistantUpdate | null,
+  ): Promise<void> {
     this.confirming.set(null);
     const backup = this.backupFirst();
     return this.startRun(container, () =>
@@ -636,7 +692,11 @@ export class ContainersPage {
    * with a newer version and an update command; nothing for the host, paused or blocked containers).
    */
   protected pendingCount(container: Container): number {
-    if (!container.capabilities.updateAll || !container.isEnabled || this.blockedWhileStopped(container)) {
+    if (
+      !container.capabilities.updateAll ||
+      !container.isEnabled ||
+      this.blockedWhileStopped(container)
+    ) {
       return 0;
     }
     const apt = container.packagesEnabled && container.packageUpdates.length > 0 ? 1 : 0;
@@ -644,7 +704,12 @@ export class ContainersPage {
     const stores = container.appStores.filter((s) => s.packages.length > 0).length;
     // Home Assistant updates run as one task.
     const ha = this.installableHa(container).length > 0 ? 1 : 0;
-    return apt + stores + ha + container.apps.filter((a) => a.updateAvailable === true && !!a.updateCommand).length;
+    return (
+      apt +
+      stores +
+      ha +
+      container.apps.filter((a) => a.updateAvailable === true && !!a.updateCommand).length
+    );
   }
 
   /** Runs every pending update of one container, one after another (a single backup before the first one). */
@@ -702,11 +767,15 @@ export class ContainersPage {
     const list = this.visible();
     const index = list.findIndex((c) => c.id === this.selected()?.id);
     const next =
-      event.key === 'ArrowDown' ? index + 1
-      : event.key === 'ArrowUp' ? index - 1
-      : event.key === 'Home' ? 0
-      : event.key === 'End' ? list.length - 1
-      : null;
+      event.key === 'ArrowDown'
+        ? index + 1
+        : event.key === 'ArrowUp'
+          ? index - 1
+          : event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? list.length - 1
+              : null;
     const target = next === null ? undefined : list[Math.max(0, Math.min(list.length - 1, next))];
     if (!target) {
       return;
@@ -749,7 +818,10 @@ export class ContainersPage {
     return container.checkCron ?? this.globalCron();
   }
 
-  private async startRun(container: Container, start: () => ReturnType<ApiService['checkContainer']>): Promise<void> {
+  private async startRun(
+    container: Container,
+    start: () => ReturnType<ApiService['checkContainer']>,
+  ): Promise<void> {
     await this.withBusy(container.id, async () => {
       const run = await firstValueFrom(start());
       this.replace({ ...container, isBusy: true });
@@ -795,7 +867,11 @@ export class ContainersPage {
 
   /** A 409 "not configured" answer means the settings changed meanwhile – show the hint. */
   private handleNotConfigured(error: unknown): void {
-    if (error instanceof HttpErrorResponse && error.status === 409 && /not configured/i.test(describeError(error))) {
+    if (
+      error instanceof HttpErrorResponse &&
+      error.status === 409 &&
+      /not configured/i.test(describeError(error))
+    ) {
       this.configured.set(false);
     }
   }
@@ -840,11 +916,21 @@ const SORTS: readonly { value: ContainerSort; label: string }[] = [
 ];
 
 /** List group of a target: its Proxmox node, all servers together, or targets without a host. */
-function groupOf(c: Container): { key: string; label: string; kind: 'proxmox' | 'servers' | 'none'; order: string } {
+function groupOf(c: Container): {
+  key: string;
+  label: string;
+  kind: 'proxmox' | 'servers' | 'none';
+  order: string;
+} {
   if (c.kind === 'server') return { key: 'servers', label: 'Servers', kind: 'servers', order: '2' };
   if (c.hostId === null) return { key: 'none', label: 'Without a host', kind: 'none', order: '3' };
   const name = c.hostName ?? 'Proxmox node';
-  return { key: `node-${c.hostId}`, label: name, kind: 'proxmox', order: `1 ${name.toLowerCase()} ${c.hostId}` };
+  return {
+    key: `node-${c.hostId}`,
+    label: name,
+    kind: 'proxmox',
+    order: `1 ${name.toLowerCase()} ${c.hostId}`,
+  };
 }
 
 function hasError(c: Container): boolean {
@@ -901,7 +987,13 @@ function compareContainers(a: Container, b: Container, sort: ContainerSort): num
 function searchText(c: Container): string {
   return [
     c.name,
-    c.kind === 'node' ? 'host proxmox' : c.kind === 'vm' ? `vm ${c.vmid}` : c.kind === 'server' ? 'server' : String(c.vmid),
+    c.kind === 'node'
+      ? 'host proxmox'
+      : c.kind === 'vm'
+        ? `vm ${c.vmid}`
+        : c.kind === 'server'
+          ? 'server'
+          : String(c.vmid),
     c.hostName ?? '',
     ...c.apps.flatMap((a) => [a.name, a.repositoryFullName ?? '']),
   ]

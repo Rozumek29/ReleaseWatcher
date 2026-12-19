@@ -88,24 +88,32 @@ export class GitLabReleaseSource implements ReleaseSource {
     const dtos = (await response.json()) as GitLabReleaseDto[];
     const releases = dtos
       .filter((d) => d.released_at || d.created_at)
-      .map(
-        (d): ReleaseInfo => ({
-          tag: d.tag_name,
-          name: d.name?.trim() && d.name.trim() !== d.tag_name ? d.name : null,
-          htmlUrl: d._links?.self || `${repositoryUrl(repo)}/-/releases/${encodeURIComponent(d.tag_name)}`,
-          body: d.description?.trim() ? d.description : null,
-          isPrerelease: d.upcoming_release === true || isPrereleaseTag(d.tag_name),
-          publishedAt: new Date((d.released_at || d.created_at)!).toISOString(),
-          authorLogin: d.author?.username ?? null,
-          authorAvatarUrl: d.author?.avatar_url ?? null,
-        }),
-      );
+      .map((d): ReleaseInfo => ({
+        tag: d.tag_name,
+        name: d.name?.trim() && d.name.trim() !== d.tag_name ? d.name : null,
+        htmlUrl: d._links?.self || `${repositoryUrl(repo)}/-/releases/${encodeURIComponent(d.tag_name)}`,
+        body: d.description?.trim() ? d.description : null,
+        isPrerelease: d.upcoming_release === true || isPrereleaseTag(d.tag_name),
+        publishedAt: new Date((d.released_at || d.created_at)!).toISOString(),
+        authorLogin: d.author?.username ?? null,
+        authorAvatarUrl: d.author?.avatar_url ?? null,
+      }));
     return { releases, etag: response.headers.get('etag'), notModified: false, order };
   }
 
-  private request(repo: RepositoryRef, path: string, token?: string | null, etag: string | null = null): Promise<Response> {
+  private request(
+    repo: RepositoryRef,
+    path: string,
+    token?: string | null,
+    etag: string | null = null,
+  ): Promise<Response> {
     const project = encodeURIComponent(`${repo.owner}/${repo.name}`);
-    return instanceRequest(this.fetch, `https://${repo.host}/api/v4/projects/${project}${path}`, token ? { 'PRIVATE-TOKEN': token } : {}, etag);
+    return instanceRequest(
+      this.fetch,
+      `https://${repo.host}/api/v4/projects/${project}${path}`,
+      token ? { 'PRIVATE-TOKEN': token } : {},
+      etag,
+    );
   }
 }
 

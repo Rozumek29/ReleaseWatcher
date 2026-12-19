@@ -61,7 +61,10 @@ export interface HomeAssistantComponent {
 }
 
 /** A component as read from the states, before it is stored. */
-export type ReadComponent = Omit<HomeAssistantComponent, 'id' | 'connectionId' | 'lastSeenAt' | 'repositoryId' | 'installError' | 'detectedRepository' | 'repositoryChosen'>;
+export type ReadComponent = Omit<
+  HomeAssistantComponent,
+  'id' | 'connectionId' | 'lastSeenAt' | 'repositoryId' | 'installError' | 'detectedRepository' | 'repositoryChosen'
+>;
 
 /** Longest name accepted for a connection. */
 export const MAX_NAME_LENGTH = 100;
@@ -129,7 +132,10 @@ const CODE_HOSTS = new Set(['github.com', 'gitlab.com', 'codeberg.org', 'bitbuck
 export function isWebsite(address: string): boolean {
   try {
     const url = new URL(address);
-    return (url.protocol === 'https:' || url.protocol === 'http:') && !CODE_HOSTS.has(url.host.toLowerCase().replace(/^www\./, ''));
+    return (
+      (url.protocol === 'https:' || url.protocol === 'http:') &&
+      !CODE_HOSTS.has(url.host.toLowerCase().replace(/^www\./, ''))
+    );
   } catch {
     return false;
   }
@@ -143,7 +149,10 @@ export function isWebsite(address: string): boolean {
  * not a folder in a collection. An add-on that names no repository is kept with an empty `repository`, so it can be
  * linked to one by hand. Sorted by name.
  */
-export function componentsFromStates(states: unknown, projectUrls: ReadonlyMap<string, readonly string[]> = new Map()): ReadComponent[] {
+export function componentsFromStates(
+  states: unknown,
+  projectUrls: ReadonlyMap<string, readonly string[]> = new Map(),
+): ReadComponent[] {
   if (!Array.isArray(states)) {
     throw new Error('Home Assistant answered with something other than a list of states.');
   }
@@ -153,10 +162,9 @@ export function componentsFromStates(states: unknown, projectUrls: ReadonlyMap<s
     if (!entityId?.startsWith('update.')) {
       continue;
     }
-    const attributes = (typeof state['attributes'] === 'object' && state['attributes'] !== null ? state['attributes'] : {}) as Record<
-      string,
-      unknown
-    >;
+    const attributes = (
+      typeof state['attributes'] === 'object' && state['attributes'] !== null ? state['attributes'] : {}
+    ) as Record<string, unknown>;
     const releaseUrl = str(attributes['release_url']);
     // Add-ons name no release; the Supervisor knows their project URL (see `projectUrls`).
     const addon = projectUrls.get(entityId);
@@ -224,5 +232,8 @@ export function updatesToInstall<C extends Pick<HomeAssistantComponent, 'id' | '
   const picked = components.filter(
     (c) => installBlocker(c, connection) === null && c.entityId !== OS_ENTITY_ID && (!wanted || wanted.has(c.id)),
   );
-  return [...picked.filter((c) => c.entityId !== CORE_ENTITY_ID), ...picked.filter((c) => c.entityId === CORE_ENTITY_ID)];
+  return [
+    ...picked.filter((c) => c.entityId !== CORE_ENTITY_ID),
+    ...picked.filter((c) => c.entityId === CORE_ENTITY_ID),
+  ];
 }

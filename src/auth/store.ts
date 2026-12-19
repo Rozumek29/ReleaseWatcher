@@ -168,7 +168,12 @@ export class AuthStore {
           passwordLogin: r.password_login === 1,
           oidc:
             r.oidc_issuer && r.oidc_subject
-              ? { issuer: r.oidc_issuer, subject: r.oidc_subject, label: r.oidc_label, linkedAt: r.oidc_linked_at ?? r.created_at }
+              ? {
+                  issuer: r.oidc_issuer,
+                  subject: r.oidc_subject,
+                  label: r.oidc_label,
+                  linkedAt: r.oidc_linked_at ?? r.created_at,
+                }
               : null,
         }
       : null;
@@ -294,7 +299,8 @@ export class AuthStore {
 
   /** Deletes every session signed in with the password (or the setup), except `keepId`. */
   deleteOtherPasswordSessions(keepId: string): number {
-    return this.db.query("DELETE FROM sessions WHERE id IS NOT ? AND method IN ('password', 'setup')").run(keepId).changes;
+    return this.db.query("DELETE FROM sessions WHERE id IS NOT ? AND method IN ('password', 'setup')").run(keepId)
+      .changes;
   }
 
   /** Deletes every session signed in through OIDC, except `keepId`. */
@@ -320,12 +326,23 @@ export class AuthStore {
     return r ? toApiToken(r) : null;
   }
 
-  createApiToken(t: { name: string; scope: ApiTokenScope; tokenHash: string; prefix: string; createdAt: string; expiresAt: string | null }): ApiToken {
+  createApiToken(t: {
+    name: string;
+    scope: ApiTokenScope;
+    tokenHash: string;
+    prefix: string;
+    createdAt: string;
+    expiresAt: string | null;
+  }): ApiToken {
     const { lastInsertRowid } = this.db
-      .query('INSERT INTO api_tokens (name, scope, token_hash, prefix, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .query(
+        'INSERT INTO api_tokens (name, scope, token_hash, prefix, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)',
+      )
       .run(t.name, t.scope, t.tokenHash, t.prefix, t.createdAt, t.expiresAt);
     return toApiToken(
-      this.db.query<ApiTokenRow, [number]>(`SELECT ${API_TOKEN_COLUMNS} FROM api_tokens WHERE id = ?`).get(Number(lastInsertRowid))!,
+      this.db
+        .query<ApiTokenRow, [number]>(`SELECT ${API_TOKEN_COLUMNS} FROM api_tokens WHERE id = ?`)
+        .get(Number(lastInsertRowid))!,
     );
   }
 

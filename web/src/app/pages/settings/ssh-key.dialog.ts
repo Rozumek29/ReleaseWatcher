@@ -19,7 +19,8 @@ import { Icon } from '../../shared/icon';
 import { UnsavedChanges, sameValues } from '../../shared/unsaved-changes';
 
 /** `add` pastes a private key, `generate` creates a key pair on the server, `rename` changes the name. */
-export type SshKeyDialogMode = { kind: 'add' } | { kind: 'generate' } | { kind: 'rename'; key: SshKey };
+export type SshKeyDialogMode =
+  { kind: 'add' } | { kind: 'generate' } | { kind: 'rename'; key: SshKey };
 
 /** Adds, generates or renames a named SSH key. A generated key shows its public key before the dialog closes. */
 @Component({
@@ -80,7 +81,11 @@ export class SshKeyDialog {
   }
 
   protected title(mode: SshKeyDialogMode): string {
-    return mode.kind === 'add' ? 'Add SSH key' : mode.kind === 'generate' ? 'Generate SSH key' : 'Rename SSH key';
+    return mode.kind === 'add'
+      ? 'Add SSH key'
+      : mode.kind === 'generate'
+        ? 'Generate SSH key'
+        : 'Rename SSH key';
   }
 
   protected async save(): Promise<void> {

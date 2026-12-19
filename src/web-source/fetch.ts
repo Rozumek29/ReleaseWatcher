@@ -55,7 +55,9 @@ export async function fetchWebDocument(
   } catch (error) {
     const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
     throw new ReleaseSourceError(
-      timedOut ? `${url} did not answer within ${TIMEOUT_MS / 1000} seconds.` : `${url} could not be reached: ${error instanceof Error ? error.message : String(error)}`,
+      timedOut
+        ? `${url} did not answer within ${TIMEOUT_MS / 1000} seconds.`
+        : `${url} could not be reached: ${error instanceof Error ? error.message : String(error)}`,
       0,
     );
   }

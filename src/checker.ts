@@ -11,7 +11,14 @@ import {
 import { type CronSchedule, parseCron } from './cron.ts';
 import type { Logger } from './log.ts';
 import type { RepositoryStore } from './db.ts';
-import { fullName, isNewerRelease, MAX_NOTIFICATIONS_PER_CHECK, selectNewReleases, selectNewVersions, type WatchedRepository } from './domain.ts';
+import {
+  fullName,
+  isNewerRelease,
+  MAX_NOTIFICATIONS_PER_CHECK,
+  selectNewReleases,
+  selectNewVersions,
+  type WatchedRepository,
+} from './domain.ts';
 import type { ReleaseSource } from './release-source.ts';
 import { errorMessage } from './errors.ts';
 import type { NotificationDispatcher } from './notifiers/dispatcher.ts';
@@ -82,7 +89,8 @@ export class ReleaseChecker {
     this.dispatcher = deps.dispatcher;
     this.log = deps.log;
     this.now = deps.now ?? (() => new Date());
-    this.fetchInstalled = deps.fetchInstalledVersion ?? ((url, locator, headers) => fetchInstalledVersion(url, locator, headers));
+    this.fetchInstalled =
+      deps.fetchInstalledVersion ?? ((url, locator, headers) => fetchInstalledVersion(url, locator, headers));
     this.osv = deps.osv ?? null;
     this.advisorySources = deps.advisorySources ?? (() => ({ github: true, osv: true }));
     this.linkedVersions = deps.linkedVersions ?? (() => []);
@@ -180,7 +188,8 @@ export class ReleaseChecker {
     let notified = 0;
 
     const osv = this.osv;
-    const osvPackage = repo.osvEcosystem && repo.osvPackage ? { ecosystem: repo.osvEcosystem, name: repo.osvPackage } : null;
+    const osvPackage =
+      repo.osvEcosystem && repo.osvPackage ? { ecosystem: repo.osvEcosystem, name: repo.osvPackage } : null;
     // OSV.dev is asked while GitHub is read; its result is filtered once GitHub's advisories are stored.
     const osvQuery =
       enabled.osv && osv && osvPackage ? settle(osv.queryPackage(osvPackage.ecosystem, osvPackage.name)) : null;
@@ -270,7 +279,11 @@ export class ReleaseChecker {
     // Advisories without a notification are stored at once (one transaction); the others each right after their
     // notification went out, so a crash mid-way neither repeats nor loses one.
     this.store.saveAdvisories(repo.id, quiet, this.now());
-    this.store.removeAdvisoriesExcept(repo.id, source, advisories.map((a) => a.id));
+    this.store.removeAdvisoriesExcept(
+      repo.id,
+      source,
+      advisories.map((a) => a.id),
+    );
     for (const { advisory, impact } of news) {
       const shownVersions = impact.affects === true ? impact.affectedVersions : versions;
       await this.dispatcher.dispatchVulnerability({
@@ -315,7 +328,8 @@ export class ReleaseChecker {
 
         for (const release of newReleases) {
           // Already running this version (or newer)? Then the release is not news.
-          const alreadyInstalled = repo.installedVersion !== null && (compareVersions(release.tag, repo.installedVersion) ?? 1) <= 0;
+          const alreadyInstalled =
+            repo.installedVersion !== null && (compareVersions(release.tag, repo.installedVersion) ?? 1) <= 0;
           if (!alreadyInstalled) {
             await this.dispatcher.dispatch({
               provider: repo.provider,

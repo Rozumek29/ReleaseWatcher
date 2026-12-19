@@ -2,9 +2,20 @@ import { AppSettings, Container, HomeAssistantInfo, TargetCapabilities } from '.
 
 /** Test data shared by the specs of the containers page. */
 export const proxmoxSettings = (configured: boolean): AppSettings => ({
-  discord: { webhookConfigured: false, webhookUrlMasked: null, webhookSource: null, mention: null, username: null },
+  discord: {
+    webhookConfigured: false,
+    webhookUrlMasked: null,
+    webhookSource: null,
+    mention: null,
+    username: null,
+  },
   github: { tokenConfigured: false, tokenMasked: null, tokenSource: null },
-  polling: { releaseCron: '*/15 * * * *', releaseCronSource: 'env', advisoryCron: '0 */6 * * *', advisoryCronSource: 'env' },
+  polling: {
+    releaseCron: '*/15 * * * *',
+    releaseCronSource: 'env',
+    advisoryCron: '0 */6 * * *',
+    advisoryCronSource: 'env',
+  },
   docker: { checkCron: '0 */6 * * *', checkCronSource: 'env' },
   homeAssistant: { checkCron: '0 */6 * * *', checkCronSource: 'env' },
   proxmox: {
@@ -193,7 +204,8 @@ export const homeAssistant = (overrides: Partial<HomeAssistantInfo> = {}): HomeA
       releaseUrl: 'https://github.com/rroller/dahua/releases/tag/3.1.0',
       platform: 'marketplace',
       installable: true,
-      installBlocker: 'Add a Home Assistant access token in the settings of this virtual machine to install integration updates.',
+      installBlocker:
+        'Add a Home Assistant access token in the settings of this virtual machine to install integration updates.',
     },
     {
       id: 'update.frigate_server',

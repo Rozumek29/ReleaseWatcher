@@ -46,11 +46,15 @@ export function buildNtfyPayload(message: SimpleMessage, options: Pick<NtfyOptio
     priority: PRIORITY[message.priority],
     tags: message.tags,
     ...(message.url ? { click: message.url } : {}),
-    ...(message.url && message.urlLabel ? { actions: [{ action: 'view', label: message.urlLabel, url: message.url }] } : {}),
+    ...(message.url && message.urlLabel
+      ? { actions: [{ action: 'view', label: message.urlLabel, url: message.url }] }
+      : {}),
   };
 }
 
 /** An access token is sent as a bearer token, `user:password` as basic auth. */
 export function ntfyAuthorization(token: string): string {
-  return token.includes(':') && !token.startsWith('tk_') ? `Basic ${Buffer.from(token).toString('base64')}` : `Bearer ${token}`;
+  return token.includes(':') && !token.startsWith('tk_')
+    ? `Basic ${Buffer.from(token).toString('base64')}`
+    : `Bearer ${token}`;
 }

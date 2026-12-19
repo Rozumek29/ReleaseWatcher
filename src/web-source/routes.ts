@@ -21,7 +21,10 @@ import { readWebReleases, webReleaseOrder } from './source.ts';
 export const PREVIEW_MAX_RELEASES = 50;
 
 // Twice the real limits, so an over-long value gets the friendly message of `validateWebSource()` instead of Zod's.
-const optionalLocator = z.string().max(MAX_SELECTOR_LENGTH * 2).nullish();
+const optionalLocator = z
+  .string()
+  .max(MAX_SELECTOR_LENGTH * 2)
+  .nullish();
 
 /** A web source as sent by the UI; empty strings mean "not set". Checked by {@link checkWebSource}. */
 export const webSourceSchema = z.object({
@@ -31,7 +34,10 @@ export const webSourceSchema = z.object({
   version: optionalLocator,
   date: optionalLocator,
   link: optionalLocator,
-  userAgent: z.string().max(MAX_USER_AGENT_LENGTH * 2).nullish(),
+  userAgent: z
+    .string()
+    .max(MAX_USER_AGENT_LENGTH * 2)
+    .nullish(),
 });
 
 const previewSchema = body({
@@ -64,7 +70,10 @@ export function checkWebSource(config: WebSourceConfig, versionPattern: string |
     return null;
   }
   const keyed = Object.fromEntries(
-    Object.entries(errors).map(([field, messages]) => [field === 'pattern' ? 'versionPattern' : `webSource.${field}`, messages]),
+    Object.entries(errors).map(([field, messages]) => [
+      field === 'pattern' ? 'versionPattern' : `webSource.${field}`,
+      messages,
+    ]),
   );
   return problem(400, 'One or more validation errors occurred.', { errors: keyed });
 }
@@ -109,11 +118,19 @@ export function webSourceRoutes(deps: WebSourceRoutesDeps = {}) {
           const releases = await readWebReleases(fetched.body, config, versionPattern);
           const order = webReleaseOrder(config);
           // The newest version as a check would pick it (no baseline yet = only the newest is chosen).
-          const filter = { includePrereleases: input.includePrereleases ?? false, lastCheckedAt: null, lastSeenPublishedAt: null, lastSeenTag: null };
+          const filter = {
+            includePrereleases: input.includePrereleases ?? false,
+            lastCheckedAt: null,
+            lastSeenPublishedAt: null,
+            lastSeenTag: null,
+          };
           const { newest } =
             order === 'version'
               ? selectNewVersions(filter, releases, new Date())
-              : selectNewReleases(filter, releases.filter((r) => r.publishedAt !== ''));
+              : selectNewReleases(
+                  filter,
+                  releases.filter((r) => r.publishedAt !== ''),
+                );
           return Response.json({
             contentType: fetched.contentType,
             detectedFormat: detectFormat(fetched.contentType, fetched.body),
@@ -129,7 +146,10 @@ export function webSourceRoutes(deps: WebSourceRoutesDeps = {}) {
             newest: newest?.tag ?? null,
           });
         } catch (error) {
-          return webSourceErrorProblem(error) ?? problem(500, 'Reading the web source failed.', { detail: errorMessage(error) });
+          return (
+            webSourceErrorProblem(error) ??
+            problem(500, 'Reading the web source failed.', { detail: errorMessage(error) })
+          );
         }
       },
     },

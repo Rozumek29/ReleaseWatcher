@@ -70,7 +70,12 @@ export class HomeAssistantApi {
 
   /** Calls `update.install` for an entity (Home Assistant may answer before the installation has finished). */
   async install(entityId: string, timeoutMs: number, backup = false): Promise<void> {
-    await this.request('POST', '/api/services/update/install', { entity_id: entityId, ...(backup ? { backup: true } : {}) }, timeoutMs);
+    await this.request(
+      'POST',
+      '/api/services/update/install',
+      { entity_id: entityId, ...(backup ? { backup: true } : {}) },
+      timeoutMs,
+    );
   }
 
   /**
@@ -90,7 +95,12 @@ export class HomeAssistantApi {
     }
   }
 
-  private async request(method: 'GET' | 'POST', path: string, body?: unknown, timeoutMs = REQUEST_TIMEOUT_MS): Promise<unknown> {
+  private async request(
+    method: 'GET' | 'POST',
+    path: string,
+    body?: unknown,
+    timeoutMs = REQUEST_TIMEOUT_MS,
+  ): Promise<unknown> {
     let response: Response;
     try {
       response = await this.fetch(`${this.connection.url}${path}`, {
@@ -103,11 +113,14 @@ export class HomeAssistantApi {
         signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (error) {
-      const reason = error instanceof Error && error.name === 'TimeoutError' ? 'it did not answer in time' : describe(error);
+      const reason =
+        error instanceof Error && error.name === 'TimeoutError' ? 'it did not answer in time' : describe(error);
       throw new HomeAssistantApiError(`Could not reach Home Assistant at ${this.connection.url} – ${reason}.`);
     }
     if (response.status === 401 || response.status === 403) {
-      const error = new HomeAssistantApiError('Home Assistant rejected the access token – create a new long-lived access token in your profile.');
+      const error = new HomeAssistantApiError(
+        'Home Assistant rejected the access token – create a new long-lived access token in your profile.',
+      );
       error.unauthorized = true;
       throw error;
     }

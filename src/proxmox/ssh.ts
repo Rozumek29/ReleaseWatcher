@@ -187,8 +187,13 @@ export function writePrivateKeyFile(file: string, privateKey: string): void {
   writeFileSync(file, `${privateKey.replace(/\r\n/g, '\n').trim()}\n`, { mode: 0o600 });
   chmodSync(file, 0o600);
   if (process.platform === 'win32') {
-    const user = process.env['USERDOMAIN'] ? `${process.env['USERDOMAIN']}\\${process.env['USERNAME']}` : process.env['USERNAME'];
-    const result = Bun.spawnSync(['icacls', file, '/inheritance:r', '/grant:r', `${user}:F`], { stdout: 'ignore', stderr: 'pipe' });
+    const user = process.env['USERDOMAIN']
+      ? `${process.env['USERDOMAIN']}\\${process.env['USERNAME']}`
+      : process.env['USERNAME'];
+    const result = Bun.spawnSync(['icacls', file, '/inheritance:r', '/grant:r', `${user}:F`], {
+      stdout: 'ignore',
+      stderr: 'pipe',
+    });
     if (result.exitCode !== 0) {
       throw new Error(`Could not restrict access to the SSH key file: ${result.stderr.toString().trim()}`);
     }
@@ -202,7 +207,8 @@ export function describeSshFailure(result: CommandResult): string {
   }
   const text = result.output.trim();
   if (result.exitCode === 255) {
-    if (/Permission denied/i.test(text)) return `SSH authentication failed (only key authentication is allowed): ${text}`;
+    if (/Permission denied/i.test(text))
+      return `SSH authentication failed (only key authentication is allowed): ${text}`;
     if (/REMOTE HOST IDENTIFICATION HAS CHANGED|Host key verification failed/i.test(text)) {
       return `The host key of the node changed – remove its entry from the known_hosts file if this is expected. ${text}`;
     }

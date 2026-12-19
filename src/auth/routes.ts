@@ -66,7 +66,10 @@ const accountSchema = body({
   passwordLogin: z.boolean().nullish(),
 });
 
-const passkeyLoginSchema = body({ challengeId: z.string().max(100), response: jsonObject<AuthenticationResponseJSON>() });
+const passkeyLoginSchema = body({
+  challengeId: z.string().max(100),
+  response: jsonObject<AuthenticationResponseJSON>(),
+});
 
 const passkeyRegisterSchema = body({
   name: z.string().max(100).nullish(),
@@ -95,7 +98,12 @@ function authProblem(error: unknown): Response {
   if (error.field) {
     return validationProblem(error.field, error.message);
   }
-  return problem(error.status, error.message, {}, error.retryAfterSeconds ? { 'retry-after': String(error.retryAfterSeconds) } : {});
+  return problem(
+    error.status,
+    error.message,
+    {},
+    error.retryAfterSeconds ? { 'retry-after': String(error.retryAfterSeconds) } : {},
+  );
 }
 
 export function authRoutes({ auth, context }: AuthRoutesDeps) {
@@ -177,7 +185,9 @@ export function authRoutes({ auth, context }: AuthRoutesDeps) {
         }),
       DELETE: (req: Request) =>
         withSession(req, (session) =>
-          auth.unlinkOidc(session) ? new Response(null, { status: 204 }) : problem(404, 'Single sign-on is not linked.'),
+          auth.unlinkOidc(session)
+            ? new Response(null, { status: 204 })
+            : problem(404, 'Single sign-on is not linked.'),
         ),
     },
     '/api/auth/oidc/callback': {
@@ -252,7 +262,9 @@ export function authRoutes({ auth, context }: AuthRoutesDeps) {
     },
     '/api/auth/passkeys/options': {
       POST: (req: Request, server: Bun.Server<undefined>) =>
-        withSession(req, async (session) => Response.json(await auth.passkeyRegistrationOptions(session, context(req, server)))),
+        withSession(req, async (session) =>
+          Response.json(await auth.passkeyRegistrationOptions(session, context(req, server))),
+        ),
     },
     '/api/auth/passkeys/:id': {
       PATCH: async (req: Bun.BunRequest<'/api/auth/passkeys/:id'>) => {
@@ -279,7 +291,9 @@ export function authRoutes({ auth, context }: AuthRoutesDeps) {
     '/api/auth/sessions/:id': {
       DELETE: (req: Bun.BunRequest<'/api/auth/sessions/:id'>) =>
         withSession(req, (session) =>
-          auth.endSessions(session, req.params.id) > 0 ? new Response(null, { status: 204 }) : problem(404, 'Session not found.'),
+          auth.endSessions(session, req.params.id) > 0
+            ? new Response(null, { status: 204 })
+            : problem(404, 'Session not found.'),
         ),
     },
     '/api/auth/api-tokens': {

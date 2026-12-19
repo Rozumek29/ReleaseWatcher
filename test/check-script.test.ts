@@ -3,7 +3,15 @@ import { chmod, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { describe, it } from 'bun:test';
-import { buildCheckScript, cleanOutput, newCheckToken, parseCheckOutput, shQuote, vzdumpCommand, type CheckStep } from '../src/proxmox/domain.ts';
+import {
+  buildCheckScript,
+  cleanOutput,
+  newCheckToken,
+  parseCheckOutput,
+  shQuote,
+  vzdumpCommand,
+  type CheckStep,
+} from '../src/proxmox/domain.ts';
 
 /**
  * Runs the generated node command in a real POSIX shell with a stub `pct` (no Proxmox, no network):
@@ -50,7 +58,12 @@ async function runOnStubNode(script: string, status: 'running' | 'stopped', agen
   const proc = Bun.spawn(['sh', '-c', `${stub}\n${script}`], {
     stdout: 'pipe',
     stderr: 'pipe',
-    env: { ...process.env, RW_BUN: process.execPath, PATH: `${bin}${delimiter}${process.env.PATH ?? ''}`, SSL_CERT_FILE: '/pve/ca.pem' },
+    env: {
+      ...process.env,
+      RW_BUN: process.execPath,
+      PATH: `${bin}${delimiter}${process.env.PATH ?? ''}`,
+      SSL_CERT_FILE: '/pve/ca.pem',
+    },
   });
   const [stdout, stderr] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
   await proc.exited;
@@ -90,9 +103,15 @@ describe('batched check script', () => {
 
   it('asks the LXC tools directly when the node has them (pct starts slowly)', async () => {
     const token = newCheckToken();
-    const withEnv: CheckStep[] = [...steps, { id: 'env', script: 'echo "ssl=${SSL_CERT_FILE-unset}"', timeoutSeconds: 10 }];
+    const withEnv: CheckStep[] = [
+      ...steps,
+      { id: 'env', script: 'echo "ssl=${SSL_CERT_FILE-unset}"', timeoutSeconds: 10 },
+    ];
     // The stub `pct` reports "stopped" – a running status shows that it was not asked.
-    const result = parseCheckOutput(await runOnStubNode(buildCheckScript({ kind: 'lxc', vmid: 101 }, withEnv, token), 'stopped', true, 'RUNNING'), token);
+    const result = parseCheckOutput(
+      await runOnStubNode(buildCheckScript({ kind: 'lxc', vmid: 101 }, withEnv, token), 'stopped', true, 'RUNNING'),
+      token,
+    );
     assert.deepEqual(result.status, { exitCode: 0, output: 'status: running' });
     assert.deepEqual(result.steps.get('v1'), { exitCode: 0, output: "it's 1.2.3" });
     assert.equal(result.steps.get('v2')?.exitCode, 3);

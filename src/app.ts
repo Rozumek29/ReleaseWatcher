@@ -19,7 +19,13 @@ import { backupRoutes } from './backup/routes.ts';
 import { repositoryGroupRoutes } from './repository-groups.ts';
 import { BackupService } from './backup/service.ts';
 import { ReleaseChecker } from './checker.ts';
-import { type AdvisoryCursor, type AdvisoryFilter, type InstalledVersionAppName, type RepositoryStore, SECRET_SETTING_KEYS } from './db.ts';
+import {
+  type AdvisoryCursor,
+  type AdvisoryFilter,
+  type InstalledVersionAppName,
+  type RepositoryStore,
+  SECRET_SETTING_KEYS,
+} from './db.ts';
 import {
   fullName,
   GROUP_NAME_MAX_LENGTH,
@@ -315,7 +321,9 @@ function pageLimitFrom(value: string | null): number {
 
 /** Opaque cursor: the sort key of the last advisory of a page, as base64url JSON. */
 const encodeAdvisoryCursor = (c: AdvisoryCursor): string =>
-  Buffer.from(JSON.stringify([c.impact, c.severityRank, c.publishedAt, c.repositoryId, c.advisoryId])).toString('base64url');
+  Buffer.from(JSON.stringify([c.impact, c.severityRank, c.publishedAt, c.repositoryId, c.advisoryId])).toString(
+    'base64url',
+  );
 
 function decodeAdvisoryCursor(value: string): AdvisoryCursor {
   try {
@@ -329,7 +337,13 @@ function decodeAdvisoryCursor(value: string): AdvisoryCursor {
         Number.isInteger(repositoryId) &&
         typeof advisoryId === 'string'
       ) {
-        return { impact: impact as number, severityRank: severityRank as number, publishedAt, repositoryId: repositoryId as number, advisoryId };
+        return {
+          impact: impact as number,
+          severityRank: severityRank as number,
+          publishedAt,
+          repositoryId: repositoryId as number,
+          advisoryId,
+        };
       }
     }
   } catch {
@@ -432,7 +446,10 @@ const addRepositorySchema = body({
   /** Provider of a host that is not well known (detected when omitted); ignored for github.com, gitlab.com, codeberg.org … */
   provider: z.enum(GIT_PROVIDERS).nullish(),
   /** Name of a web source (with `webSource`, instead of `repository`). */
-  name: z.string().max(WEB_SOURCE_NAME_MAX_LENGTH * 2).optional(),
+  name: z
+    .string()
+    .max(WEB_SOURCE_NAME_MAX_LENGTH * 2)
+    .optional(),
   webSource: webSourceSchema.optional(),
   includePrereleases: z.boolean().optional(),
   /** Releases (default) or tags. */
@@ -449,16 +466,25 @@ const updateRepositorySchema = body({
   /** Omit = keep, null/"" = none. */
   versionPattern: z.string().max(2000).nullish(),
   /** Web sources only: new name; omit = keep. */
-  name: z.string().max(WEB_SOURCE_NAME_MAX_LENGTH * 2).optional(),
+  name: z
+    .string()
+    .max(WEB_SOURCE_NAME_MAX_LENGTH * 2)
+    .optional(),
   /** Web sources only: page and locators; omit = keep. A change (except the User-Agent) sets a new baseline silently. */
   webSource: webSourceSchema.optional(),
   installedVersionUrl: z.string().max(2000).nullish(),
   /** Path or selector; omit = keep, null/"" = none. */
-  installedVersionField: z.string().max(MAX_SELECTOR_LENGTH * 2).nullish(),
+  installedVersionField: z
+    .string()
+    .max(MAX_SELECTOR_LENGTH * 2)
+    .nullish(),
   /** Omit = keep, null = auto. */
   installedVersionFormat: z.enum(WEB_SOURCE_FORMATS).nullish(),
   /** Omit = keep, null/"" = none. */
-  installedVersionPattern: z.string().max(MAX_PATTERN_LENGTH * 2).nullish(),
+  installedVersionPattern: z
+    .string()
+    .max(MAX_PATTERN_LENGTH * 2)
+    .nullish(),
   installedVersionHeaders: headersSchema,
   /** Installed version entered by hand (only without a version URL); omit = keep, null/"" = none. */
   installedVersion: z.string().max(MANUAL_VERSION_MAX_LENGTH).nullish(),
@@ -480,16 +506,23 @@ const updateRepositorySchema = body({
 
 const testInstalledVersionSchema = body({
   url: z.string().max(2000),
-  field: z.string().max(MAX_SELECTOR_LENGTH * 2).nullish(),
+  field: z
+    .string()
+    .max(MAX_SELECTOR_LENGTH * 2)
+    .nullish(),
   /** Null/omitted = auto. */
   format: z.enum(WEB_SOURCE_FORMATS).nullish(),
-  pattern: z.string().max(MAX_PATTERN_LENGTH * 2).nullish(),
+  pattern: z
+    .string()
+    .max(MAX_PATTERN_LENGTH * 2)
+    .nullish(),
   headers: headersSchema,
   repositoryId: z.int().nullish(),
 });
 
 /** Nullable setting: omitted = keep, null = reset to the env value. */
-const nullableString = (maxLength?: number) => (maxLength === undefined ? z.string() : z.string().max(maxLength)).nullish();
+const nullableString = (maxLength?: number) =>
+  (maxLength === undefined ? z.string() : z.string().max(maxLength)).nullish();
 
 const settingsSchema = body({
   discordWebhookUrl: nullableString(),
@@ -611,7 +644,10 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     log,
     ...(deps.fetchInstalledVersion ? { fetchInstalledVersion: deps.fetchInstalledVersion } : {}),
     osv: deps.osv ?? null,
-    advisorySources: () => ({ github: deps.settings.current.advisoriesGithub, osv: deps.settings.current.advisoriesOsv }),
+    advisorySources: () => ({
+      github: deps.settings.current.advisoriesGithub,
+      osv: deps.settings.current.advisoriesOsv,
+    }),
     linkedVersions,
     advisoryCron: () => deps.settings.current.advisoryCheckCron,
   });
@@ -841,7 +877,12 @@ export async function buildApp(deps: AppDeps): Promise<App> {
             configured: deps.notifiers.some((n) => n.name === name && n.isEnabled),
             // Names only: the values may hold credentials.
             ...(name === 'webhook'
-              ? { headers: parseWebhookHeaders(current.webhookHeaders).map((h) => ({ name: h.name, hasValue: h.value.length > 0 })) }
+              ? {
+                  headers: parseWebhookHeaders(current.webhookHeaders).map((h) => ({
+                    name: h.name,
+                    hasValue: h.value.length > 0,
+                  })),
+                }
               : {}),
             settings: Object.fromEntries(
               CHANNEL_SETTINGS[name].map((key) => {
@@ -900,7 +941,8 @@ export async function buildApp(deps: AppDeps): Promise<App> {
       return {
         total: shown.length,
         /** A newer image for the tag or a newer release of the linked repository. */
-        updatesAvailable: shown.filter((c) => c.registry.state === 'update-available' || c.updateAvailable === true).length,
+        updatesAvailable: shown.filter((c) => c.registry.state === 'update-available' || c.updateAvailable === true)
+          .length,
       };
     },
   );
@@ -915,7 +957,8 @@ export async function buildApp(deps: AppDeps): Promise<App> {
         total: repositories.length,
         enabled: repositories.filter((r) => r.isEnabled).length,
         withErrors: repositories.filter((r) => r.lastError).length,
-        updatesAvailable: repositories.filter((r) => (compareVersions(r.lastSeenTag, r.installedVersion) ?? 0) > 0).length,
+        updatesAvailable: repositories.filter((r) => (compareVersions(r.lastSeenTag, r.installedVersion) ?? 0) > 0)
+          .length,
       },
       targets: containerStatus(containerStore),
       docker: dockerStatus(),
@@ -983,7 +1026,8 @@ export async function buildApp(deps: AppDeps): Promise<App> {
       overview: after ? null : store.advisoryOverview(),
     });
   };
-  const jsonBody = (body: string) => new Response(body, { headers: { 'content-type': 'application/json;charset=utf-8' } });
+  const jsonBody = (body: string) =>
+    new Response(body, { headers: { 'content-type': 'application/json;charset=utf-8' } });
 
   const addRepository = async (req: Request) => {
     const body = await readBody(req, addRepositorySchema);
@@ -1038,8 +1082,14 @@ export async function buildApp(deps: AppDeps): Promise<App> {
         return problem(502, 'Bad Gateway', { detail: failures.join(' ') });
       }
       const where = candidates.length === 1 ? PROVIDER_LABELS[candidates[0]!] : 'Gitea/Forgejo or GitLab';
-      const tokenHint = candidates[0] === 'github' ? 'A private repository needs a token with access to it.' : 'A private repository needs a token of that instance – for the repository, or for its host in Settings.';
-      return validationProblem('repository', `Repository ${label} was not found on ${where}${host ? ` (${host})` : ''}. ${tokenHint}`);
+      const tokenHint =
+        candidates[0] === 'github'
+          ? 'A private repository needs a token with access to it.'
+          : 'A private repository needs a token of that instance – for the repository, or for its host in Settings.';
+      return validationProblem(
+        'repository',
+        `Repository ${label} was not found on ${where}${host ? ` (${host})` : ''}. ${tokenHint}`,
+      );
     }
 
     const repo = store.add(owner, name, body.includePrereleases ?? false, found);
@@ -1053,7 +1103,10 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     // Home Assistant components that name the repository become its installed version.
     homeAssistant.adoptRepository(repo.id);
 
-    return Response.json(repositoryDto(store.get(repo.id) ?? repo), { status: 201, headers: { location: `/api/repositories/${repo.id}` } });
+    return Response.json(repositoryDto(store.get(repo.id) ?? repo), {
+      status: 201,
+      headers: { location: `/api/repositories/${repo.id}` },
+    });
   };
 
   /** Adds a web source (provider `web`) and reads it once to set the baseline. */
@@ -1093,25 +1146,34 @@ export async function buildApp(deps: AppDeps): Promise<App> {
       return problem(404, 'Repository not found.');
     }
     const manualVersion = body.installedVersion === undefined ? undefined : body.installedVersion?.trim() || null;
-    const finalUrl = body.installedVersionUrl === undefined ? repo.installedVersionUrl : body.installedVersionUrl?.trim() || null;
+    const finalUrl =
+      body.installedVersionUrl === undefined ? repo.installedVersionUrl : body.installedVersionUrl?.trim() || null;
     if (manualVersion && finalUrl) {
       return validationProblem('installedVersion', 'Remove the version URL to enter the installed version by hand.');
     }
     const machineApp = body.installedVersionApp;
     if ((machineApp === undefined ? repo.installedVersionApp : machineApp) && finalUrl) {
-      return validationProblem('installedVersionApp', 'Remove the version URL to read the installed version from an app on a machine.');
+      return validationProblem(
+        'installedVersionApp',
+        'Remove the version URL to read the installed version from an app on a machine.',
+      );
     }
     const machineOption = machineApp ? machineApps.find(machineApp) : null;
     if (machineApp && !machineOption) {
-      return validationProblem('installedVersionApp', 'The app is not on any machine (any more) – check the machine first.');
+      return validationProblem(
+        'installedVersionApp',
+        'The app is not on any machine (any more) – check the machine first.',
+      );
     }
     const icon = body.icon === undefined ? undefined : body.icon?.trim() || null;
     const iconError = icon ? validateIcon(icon) : null;
     if (iconError) {
       return validationProblem('icon', iconError);
     }
-    const versionPattern = body.versionPattern === undefined ? repo.versionPattern : normalizePattern(body.versionPattern);
-    const patternError = versionPattern === null || versionPattern === repo.versionPattern ? null : validatePattern(versionPattern);
+    const versionPattern =
+      body.versionPattern === undefined ? repo.versionPattern : normalizePattern(body.versionPattern);
+    const patternError =
+      versionPattern === null || versionPattern === repo.versionPattern ? null : validatePattern(versionPattern);
     if (patternError) {
       return validationProblem('versionPattern', patternError);
     }
@@ -1178,7 +1240,13 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     }
 
     // Installed-version settings are optional in the body: undefined = keep, null/"" = clear.
-    const { installedVersionUrl, installedVersionField, installedVersionFormat, installedVersionPattern, installedVersionHeaders } = body;
+    const {
+      installedVersionUrl,
+      installedVersionField,
+      installedVersionFormat,
+      installedVersionPattern,
+      installedVersionHeaders,
+    } = body;
     if (
       installedVersionUrl !== undefined ||
       installedVersionField !== undefined ||
@@ -1246,7 +1314,10 @@ export async function buildApp(deps: AppDeps): Promise<App> {
         return validationProblem('osvEcosystem', `Choose one of: ${OSV_ECOSYSTEMS.join(', ')}.`);
       }
       if (!ecosystem !== !name) {
-        return validationProblem(ecosystem ? 'osvPackage' : 'osvEcosystem', 'Set both the ecosystem and the package name, or neither.');
+        return validationProblem(
+          ecosystem ? 'osvPackage' : 'osvEcosystem',
+          'Set both the ecosystem and the package name, or neither.',
+        );
       }
       osvChanged = ecosystem !== repo.osvEcosystem || name !== repo.osvPackage;
       repo.osvEcosystem = ecosystem;
@@ -1287,7 +1358,10 @@ export async function buildApp(deps: AppDeps): Promise<App> {
       return problem(409, 'The installed version is read from the version URL – remove it to set the version by hand.');
     }
     if (repo.installedVersionApp) {
-      return problem(409, 'The installed version is read from an app on a machine – check the machine after updating it.');
+      return problem(
+        409,
+        'The installed version is read from an app on a machine – check the machine after updating it.',
+      );
     }
     if (!repo.lastSeenTag) {
       return problem(409, 'No release of this repository is known yet.');
@@ -1311,7 +1385,11 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     if (headerError) {
       return validationProblem('installedVersionHeaders', headerError);
     }
-    const locator = normalizeLocator({ format: body.format ?? null, field: body.field ?? null, pattern: body.pattern ?? null });
+    const locator = normalizeLocator({
+      format: body.format ?? null,
+      field: body.field ?? null,
+      pattern: body.pattern ?? null,
+    });
     const locatorErrors = validateLocator(locator);
     if (locatorErrors) {
       return problem(400, 'One or more validation errors occurred.', { errors: locatorErrors });
@@ -1402,14 +1480,20 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     } catch {
       return false;
     }
-    const hosts = [req.headers.get('x-forwarded-host')?.split(',')[0]?.trim(), req.headers.get('host'), new URL(req.url).host];
+    const hosts = [
+      req.headers.get('x-forwarded-host')?.split(',')[0]?.trim(),
+      req.headers.get('host'),
+      new URL(req.url).host,
+    ];
     if (deps.auth?.publicUrl) {
       hosts.push(new URL(deps.auth.publicUrl).host);
     }
     return hosts.includes(originHost);
   };
   /** Wraps every route handler with the origin and session checks; /health stays public for health checks. */
-  const protect = <R extends string>(routes: Bun.Serve.Routes<undefined, R>): Bun.Serve.Routes<undefined, R | '/health'> => {
+  const protect = <R extends string>(
+    routes: Bun.Serve.Routes<undefined, R>,
+  ): Bun.Serve.Routes<undefined, R | '/health'> => {
     type AnyHandler = (req: Request, server: Bun.Server<undefined>) => Response | Promise<Response>;
     const guard =
       (path: string, handler: AnyHandler): AnyHandler =>
@@ -1431,7 +1515,10 @@ export async function buildApp(deps: AppDeps): Promise<App> {
           ? guard(path, value as AnyHandler)
           : value && typeof value === 'object' && !(value instanceof Response) && !('dir' in value)
             ? Object.fromEntries(
-                Object.entries(value).map(([method, h]) => [method, typeof h === 'function' ? guard(path, h as AnyHandler) : h]),
+                Object.entries(value).map(([method, h]) => [
+                  method,
+                  typeof h === 'function' ? guard(path, h as AnyHandler) : h,
+                ]),
               )
             : value;
     }
@@ -1494,7 +1581,9 @@ export async function buildApp(deps: AppDeps): Promise<App> {
           // Imported repositories have no release baseline yet: read it right away.
           onImported: (result) => {
             if (result.repositoriesAdded > 0) {
-              releaseJob.runNow().catch((error: unknown) => log.error({ err: error }, 'Checking imported repositories failed'));
+              releaseJob
+                .runNow()
+                .catch((error: unknown) => log.error({ err: error }, 'Checking imported repositories failed'));
             }
           },
         }),
@@ -1552,7 +1641,9 @@ export async function buildApp(deps: AppDeps): Promise<App> {
           },
           PUT: (req) => updateRepository(req, req.params.id),
           DELETE: (req) =>
-            store.delete(parseId(req.params.id)) ? new Response(null, { status: 204 }) : problem(404, 'Repository not found.'),
+            store.delete(parseId(req.params.id))
+              ? new Response(null, { status: 204 })
+              : problem(404, 'Repository not found.'),
         },
         '/api/repositories/:id/mark-installed': {
           POST: (req) => markRepositoryInstalled(req.params.id),
@@ -1567,9 +1658,11 @@ export async function buildApp(deps: AppDeps): Promise<App> {
             // A new release changes the latest version of linked container apps: check those containers in the background.
             const containerIds = staleLinkedContainerIds(repo.id);
             if (containerIds.length > 0) {
-              scheduler.checkMany(containerIds).catch((error: unknown) =>
-                log.error({ err: error, repo: fullName(repo) }, 'Checking linked containers failed'),
-              );
+              scheduler
+                .checkMany(containerIds)
+                .catch((error: unknown) =>
+                  log.error({ err: error, repo: fullName(repo) }, 'Checking linked containers failed'),
+                );
             }
             return Response.json({
               repository: repositoryDto(repo),
@@ -1609,20 +1702,23 @@ export async function buildApp(deps: AppDeps): Promise<App> {
               return problem(409, 'Channel not configured', { detail: `The ${name} channel is not configured.` });
             }
             return Response.json(
-              await dispatcher.test({
-                owner: 'releasewatcher',
-                repository: 'test',
-                release: {
-                  tag: 'v0.0.0-test',
-                  name: 'Test notification',
-                  htmlUrl: 'https://github.com',
-                  body: 'If you can read this, ReleaseWatcher can reach this channel. 🎉',
-                  isPrerelease: false,
-                  publishedAt: new Date().toISOString(),
-                  authorLogin: null,
-                  authorAvatarUrl: null,
+              await dispatcher.test(
+                {
+                  owner: 'releasewatcher',
+                  repository: 'test',
+                  release: {
+                    tag: 'v0.0.0-test',
+                    name: 'Test notification',
+                    htmlUrl: 'https://github.com',
+                    body: 'If you can read this, ReleaseWatcher can reach this channel. 🎉',
+                    isPrerelease: false,
+                    publishedAt: new Date().toISOString(),
+                    authorLogin: null,
+                    authorAvatarUrl: null,
+                  },
                 },
-              }, name),
+                name,
+              ),
             );
           },
         },
@@ -1677,5 +1773,20 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     shells.dispose();
   };
 
-  return { checker, releaseJob, advisoryJob, dockerJob, docker, homeAssistantJob, homeAssistant, scheduler, updater, containers, auth, log, listen, close };
+  return {
+    checker,
+    releaseJob,
+    advisoryJob,
+    dockerJob,
+    docker,
+    homeAssistantJob,
+    homeAssistant,
+    scheduler,
+    updater,
+    containers,
+    auth,
+    log,
+    listen,
+    close,
+  };
 }

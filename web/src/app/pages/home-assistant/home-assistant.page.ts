@@ -1,9 +1,21 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { ClockService } from '../../core/clock.service';
-import { HomeAssistantComponent, HomeAssistantConnection, HomeAssistantOverview } from '../../core/models';
+import {
+  HomeAssistantComponent,
+  HomeAssistantConnection,
+  HomeAssistantOverview,
+} from '../../core/models';
 import { StatusService } from '../../core/status.service';
 import { ToastService } from '../../core/toast.service';
 import { describeCron } from '../../shared/cron';
@@ -13,11 +25,16 @@ import { RelativeTimePipe } from '../../shared/relative-time.pipe';
 export type HomeAssistantFilter = 'all' | 'updates' | 'unwatched';
 
 /** A newer release of the watched repository, or a newer version known to Home Assistant. */
-export const hasUpdate = (c: HomeAssistantComponent): boolean => c.updateAvailable === true || c.homeAssistantUpdate;
+export const hasUpdate = (c: HomeAssistantComponent): boolean =>
+  c.updateAvailable === true || c.homeAssistantUpdate;
 
 /** The version an update would bring: the repository's latest release when it is newer, else what Home Assistant knows. */
 export const newerVersion = (c: HomeAssistantComponent): string | null =>
-  c.updateAvailable === true ? (c.repository?.latestVersion ?? null) : c.homeAssistantUpdate ? c.latestVersion : null;
+  c.updateAvailable === true
+    ? (c.repository?.latestVersion ?? null)
+    : c.homeAssistantUpdate
+      ? c.latestVersion
+      : null;
 
 /** One card: a connection with the components read from it. */
 interface ConnectionCard {
@@ -94,7 +111,9 @@ export class HomeAssistantPage {
 
   /** What "Update" can install: updates Home Assistant offers and allows from here, without the operating system. */
   protected readonly updatable = computed(() =>
-    (this.overview()?.components ?? []).filter((c) => this.canInstall(c) && c.entityId !== OS_ENTITY_ID),
+    (this.overview()?.components ?? []).filter(
+      (c) => this.canInstall(c) && c.entityId !== OS_ENTITY_ID,
+    ),
   );
   protected readonly pickedUpdatable = computed(() => {
     const picked = this.picked();
@@ -113,7 +132,8 @@ export class HomeAssistantPage {
     const filter = this.filter();
     const query = this.query().trim().toLowerCase();
     const matches = (c: HomeAssistantComponent) =>
-      (filter === 'all' || (filter === 'updates' ? hasUpdate(c) : c.suggestedRepository !== null)) &&
+      (filter === 'all' ||
+        (filter === 'updates' ? hasUpdate(c) : c.suggestedRepository !== null)) &&
       (!query || c.name.toLowerCase().includes(query) || c.repositoryName.includes(query));
     const cards = data.connections.map((connection) => ({
       connection,
@@ -218,10 +238,15 @@ export class HomeAssistantPage {
     const chosen = this.pickedUpdatable();
     this.picked.set(null);
     const byConnection = new Map<number, number[]>();
-    for (const c of chosen) byConnection.set(c.connectionId, [...(byConnection.get(c.connectionId) ?? []), c.id]);
+    for (const c of chosen)
+      byConnection.set(c.connectionId, [...(byConnection.get(c.connectionId) ?? []), c.id]);
     for (const [connectionId, ids] of byConnection) {
       try {
-        this.replaceConnection(await firstValueFrom(this.api.installHomeAssistantUpdates(connectionId, ids, this.updateBackup())));
+        this.replaceConnection(
+          await firstValueFrom(
+            this.api.installHomeAssistantUpdates(connectionId, ids, this.updateBackup()),
+          ),
+        );
         this.updating.update((s) => new Set(s).add(connectionId));
       } catch (error) {
         this.toast.error(error);
@@ -234,7 +259,10 @@ export class HomeAssistantPage {
   private finishUpdates(overview: HomeAssistantOverview): void {
     for (const id of this.updating()) {
       const connection = overview.connections.find((c) => c.id === id);
-      const running = connection?.isChecking || connection?.isRestarting || overview.components.some((c) => c.connectionId === id && c.isInstalling);
+      const running =
+        connection?.isChecking ||
+        connection?.isRestarting ||
+        overview.components.some((c) => c.connectionId === id && c.isInstalling);
       if (running) continue;
       this.updating.update((s) => {
         const next = new Set(s);
@@ -261,7 +289,10 @@ export class HomeAssistantPage {
 
   /** The component being installed on a connection, if any. */
   protected installingOn(connection: HomeAssistantConnection): HomeAssistantComponent | null {
-    return this.overview()?.components.find((c) => c.connectionId === connection.id && c.isInstalling) ?? null;
+    return (
+      this.overview()?.components.find((c) => c.connectionId === connection.id && c.isInstalling) ??
+      null
+    );
   }
 
   /** A component whose pending update can be installed from here. */
@@ -278,10 +309,15 @@ export class HomeAssistantPage {
   protected async install(c: HomeAssistantComponent): Promise<void> {
     this.confirming.set(null);
     try {
-      const started = await firstValueFrom(this.api.installHomeAssistantComponent(c.id, c.supportsBackup && this.backupFirst()));
+      const started = await firstValueFrom(
+        this.api.installHomeAssistantComponent(c.id, c.supportsBackup && this.backupFirst()),
+      );
       const data = this.overview();
       if (data) {
-        this.overview.set({ ...data, components: data.components.map((x) => (x.id === started.id ? started : x)) });
+        this.overview.set({
+          ...data,
+          components: data.components.map((x) => (x.id === started.id ? started : x)),
+        });
       }
     } catch (error) {
       this.toast.error(error);
@@ -293,7 +329,12 @@ export class HomeAssistantPage {
    * switched on only: HACS lets administrators alone refresh a repository, and the point is to install it next.
    */
   protected canRefresh(c: HomeAssistantComponent, connection: HomeAssistantConnection): boolean {
-    return connection.installEnabled && c.updateAvailable === true && !c.homeAssistantUpdate && !c.isInstalling;
+    return (
+      connection.installEnabled &&
+      c.updateAvailable === true &&
+      !c.homeAssistantUpdate &&
+      !c.isInstalling
+    );
   }
 
   /** Asks Home Assistant to look for the new version now (it checks on its own schedule otherwise). */
@@ -303,12 +344,17 @@ export class HomeAssistantPage {
       const updated = await firstValueFrom(this.api.refreshHomeAssistantComponent(c.id));
       const data = this.overview();
       if (data) {
-        this.overview.set({ ...data, components: data.components.map((x) => (x.id === updated.id ? updated : x)) });
+        this.overview.set({
+          ...data,
+          components: data.components.map((x) => (x.id === updated.id ? updated : x)),
+        });
       }
       if (updated.homeAssistantUpdate) {
         this.toast.success(`Home Assistant now offers ${updated.latestVersion}.`);
       } else {
-        this.toast.info(`Home Assistant has no update for ${c.name} yet – it may need a while to see the new release.`);
+        this.toast.info(
+          `Home Assistant has no update for ${c.name} yet – it may need a while to see the new release.`,
+        );
       }
     } catch (error) {
       this.toast.error(error);
@@ -334,7 +380,10 @@ export class HomeAssistantPage {
   private replaceConnection(connection: HomeAssistantConnection): void {
     const data = this.overview();
     if (data) {
-      this.overview.set({ ...data, connections: data.connections.map((c) => (c.id === connection.id ? connection : c)) });
+      this.overview.set({
+        ...data,
+        connections: data.connections.map((c) => (c.id === connection.id ? connection : c)),
+      });
     }
   }
 
@@ -343,7 +392,10 @@ export class HomeAssistantPage {
       const checking = await firstValueFrom(this.api.checkHomeAssistantConnection(connection.id));
       const data = this.overview();
       if (data) {
-        this.overview.set({ ...data, connections: data.connections.map((c) => (c.id === checking.id ? checking : c)) });
+        this.overview.set({
+          ...data,
+          connections: data.connections.map((c) => (c.id === checking.id ? checking : c)),
+        });
       }
     } catch (error) {
       this.toast.error(error);

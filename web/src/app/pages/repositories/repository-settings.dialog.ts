@@ -54,7 +54,16 @@ import { WEB_SOURCE_FORMATS, WebSourceDraft, WebSourceForm } from './web-source-
 @Component({
   selector: 'app-repository-settings-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BackdropClose, FormsModule, Avatar, Icon, IconPickerDialog, Switch, UnsavedChanges, WebSourceForm],
+  imports: [
+    BackdropClose,
+    FormsModule,
+    Avatar,
+    Icon,
+    IconPickerDialog,
+    Switch,
+    UnsavedChanges,
+    WebSourceForm,
+  ],
   templateUrl: './repository-settings.dialog.html',
   styleUrl: './repository-settings.dialog.scss',
 })
@@ -71,7 +80,11 @@ export class RepositorySettingsDialog {
 
   /** Example of a token of the repository's provider. */
   protected tokenPlaceholder(repo: WatchedRepository): string {
-    return repo.provider === 'github' ? 'github_pat_…' : repo.provider === 'gitlab' ? 'glpat-…' : 'Access token';
+    return repo.provider === 'github'
+      ? 'github_pat_…'
+      : repo.provider === 'gitlab'
+        ? 'glpat-…'
+        : 'Access token';
   }
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
@@ -251,7 +264,8 @@ export class RepositorySettingsDialog {
       const dialog = this.dialog().nativeElement;
       if (repo) {
         this.source = repo.installedVersionSource;
-        this.manualVersion = repo.installedVersionSource === 'manual' ? (repo.installedVersion ?? '') : '';
+        this.manualVersion =
+          repo.installedVersionSource === 'manual' ? (repo.installedVersion ?? '') : '';
         this.url = repo.installedVersionUrl ?? '';
         const current = repo.installedVersionApp;
         this.app = current ? appKey(current) : '';
@@ -269,10 +283,17 @@ export class RepositorySettingsDialog {
         this.osvPackage = repo.osvPackage ?? '';
         this.icon.set(repo.icon ?? '');
         // Not tracked: a reloaded group list must not reset the form.
-        this.groupName.set(untracked(() => this.groups()).find((g) => g.id === repo.groupId)?.name ?? '');
+        this.groupName.set(
+          untracked(() => this.groups()).find((g) => g.id === repo.groupId)?.name ?? '',
+        );
         this.groupListOpen.set(false);
         this.picking.set(null);
-        this.headers = repo.installedVersionHeaders.map((h) => ({ id: this.nextHeaderId++, name: h.name, value: '', saved: h.hasValue }));
+        this.headers = repo.installedVersionHeaders.map((h) => ({
+          id: this.nextHeaderId++,
+          name: h.name,
+          value: '',
+          saved: h.hasValue,
+        }));
         this.showValues.set(false);
         this.webDraft.set(WebSourceDraft.of(repo));
         this.savedValues = untracked(() => this.values());
@@ -302,10 +323,15 @@ export class RepositorySettingsDialog {
       }
       const pristine = !this.changed();
       const current = repo.installedVersionApp;
-      const found = current ? groups.find((g) => g.apps.some((a) => appKey(a) === appKey(current))) : undefined;
+      const found = current
+        ? groups.find((g) => g.apps.some((a) => appKey(a) === appKey(current)))
+        : undefined;
       // Without a current app, start with the only machine – or the one with an app linked to this repository.
       const preselected =
-        found ?? (groups.length === 1 ? groups[0] : groups.find((g) => g.apps.some((a) => a.repositoryId === repo.id)));
+        found ??
+        (groups.length === 1
+          ? groups[0]
+          : groups.find((g) => g.apps.some((a) => a.repositoryId === repo.id)));
       this.machines.set(groups);
       if (found) {
         this.machine = machineKey(found.machine);
@@ -362,7 +388,12 @@ export class RepositorySettingsDialog {
     try {
       this.testResult.set(
         await firstValueFrom(
-          this.api.testInstalledVersion(this.url.trim(), this.locator(), this.headerInputs(), this.repository()?.id ?? null),
+          this.api.testInstalledVersion(
+            this.url.trim(),
+            this.locator(),
+            this.headerInputs(),
+            this.repository()?.id ?? null,
+          ),
         ),
       );
     } catch (error) {
@@ -394,21 +425,33 @@ export class RepositorySettingsDialog {
     this.saveError.set(null);
     web?.errors.set({});
     const hasOsv = !!this.osvEcosystem && !!this.osvPackage.trim();
-    const locator: InstalledVersionLocator = fromUrl ? this.locator() : { format: null, field: null, pattern: null };
+    const locator: InstalledVersionLocator = fromUrl
+      ? this.locator()
+      : { format: null, field: null, pattern: null };
     try {
       const updated = await firstValueFrom(
         this.api.updateRepository(repo.id, {
           includePrereleases: this.includePrereleases,
           isEnabled: this.isEnabled,
           // Web sources have no releases or tags; their pattern comes with the page below.
-          ...(web ? {} : { releaseSource: this.releaseSource, versionPattern: this.versionPattern.trim() || null }),
+          ...(web
+            ? {}
+            : {
+                releaseSource: this.releaseSource,
+                versionPattern: this.versionPattern.trim() || null,
+              }),
           installedVersionUrl: fromUrl ? this.url.trim() || null : null,
           installedVersionFormat: locator.format,
           installedVersionField: locator.field,
           installedVersionPattern: locator.pattern,
           installedVersionHeaders: fromUrl ? this.headerInputs() : [],
           // A version read from the URL or an app is not sent back; otherwise the value entered by hand (or none).
-          ...(fromUrl || fromMachine ? {} : { installedVersion: this.source === 'manual' ? this.manualVersion.trim() || null : null }),
+          ...(fromUrl || fromMachine
+            ? {}
+            : {
+                installedVersion:
+                  this.source === 'manual' ? this.manualVersion.trim() || null : null,
+              }),
           // Choosing an app links it to this repository; any other source stops reading it.
           ...(chosen
             ? { installedVersionApp: { kind: chosen.kind, id: chosen.id } }
@@ -416,14 +459,24 @@ export class RepositorySettingsDialog {
               ? { installedVersionApp: null }
               : {}),
           // The token is never sent back to the UI: empty = keep, "Remove" = null.
-          ...(this.token.trim() ? { accessToken: this.token.trim() } : this.removeToken ? { accessToken: null } : {}),
+          ...(this.token.trim()
+            ? { accessToken: this.token.trim() }
+            : this.removeToken
+              ? { accessToken: null }
+              : {}),
           // Both or neither: an ecosystem without a package removes the OSV.dev package.
           osvEcosystem: hasOsv ? this.osvEcosystem : null,
           osvPackage: hasOsv ? this.osvPackage.trim() : null,
           icon: this.icon().trim() || null,
           groupName: this.groupName().trim() || null,
           // A web source sends its page and pattern; the server re-baselines silently when they change.
-          ...(web ? { name: web.name().trim(), webSource: web.webSource(), versionPattern: web.versionPattern() } : {}),
+          ...(web
+            ? {
+                name: web.name().trim(),
+                webSource: web.webSource(),
+                versionPattern: web.versionPattern(),
+              }
+            : {}),
         }),
       );
       this.saved.emit(updated);

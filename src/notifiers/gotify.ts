@@ -53,8 +53,7 @@ const isIncorrectStringError = (error: unknown): boolean =>
  * `text` without characters outside the Basic Multilingual Plane (emoji and the like, 4 bytes in UTF-8) and the
  * variation selectors / zero-width joiners that follow them.
  */
-export const withoutFourByteCharacters = (text: string): string =>
-  text.replace(/[\u{10000}-\u{10FFFF}][️‍]*/gu, '');
+export const withoutFourByteCharacters = (text: string): string => text.replace(/[\u{10000}-\u{10FFFF}][️‍]*/gu, '');
 
 export function buildGotifyPayload(message: SimpleMessage) {
   return {

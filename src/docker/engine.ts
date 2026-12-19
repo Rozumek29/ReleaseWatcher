@@ -42,7 +42,12 @@ export class HttpDockerEngine implements DockerEngine {
         imageIds.slice(i, i + IMAGE_CONCURRENCY).map(async (id) => {
           try {
             const image = await this.get<{ RepoDigests?: unknown }>(`/images/${encodeURIComponent(id)}/json`, signal);
-            digests.set(id, Array.isArray(image.RepoDigests) ? image.RepoDigests.filter((d): d is string => typeof d === 'string') : []);
+            digests.set(
+              id,
+              Array.isArray(image.RepoDigests)
+                ? image.RepoDigests.filter((d): d is string => typeof d === 'string')
+                : [],
+            );
           } catch (error) {
             // A socket proxy without IMAGES=1 answers 403: versions from tags and labels still work.
             if (!(error instanceof DockerEngineError)) throw error;

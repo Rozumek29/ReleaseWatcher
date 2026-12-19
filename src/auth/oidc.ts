@@ -143,25 +143,47 @@ export class OidcClient {
       }
     }
     const response = await this.request(discovery.token_endpoint, { method: 'POST', headers, body }, 'token endpoint');
-    const json = (await response.json().catch(() => null)) as { id_token?: unknown; error?: unknown; error_description?: unknown } | null;
+    const json = (await response.json().catch(() => null)) as {
+      id_token?: unknown;
+      error?: unknown;
+      error_description?: unknown;
+    } | null;
     if (!response.ok || !json || typeof json.id_token !== 'string') {
-      const reason = typeof json?.error_description === 'string' ? json.error_description : typeof json?.error === 'string' ? json.error : `HTTP ${response.status}`;
+      const reason =
+        typeof json?.error_description === 'string'
+          ? json.error_description
+          : typeof json?.error === 'string'
+            ? json.error
+            : `HTTP ${response.status}`;
       throw new OidcError(`The provider did not accept the sign-in (${reason}).`);
     }
     return this.verifyIdToken(config, discovery, json.id_token, request.nonce);
   }
 
-  private async verifyIdToken(config: OidcConfig, discovery: Discovery, idToken: string, nonce: string): Promise<OidcIdentity> {
+  private async verifyIdToken(
+    config: OidcConfig,
+    discovery: Discovery,
+    idToken: string,
+    nonce: string,
+  ): Promise<OidcIdentity> {
     let payload: JWTPayload;
     try {
-      const options = { issuer: discovery.issuer, audience: config.clientId, clockTolerance: 60, currentDate: this.now() };
+      const options = {
+        issuer: discovery.issuer,
+        audience: config.clientId,
+        clockTolerance: 60,
+        currentDate: this.now(),
+      };
       const { alg } = decodeProtectedHeader(idToken);
       if (typeof alg === 'string' && alg.startsWith('HS')) {
         // Some providers sign with the client secret when no signing key is set up.
         if (!config.clientSecret) {
           throw new OidcError('The ID token is signed with the client secret, but no client secret is set.');
         }
-        ({ payload } = await jwtVerify(idToken, new TextEncoder().encode(config.clientSecret), { ...options, algorithms: [alg] }));
+        ({ payload } = await jwtVerify(idToken, new TextEncoder().encode(config.clientSecret), {
+          ...options,
+          algorithms: [alg],
+        }));
       } else {
         ({ payload } = await this.verifyWithKeys(discovery, idToken, options));
       }

@@ -97,7 +97,9 @@ export const notificationFullName = (n: NotificationRepository): string =>
   n.provider === 'web' ? n.repository : fullName({ host: n.host ?? null, owner: n.owner, name: n.repository });
 /** Repository page, or the page a web source reads. */
 export const notificationRepoUrl = (n: NotificationRepository): string =>
-  n.provider === 'web' ? (n.pageUrl ?? `https://${n.host}`) : repositoryUrl({ host: n.host ?? null, owner: n.owner, name: n.repository });
+  n.provider === 'web'
+    ? (n.pageUrl ?? `https://${n.host}`)
+    : repositoryUrl({ host: n.host ?? null, owner: n.owner, name: n.repository });
 
 /** "CT 105 (nextcloud)", "VM 137 (debian)", "Proxmox host (pve)" or a server's own name. */
 export const targetName = (n: { vmid: number; targetKind: TargetKind; containerName: string }): string =>
@@ -145,12 +147,22 @@ export function packageGroups(n: ContainerUpdatesNotification): PackageGroup[] {
   if (n.systemPackages.length > 0) {
     const name = packageManagerName(n);
     const count = `${n.systemPackages.length} package(s)`;
-    groups.push({ title: `${name} – ${count}`, name, summary: `${n.systemPackages.length} ${name} package(s)`, packages: n.systemPackages });
+    groups.push({
+      title: `${name} – ${count}`,
+      name,
+      summary: `${n.systemPackages.length} ${name} package(s)`,
+      packages: n.systemPackages,
+    });
   }
   for (const store of n.appStores ?? []) {
     if (store.packages.length > 0) {
       const count = store.packages.length;
-      groups.push({ title: `${store.name} – ${count} update(s)`, name: store.name, summary: `${count} ${store.name} update(s)`, packages: store.packages });
+      groups.push({
+        title: `${store.name} – ${count} update(s)`,
+        name: store.name,
+        summary: `${count} ${store.name} update(s)`,
+        packages: store.packages,
+      });
     }
   }
   return groups;
@@ -169,7 +181,9 @@ export function digestSummary(events: readonly NotificationEvent[]): string {
   const vulnerabilities = count('vulnerability');
   const containers = count('container-updates');
   const images = events.reduce((sum, e) => sum + (e.type === 'docker-updates' ? e.docker.images.length : 0), 0);
-  const results = events.filter((e): e is Extract<NotificationEvent, { type: 'update-result' }> => e.type === 'update-result');
+  const results = events.filter(
+    (e): e is Extract<NotificationEvent, { type: 'update-result' }> => e.type === 'update-result',
+  );
   if (releases > 0) parts.push(plural(releases, 'new release', 'new releases'));
   if (vulnerabilities > 0) parts.push(plural(vulnerabilities, 'new vulnerability', 'new vulnerabilities'));
   if (containers > 0) parts.push(plural(containers, 'container with updates', 'containers with updates'));
@@ -221,7 +235,9 @@ export function dockerContainersLine(image: DockerImageUpdate): string {
 
 /** "High", "Critical" … */
 export const severityLabel = (n: VulnerabilityNotification): string =>
-  n.advisory.severity === 'unknown' ? 'Unknown severity' : n.advisory.severity[0]!.toUpperCase() + n.advisory.severity.slice(1);
+  n.advisory.severity === 'unknown'
+    ? 'Unknown severity'
+    : n.advisory.severity[0]!.toUpperCase() + n.advisory.severity.slice(1);
 
 /** "GHSA-… / CVE-…" */
 export const advisoryIds = (n: VulnerabilityNotification): string =>

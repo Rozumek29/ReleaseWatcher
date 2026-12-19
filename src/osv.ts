@@ -121,7 +121,12 @@ export function rangeFromEvents(events: readonly OsvEvent[]): string | null {
       lower = event.introduced === '0' ? null : event.introduced;
       open = true;
     } else if (open && (event.fixed !== undefined || event.last_affected !== undefined || event.limit !== undefined)) {
-      const upper = event.fixed !== undefined ? `< ${event.fixed}` : event.last_affected !== undefined ? `<= ${event.last_affected}` : `< ${event.limit}`;
+      const upper =
+        event.fixed !== undefined
+          ? `< ${event.fixed}`
+          : event.last_affected !== undefined
+            ? `<= ${event.last_affected}`
+            : `< ${event.limit}`;
       intervals.push(lower ? `>= ${lower}, ${upper}` : upper);
       open = false;
     }

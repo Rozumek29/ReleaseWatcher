@@ -52,7 +52,9 @@ export class ContainerUpdater {
    * (the response of the endpoint is based on it; the updates themselves are worked out again when a container
    * gets its turn). Containers without pending updates are left out.
    */
-  plan(containers: readonly Container[] = this.store.listEnabled()): { container: Container; updates: PendingUpdate[] }[] {
+  plan(
+    containers: readonly Container[] = this.store.listEnabled(),
+  ): { container: Container; updates: PendingUpdate[] }[] {
     const appsOf = Map.groupBy(this.store.listApps(), (a) => a.containerId);
     return containers
       .map((container) => ({ container, updates: pendingUpdates(container, appsOf.get(container.id) ?? []) }))
@@ -129,7 +131,10 @@ export class ContainerUpdater {
       }
       backup = null;
       if (run.status !== 'succeeded') {
-        this.log.warn({ vmid: container.vmid, kind: next.kind }, 'Update failed – skipping the remaining updates of the container');
+        this.log.warn(
+          { vmid: container.vmid, kind: next.kind },
+          'Update failed – skipping the remaining updates of the container',
+        );
         return;
       }
     }

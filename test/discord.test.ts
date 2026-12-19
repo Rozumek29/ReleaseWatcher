@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'bun:test';
-import { buildContainerPayload, buildDiscordPayload, buildDockerPayload, DiscordNotifier, type DiscordOptions } from '../src/notifiers/discord.ts';
+import {
+  buildContainerPayload,
+  buildDiscordPayload,
+  buildDockerPayload,
+  DiscordNotifier,
+  type DiscordOptions,
+} from '../src/notifiers/discord.ts';
 import { release } from './helpers.ts';
 
 const options: DiscordOptions = {
@@ -28,7 +34,8 @@ describe('DiscordNotifier', () => {
 
   it('uses a raster version of the custom repository icon as the author icon', () => {
     const icon = (value: string | null) =>
-      buildDiscordPayload({ owner: 'acme', repository: 'widget', release: release('v1', 1), icon: value }, options).embeds[0]?.author.icon_url;
+      buildDiscordPayload({ owner: 'acme', repository: 'widget', release: release('v1', 1), icon: value }, options)
+        .embeds[0]?.author.icon_url;
     assert.equal(icon('sh:frigate-light'), 'https://cdn.jsdelivr.net/gh/selfhst/icons/png/frigate-light.png');
     assert.equal(icon('sh:frigate.svg'), 'https://cdn.jsdelivr.net/gh/selfhst/icons/png/frigate.png');
     assert.equal(icon('sh:frigate.webp'), 'https://cdn.jsdelivr.net/gh/selfhst/icons/webp/frigate.webp');
@@ -58,7 +65,11 @@ describe('DiscordNotifier', () => {
       return new Response(null, { status: 204 });
     }) as unknown as typeof globalThis.fetch;
 
-    await new DiscordNotifier({ ...options, fetch }).notify({ owner: 'acme', repository: 'widget', release: release('v1', 1) });
+    await new DiscordNotifier({ ...options, fetch }).notify({
+      owner: 'acme',
+      repository: 'widget',
+      release: release('v1', 1),
+    });
 
     assert.equal(calls.length, 1);
     assert.equal(calls[0]?.url, options.webhookUrl);
@@ -70,7 +81,11 @@ describe('DiscordNotifier', () => {
   it('throws on an error response', async () => {
     const fetch = (async () => new Response('bad', { status: 400 })) as unknown as typeof globalThis.fetch;
     await assert.rejects(
-      new DiscordNotifier({ ...options, fetch }).notify({ owner: 'acme', repository: 'widget', release: release('v1', 1) }),
+      new DiscordNotifier({ ...options, fetch }).notify({
+        owner: 'acme',
+        repository: 'widget',
+        release: release('v1', 1),
+      }),
       /400/,
     );
   });
@@ -88,7 +103,10 @@ describe('DiscordNotifier', () => {
     assert.equal(linked.url, 'https://updater.example.com/machines');
     assert.equal(linked.description.includes('Open machines'), false);
     assert.deepEqual(payload.components, [
-      { type: 1, components: [{ type: 2, style: 5, label: 'Open machines', url: 'https://updater.example.com/machines' }] },
+      {
+        type: 1,
+        components: [{ type: 2, style: 5, label: 'Open machines', url: 'https://updater.example.com/machines' }],
+      },
     ]);
 
     // Without a public URL there is nothing to link to.
@@ -105,14 +123,22 @@ describe('DiscordNotifier', () => {
         containerName: 'desktop',
         systemPackages: [{ name: 'curl', currentVersion: '8.0', newVersion: '8.1' }],
         packageManager: 'dnf',
-        appStores: [{ name: 'Flatpak', packages: [{ name: 'org.gnome.Calculator', currentVersion: '51.0', newVersion: '51.1' }] }],
+        appStores: [
+          { name: 'Flatpak', packages: [{ name: 'org.gnome.Calculator', currentVersion: '51.0', newVersion: '51.1' }] },
+        ],
         apps: [],
       },
       options,
     );
     assert.equal(
       payload.embeds[0]!.description,
-      ['**dnf** – 1 package(s):', '• curl 8.0 → 8.1', '', '**Flatpak** – 1 update(s):', '• org.gnome.Calculator 51.0 → 51.1'].join('\n'),
+      [
+        '**dnf** – 1 package(s):',
+        '• curl 8.0 → 8.1',
+        '',
+        '**Flatpak** – 1 update(s):',
+        '• org.gnome.Calculator 51.0 → 51.1',
+      ].join('\n'),
     );
   });
 
@@ -122,17 +148,41 @@ describe('DiscordNotifier', () => {
       urls.push(url);
       return new Response(null, { status: 204 });
     }) as unknown as typeof globalThis.fetch;
-    const notification = { vmid: 101, targetKind: 'lxc' as const, containerName: 'vaultwarden', systemPackages: [], apps: [] };
+    const notification = {
+      vmid: 101,
+      targetKind: 'lxc' as const,
+      containerName: 'vaultwarden',
+      systemPackages: [],
+      apps: [],
+    };
 
-    await new DiscordNotifier({ ...options, fetch, webhookUrl: `${options.webhookUrl}?thread_id=9` }).notifyContainerUpdates(notification);
-    await new DiscordNotifier({ ...options, fetch, publicUrl: 'https://updater.example.com' }).notifyContainerUpdates(notification);
+    await new DiscordNotifier({
+      ...options,
+      fetch,
+      webhookUrl: `${options.webhookUrl}?thread_id=9`,
+    }).notifyContainerUpdates(notification);
+    await new DiscordNotifier({ ...options, fetch, publicUrl: 'https://updater.example.com' }).notifyContainerUpdates(
+      notification,
+    );
 
     assert.deepEqual(urls, [`${options.webhookUrl}?thread_id=9`, `${options.webhookUrl}?with_components=true`]);
   });
 
   it('lists new Docker images and links to the Docker page', () => {
     const payload = buildDockerPayload(
-      { images: [{ image: 'nginx:1.27', installedVersion: '1.27.2', latestVersion: '1.27.3', containers: [{ name: 'web', source: 'NAS' }, { name: 'proxy', source: null }] }] },
+      {
+        images: [
+          {
+            image: 'nginx:1.27',
+            installedVersion: '1.27.2',
+            latestVersion: '1.27.3',
+            containers: [
+              { name: 'web', source: 'NAS' },
+              { name: 'proxy', source: null },
+            ],
+          },
+        ],
+      },
       { ...options, publicUrl: 'https://rw.example.com' },
     );
     assert.equal(payload.embeds[0]?.title, 'New Docker image: nginx:1.27');

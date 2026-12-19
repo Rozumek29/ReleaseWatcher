@@ -25,7 +25,10 @@ class FakeProvider {
   authMethods: string[] | undefined = undefined;
   down = false;
   readonly tokenRequests: { authorization: string | null; body: URLSearchParams }[] = [];
-  private readonly codes = new Map<string, { nonce: string; challenge: string; redirectUri: string; clientId: string; subject: string }>();
+  private readonly codes = new Map<
+    string,
+    { nonce: string; challenge: string; redirectUri: string; clientId: string; subject: string }
+  >();
   private privateKey!: CryptoKey;
   private jwk!: Record<string, unknown>;
 
@@ -164,7 +167,10 @@ describe('single sign-on (OIDC)', () => {
   const signedInAdmin = async () => {
     const browser = client();
     const code = app.auth.ensureSetupCode()!;
-    assert.equal((await browser.request('POST', '/api/auth/setup', { code, username: 'admin', password: PASSWORD })).status, 200);
+    assert.equal(
+      (await browser.request('POST', '/api/auth/setup', { code, username: 'admin', password: PASSWORD })).status,
+      200,
+    );
     return browser;
   };
 
@@ -215,7 +221,10 @@ describe('single sign-on (OIDC)', () => {
 
     // Link: the binding cookie is Lax (the provider's redirect is a cross-site navigation) and limited to the SSO paths.
     const started = await admin.request('POST', '/api/auth/oidc/link');
-    assert.match(started.headers.get('set-cookie')!, /^rw_oidc=[\w-]+; Max-Age=600; Path=\/api\/auth\/oidc; HttpOnly; SameSite=Lax$/);
+    assert.match(
+      started.headers.get('set-cookie')!,
+      /^rw_oidc=[\w-]+; Max-Age=600; Path=\/api\/auth\/oidc; HttpOnly; SameSite=Lax$/,
+    );
     const linked = await admin.request('GET', provider.authorize(started.json().url));
     assert.equal(linked.status, 303);
     assert.equal(linked.headers.get('location'), '/account?sso=linked');
@@ -227,7 +236,10 @@ describe('single sign-on (OIDC)', () => {
 
     // The token request used the client secret (Basic) and PKCE.
     const tokenRequest = provider.tokenRequests.at(-1)!;
-    assert.equal(tokenRequest.authorization, `Basic ${Buffer.from(`${CLIENT_ID}:${CLIENT_SECRET}`).toString('base64')}`);
+    assert.equal(
+      tokenRequest.authorization,
+      `Basic ${Buffer.from(`${CLIENT_ID}:${CLIENT_SECRET}`).toString('base64')}`,
+    );
     assert.ok(tokenRequest.body.get('code_verifier'));
     assert.equal(tokenRequest.body.get('client_secret'), null);
 
@@ -242,7 +254,10 @@ describe('single sign-on (OIDC)', () => {
     assert.equal(state.authenticated, true);
     assert.equal(state.username, 'admin');
     assert.equal((await browser.request('GET', '/api/repositories')).status, 200);
-    const sessions = (await browser.request('GET', '/api/auth/sessions')).json() as { method: string; current: boolean }[];
+    const sessions = (await browser.request('GET', '/api/auth/sessions')).json() as {
+      method: string;
+      current: boolean;
+    }[];
     assert.equal(sessions.find((s) => s.current)?.method, 'oidc');
   });
 
@@ -260,7 +275,10 @@ describe('single sign-on (OIDC)', () => {
     assert.equal(refused.status, 303);
     const location = new URL(refused.headers.get('location')!, PUBLIC_URL);
     assert.equal(location.pathname, '/login');
-    assert.equal(location.searchParams.get('ssoError'), 'eve@example.test at Pocket ID is not linked to ReleaseWatcher.');
+    assert.equal(
+      location.searchParams.get('ssoError'),
+      'eve@example.test at Pocket ID is not linked to ReleaseWatcher.',
+    );
     assert.equal(other.cookies.has('rw_session'), false);
     provider.subject = 'user-1';
 
@@ -291,7 +309,10 @@ describe('single sign-on (OIDC)', () => {
     // An ID token for another client.
     provider.tokenOverrides = { audience: 'someone-else' };
     const audience = await roundTrip(client(), 'login');
-    assert.match(new URL(audience.headers.get('location')!, PUBLIC_URL).searchParams.get('ssoError')!, /ID token could not be verified/);
+    assert.match(
+      new URL(audience.headers.get('location')!, PUBLIC_URL).searchParams.get('ssoError')!,
+      /ID token could not be verified/,
+    );
     provider.tokenOverrides = { nonce: 'replayed' };
     const nonce = await roundTrip(client(), 'login');
     assert.match(new URL(nonce.headers.get('location')!, PUBLIC_URL).searchParams.get('ssoError')!, /nonce/);
@@ -306,7 +327,10 @@ describe('single sign-on (OIDC)', () => {
     const pending = (await late.request('POST', '/api/auth/oidc/login')).json();
     provider.down = true;
     const down = await late.request('GET', provider.authorize(pending.url));
-    assert.match(new URL(down.headers.get('location')!, PUBLIC_URL).searchParams.get('ssoError')!, /token endpoint could not be reached/);
+    assert.match(
+      new URL(down.headers.get('location')!, PUBLIC_URL).searchParams.get('ssoError')!,
+      /token endpoint could not be reached/,
+    );
   });
 
   it('answers 502 when the provider cannot be reached', async () => {
@@ -405,9 +429,19 @@ describe('OidcClient', () => {
     };
     const client = new OidcClient({ fetch });
     const discoveryConfig = { ...config, issuer: 'https://id.example.test/.well-known/openid-configuration' };
-    const url = await client.authorizationUrl(discoveryConfig, { redirectUri: 'https://w/cb', state: 's', nonce: 'n1', codeVerifier: 'v' });
+    const url = await client.authorizationUrl(discoveryConfig, {
+      redirectUri: 'https://w/cb',
+      state: 's',
+      nonce: 'n1',
+      codeVerifier: 'v',
+    });
     assert.ok(url.startsWith('https://id.example.test/authorize?'));
-    const identity = await client.exchange(discoveryConfig, { code: 'c', redirectUri: 'https://w/cb', codeVerifier: 'v', nonce: 'n1' });
+    const identity = await client.exchange(discoveryConfig, {
+      code: 'c',
+      redirectUri: 'https://w/cb',
+      codeVerifier: 'v',
+      nonce: 'n1',
+    });
     assert.deepEqual(identity, { issuer: 'https://id.example.test', subject: 's1', label: 'a@example.test' });
     assert.equal(tokenBody!.get('client_secret'), CLIENT_SECRET);
   });
@@ -418,8 +452,12 @@ describe('OidcClient', () => {
       provider.fetch(input.replace('https://evil.example.test', 'https://id.example.test'), init);
     const client = new OidcClient({ fetch });
     await assert.rejects(
-      client.authorizationUrl({ ...config, issuer: 'https://evil.example.test' }, { redirectUri: 'x', state: 's', nonce: 'n', codeVerifier: 'v' }),
-      (error: unknown) => error instanceof OidcError && /reports the issuer https:\/\/id\.example\.test/.test(error.message),
+      client.authorizationUrl(
+        { ...config, issuer: 'https://evil.example.test' },
+        { redirectUri: 'x', state: 's', nonce: 'n', codeVerifier: 'v' },
+      ),
+      (error: unknown) =>
+        error instanceof OidcError && /reports the issuer https:\/\/id\.example\.test/.test(error.message),
     );
   });
 });

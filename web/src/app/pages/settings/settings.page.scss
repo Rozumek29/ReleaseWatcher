@@ -187,8 +187,6 @@
   gap: 18px;
 }
 
-
-
 .token-form {
   flex: 1;
   display: flex;
@@ -259,7 +257,9 @@
   font: inherit;
   font-size: 0.85rem;
   cursor: pointer;
-  transition: background 0.12s, border-color 0.12s;
+  transition:
+    background 0.12s,
+    border-color 0.12s;
 
   &:hover {
     background: var(--hover);
