@@ -129,7 +129,7 @@ Everything else lives in the **[wiki](https://github.com/Rozumek29/ReleaseWatche
 
 ## Development
 
-**Requirements:** [Bun](https://bun.sh) 1.4.4+ and Node.js 26 (the Angular CLI runs on Node; Bun is its package
+**Requirements:** [Bun](https://bun.sh) 1.5+ and Node.js 26 (the Angular CLI runs on Node; Bun is its package
 manager).
 
 ```bash
