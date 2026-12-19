@@ -1,10 +1,14 @@
 // Builds the server and the built UI into a single self-contained executable (Bun runtime included, nothing else
-// needed on the target machine) with `Bun.build({ compile })`. Build the UI first (`bun run build`).
+// needed on the target machine), compiled ahead of time to machine code: `Bun.build({ compile: { aot, trim } })`,
+// the same as `bun compile --trim`. Build the UI first (`bun run build`).
 //
-// Usage: bun scripts/build-executable.ts [--target=bun-linux-x64] [--outfile=dist/releasewatcher] [--version=1.2.3]
-//   --target   any `Bun.build` compile target (e.g. bun-linux-arm64); defaults to the current platform.
+// Ahead-of-time compilation only builds for the platform it runs on: an x64 machine builds bun-linux-x64 and
+// bun-linux-x64-baseline, an arm64 machine bun-linux-arm64 – the release workflow uses a runner of each architecture.
+//
+// Usage: bun scripts/build-executable.ts [--target=bun-linux-x64-baseline] [--outfile=dist/releasewatcher] [--version=1.2.3]
+//   --target   a `Bun.build` compile target of this machine's platform; defaults to the current one.
 //   --version  version shown in the UI (a leading `v` is dropped); defaults to package.json.
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = join(import.meta.dir, '..');
@@ -49,12 +53,13 @@ export async function buildExecutable(options: {
     compile: {
       outfile: options.outfile,
       ...(options.target ? { target: options.target as Bun.Build.CompileTarget } : {}),
+      aot: true,
+      // Leaves out the Bun and Node.js APIs the server never uses (about 70 MB). Calling one of them throws
+      // ERR_FEATURE_REMOVED – `bun test` can't see that, scripts/check-executable.ts runs the executable itself.
+      trim: true,
+      // src/main.ts relies on Bun reading `.env` from the working directory, as it does under `bun run`.
+      autoloadDotenv: true,
     },
-    // Bytecode defaults to CommonJS, which has no top-level await (used by src/main.ts).
-    format: 'esm',
-    minify: { whitespace: true, syntax: true, identifiers: true, keepNames: true },
-    sourcemap: 'linked',
-    bytecode: true,
     // Read by src/app-version.ts.
     ...(options.version
       ? { define: { 'process.env.RELEASEWATCHER_VERSION': JSON.stringify(options.version.replace(/^v/, '')) } }
@@ -66,10 +71,6 @@ export async function buildExecutable(options: {
   }
   if (!result.success) {
     process.exit(1);
-  }
-  // The source map is embedded in the executable; drop the extra copy written next to it.
-  for (const map of [`${options.outfile}.map`, `${options.outfile.replace(/\.exe$/, '')}.map`]) {
-    rmSync(map, { force: true });
   }
 }
 

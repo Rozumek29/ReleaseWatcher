@@ -1,7 +1,10 @@
-// Builds ReleaseWatcher and installs (or updates) it as a systemd service in a Proxmox LXC – one command from your
-// computer. Files travel over SSH to the node and into the container with `pct push`; `deploy/install.sh` then
-// sets everything up inside the container (user, directories, service, first configuration with a Basic auth
-// password). Running it again updates the app and keeps the configuration and data.
+// Installs (or updates) ReleaseWatcher as a systemd service in a Proxmox LXC – one command from your computer. Files
+// travel over SSH to the node and into the container with `pct push`; `deploy/install.sh` then sets everything up
+// inside the container (user, directories, service, first configuration). Running it again updates the app and keeps
+// the configuration and data.
+//
+// The executable is a release from GitHub by default. `--build` compiles this checkout instead – ahead of time, which
+// only builds for the platform it runs on, so only on Linux with the node's architecture.
 //
 // Usage: bun scripts/deploy-lxc.ts --ct <vmid> [options]
 //   --ct <vmid>        target container (required)
@@ -11,10 +14,13 @@
 //   --identity <file>  SSH private key; default: your normal ssh setup (~/.ssh, agent, ~/.ssh/config)
 //   --db               copy the local database (repositories, containers, settings) – only when the container has
 //                      none yet; add --force-db to replace an existing one
-//   --baseline         build for older x64 CPUs without AVX2 (the default build crashes there with
+//   --release <tag>    install this release (e.g. v1.9.0); default: the latest one
+//   --build            compile this checkout instead of installing a release (Linux on the node's architecture)
+//   --skip-build       install dist/releasewatcher-linux-x64 (or -linux-x64-baseline / -linux-arm64) from an earlier
+//                      --build
+//   --baseline         the executable for older x64 CPUs without AVX2 (the default one crashes there with
 //                      "Illegal instruction")
-//   --arm64            build for a 64-bit ARM node (e.g. Proxmox on a Raspberry Pi)
-//   --skip-build       reuse dist/releasewatcher-linux-x64 (or -linux-x64-baseline / -linux-arm64)
+//   --arm64            the executable for a 64-bit ARM node (e.g. Proxmox on a Raspberry Pi)
 //   --database <path>  local database to read defaults from / copy (default: DATABASE_PATH or releasewatcher.db)
 
 import { Database } from 'bun:sqlite';
@@ -36,6 +42,8 @@ const { values } = parseArgs({
     'force-db': { type: 'boolean', default: false },
     baseline: { type: 'boolean', default: false },
     arm64: { type: 'boolean', default: false },
+    release: { type: 'string' },
+    build: { type: 'boolean', default: false },
     'skip-build': { type: 'boolean', default: false },
     database: { type: 'string' },
   },
@@ -89,13 +97,42 @@ if (!/^[A-Za-z0-9][A-Za-z0-9.:_-]*$/.test(node) || !/^[A-Za-z_][A-Za-z0-9_.-]*$/
   fail('Invalid node, user or port.');
 }
 
+/** Releases of ReleaseWatcher; each has the executables as `releasewatcher-<version>-<target>.tar.xz`. */
+const RELEASES_API = 'https://api.github.com/repos/Rozumek29/ReleaseWatcher/releases';
+
+/** The `.tar.xz` asset of a release (the latest when `tag` is null) with the executable for `target`. */
+async function releaseAsset(tag: string | null, target: string): Promise<{ tag: string; name: string; url: string }> {
+  const response = await fetch(tag ? `${RELEASES_API}/tags/${encodeURIComponent(tag)}` : `${RELEASES_API}/latest`, {
+    headers: { accept: 'application/vnd.github+json' },
+  });
+  if (!response.ok) fail(`GitHub answered ${response.status} for ${tag ? `release ${tag}` : 'the latest release'}.`);
+  const release = (await response.json()) as {
+    tag_name: string;
+    assets: { name: string; browser_download_url: string }[];
+  };
+  const asset =
+    release.assets.find((a) => a.name.endsWith(`-${target}.tar.xz`)) ??
+    fail(`Release ${release.tag_name} has no executable for ${target}.`);
+  return { tag: release.tag_name, name: asset.name, url: asset.browser_download_url };
+}
+
 const staging = mkdtempSync(join(tmpdir(), 'releasewatcher-deploy-'));
 try {
-  // 1. Build
+  // 1. The executable: a release from GitHub, this checkout compiled here (--build) or an earlier build (--skip-build)
   if (values.baseline && values.arm64) fail('--baseline and --arm64 cannot be combined.');
-  const buildTarget = values.arm64 ? 'bun-linux-arm64' : values.baseline ? 'bun-linux-x64-baseline' : 'bun-linux-x64';
-  const binary = join(root, 'dist', `releasewatcher-${buildTarget.replace(/^bun-/, '')}`);
-  if (!values['skip-build']) {
+  if ([values.release !== undefined, values.build, values['skip-build']].filter(Boolean).length > 1) {
+    fail('Use only one of --release, --build and --skip-build.');
+  }
+  const targetName = values.arm64 ? 'linux-arm64' : values.baseline ? 'linux-x64-baseline' : 'linux-x64';
+  const binary = join(root, 'dist', `releasewatcher-${targetName}`);
+  if (values.build) {
+    const arch = values.arm64 ? 'arm64' : 'x64';
+    if (process.platform !== 'linux' || process.arch !== arch) {
+      fail(
+        `--build compiles the executable ahead of time, which only works on the platform it is for – run it on ` +
+          `Linux ${arch}, or leave it out to install a release from GitHub.`,
+      );
+    }
     step('Building the UI');
     // NG_CLI_ANALYTICS: never stop at the Angular CLI's interactive analytics question.
     const build = Bun.spawnSync(['bun', 'run', 'build'], {
@@ -106,18 +143,38 @@ try {
     });
     if (build.exitCode !== 0) fail('UI build failed.');
     step('Compiling the Linux executable');
-    await buildExecutable({ outfile: binary, target: buildTarget });
-  } else if (!existsSync(binary)) {
-    fail(`${binary} does not exist – run without --skip-build.`);
+    await buildExecutable({ outfile: binary, target: `bun-${targetName}` });
+  } else if (values['skip-build'] && !existsSync(binary)) {
+    fail(`${binary} does not exist – build it with --build (on Linux ${values.arm64 ? 'arm64' : 'x64'}).`);
   }
 
-  // 2. Stage the files (text files with LF line endings – they run on Linux). The executable is mostly the Bun
-  //    runtime (~110 MB); zstd halves the upload and the Proxmox node (which uses zstd for backups) unpacks it.
-  step('Compressing the executable');
-  await Bun.write(
-    join(staging, 'releasewatcher-linux-x64.zst'),
-    await Bun.zstdCompress(await Bun.file(binary).bytes(), { level: 9 }),
-  );
+  // 2. Stage the files (text files with LF line endings – they run on Linux). The executable goes compressed (it is
+  //    mostly the Bun runtime); the node unpacks it to releasewatcher-linux-x64.
+  /** The compressed executable and the shell command that unpacks it in a directory of the node. */
+  let packed: { file: string; unpack: (dir: string) => string };
+  if (values.build || values['skip-build']) {
+    step('Compressing the executable');
+    await Bun.write(
+      join(staging, 'releasewatcher-linux-x64.zst'),
+      await Bun.zstdCompress(await Bun.file(binary).bytes(), { level: 9 }),
+    );
+    packed = {
+      file: 'releasewatcher-linux-x64.zst',
+      unpack: (dir) => `zstd -dq --rm ${dir}/releasewatcher-linux-x64.zst`,
+    };
+  } else {
+    const asset = await releaseAsset(values.release ?? null, targetName);
+    step(`Downloading ${asset.name} (release ${asset.tag})`);
+    const download = await fetch(asset.url);
+    if (!download.ok) fail(`Downloading ${asset.name} failed: GitHub answered ${download.status}.`);
+    await Bun.write(join(staging, 'releasewatcher.tar.xz'), download);
+    // The archive holds one file, releasewatcher-<version>-<target>.
+    packed = {
+      file: 'releasewatcher.tar.xz',
+      unpack: (dir) =>
+        `tar -xJOf ${dir}/releasewatcher.tar.xz > ${dir}/releasewatcher-linux-x64 && rm ${dir}/releasewatcher.tar.xz`,
+    };
+  }
   for (const [from, to] of [
     ['deploy/install.sh', 'install.sh'],
     ['deploy/releasewatcher.service', 'releasewatcher.service'],
@@ -125,7 +182,7 @@ try {
   ] as const) {
     writeFileSync(join(staging, to), readFileSync(join(root, from), 'utf8').replace(/\r\n/g, '\n'));
   }
-  const uploads = ['releasewatcher-linux-x64.zst', 'install.sh', 'releasewatcher.service', '.env.example'];
+  const uploads = [packed.file, 'install.sh', 'releasewatcher.service', '.env.example'];
   /** Files pushed into the container (after unpacking on the node). */
   const files = ['releasewatcher-linux-x64', 'install.sh', 'releasewatcher.service', '.env.example'];
   if (values.db || values['force-db']) {
@@ -184,7 +241,7 @@ try {
   const remote = [
     'set -e',
     `trap 'rm -rf ${remoteDir}' EXIT`,
-    `zstd -dq --rm ${remoteDir}/releasewatcher-linux-x64.zst`,
+    packed.unpack(remoteDir),
     `${sudo}pct status ${vmid} | grep -q 'status: running' || { echo "CT ${vmid} is not running – starting it"; ${sudo}pct start ${vmid}; sleep 5; }`,
     `${sudo}pct exec ${vmid} -- mkdir -p /root/releasewatcher-deploy`,
     ...files.map((f) => `${sudo}pct push ${vmid} ${remoteDir}/${f} /root/releasewatcher-deploy/${f}`),

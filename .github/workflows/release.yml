@@ -1,11 +1,11 @@
 name: Release
 
 # Push a tag to publish a release:
-#   v1.2.3 / 1.2.3 -> GitHub Release (zip for Bun + Linux x64 executables as .tar.xz) + Docker image :1.2.3, :1.2 and :latest
+#   v1.2.3 / 1.2.3 -> GitHub Release (zip for Bun + Linux executables as .tar.xz) + Docker image :1.2.3, :1.2 and :latest
 #   beta-1.2.3     -> GitHub pre-release + Docker image :beta-1.2.3 (no :latest)
 # Executables: linux-x64 (needs a CPU with AVX2), linux-x64-baseline (older x64 CPUs too) and linux-arm64.
 # Images: the normal tags are multi-platform (linux/amd64 + linux/arm64); the *-baseline tags (:1.2.3-baseline,
-# :latest-baseline …) are linux/amd64 for older x64 CPUs.
+# :latest-baseline …) are linux/amd64 for older x64 CPUs. They contain the same executables as the release.
 # Push the tag only – don't create the release on github.com first: this workflow creates it with the files.
 on:
   push:
@@ -19,7 +19,50 @@ env:
   IMAGE: ghcr.io/${{ github.repository }}
 
 jobs:
+  # The executables are compiled ahead of time (bun compile), which only builds for the platform it runs on: one
+  # runner per architecture.
+  executables:
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            targets: linux-x64 linux-x64-baseline
+          - runner: ubuntu-24.04-arm
+            targets: linux-arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      # The Angular CLI still runs on Node.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+
+      - name: Build and check the executables
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          mkdir -p release
+          for TARGET in ${{ matrix.targets }}; do
+            NAME="releasewatcher-$VERSION-$TARGET"
+            bun scripts/build-executable.ts --target="bun-$TARGET" --outfile="release/$NAME" --version="$VERSION"
+            bun scripts/check-executable.ts "release/$NAME"
+            # xz packs the executable (mostly Bun runtime) to about a third for downloads.
+            XZ_OPT='-9 -T0' tar -cJf "release/$NAME.tar.xz" -C release "$NAME"
+          done
+
+      # Artifacts drop the executable bit; the archives keep it.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: executables-${{ matrix.runner }}
+          path: release/*.tar.xz
+          if-no-files-found: error
+
   package:
+    needs: executables
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -33,6 +76,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
       - run: bun run test
+      - run: bun run test:aot
 
       - name: Build release package
         id: pkg
@@ -41,43 +85,59 @@ jobs:
           bun run package "$VERSION"
           cd release
           zip -qr "releasewatcher-$VERSION.zip" "releasewatcher-$VERSION"
-          # Each executable is ~110 MB (almost all Bun runtime); xz packs it to ~40 MB for downloads.
-          for TARGET in linux-x64 linux-x64-baseline linux-arm64; do
-            XZ_OPT='-9 -T0' tar -cJf "releasewatcher-$VERSION-$TARGET.tar.xz" "releasewatcher-$VERSION-$TARGET"
-          done
           echo "file=release/releasewatcher-$VERSION.zip" >> "$GITHUB_OUTPUT"
-          echo "archive=release/releasewatcher-$VERSION-linux-x64.tar.xz" >> "$GITHUB_OUTPUT"
-          echo "baseline=release/releasewatcher-$VERSION-linux-x64-baseline.tar.xz" >> "$GITHUB_OUTPUT"
-          echo "arm64=release/releasewatcher-$VERSION-linux-arm64.tar.xz" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: executables-*
+          path: release
+          merge-multiple: true
 
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          VERSION="${GITHUB_REF_NAME#v}"
           PRERELEASE=""
           if [[ "$GITHUB_REF_NAME" == beta-* ]]; then PRERELEASE="--prerelease"; fi
-          gh release create "$GITHUB_REF_NAME" "${{ steps.pkg.outputs.file }}" "${{ steps.pkg.outputs.archive }}" "${{ steps.pkg.outputs.baseline }}" "${{ steps.pkg.outputs.arm64 }}" \
+          gh release create "$GITHUB_REF_NAME" "${{ steps.pkg.outputs.file }}" \
+            "release/releasewatcher-$VERSION-linux-x64.tar.xz" \
+            "release/releasewatcher-$VERSION-linux-x64-baseline.tar.xz" \
+            "release/releasewatcher-$VERSION-linux-arm64.tar.xz" \
             --title "$GITHUB_REF_NAME" --generate-notes $PRERELEASE
 
   docker:
+    needs: executables
     runs-on: ubuntu-latest
     strategy:
       matrix:
         include:
-          # Multi-platform image: x64 with AVX2 (Haswell, 2013, and newer) + arm64; the Dockerfile picks the Bun
-          # target from the platform.
+          # Multi-platform image: x64 with AVX2 (Haswell, 2013, and newer) + arm64.
           - variant: default
-            target: ''
             platforms: linux/amd64,linux/arm64
             suffix: ''
           # Older x64 CPUs – without it Bun crashes with "Illegal instruction".
           - variant: baseline
-            target: bun-linux-x64-baseline
             platforms: linux/amd64
             suffix: '-baseline'
     steps:
       - uses: actions/checkout@v7
-      # The executable is cross-compiled; only the runtime stage (apt-get) of the arm64 image runs under QEMU.
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: executables-*
+          path: release
+          merge-multiple: true
+      # docker-bin/<TARGETARCH><VARIANT>/releasewatcher, read by the `prebuilt` target of the Dockerfile.
+      - name: Unpack the executables
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          for PAIR in linux-x64:amd64 linux-x64-baseline:amd64-baseline linux-arm64:arm64; do
+            mkdir -p "docker-bin/${PAIR#*:}"
+            tar -xJf "release/releasewatcher-$VERSION-${PAIR%%:*}.tar.xz" -O > "docker-bin/${PAIR#*:}/releasewatcher"
+            chmod 755 "docker-bin/${PAIR#*:}/releasewatcher"
+          done
+
+      # Only the runtime stage (apt-get) of the arm64 image runs under QEMU.
       - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
@@ -104,12 +164,12 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
+          target: prebuilt
           platforms: ${{ matrix.platforms }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            VERSION=${{ github.ref_name }}
-            TARGET=${{ matrix.target }}
+            VARIANT=${{ matrix.suffix }}
           cache-from: type=gha,scope=${{ matrix.variant }}
           cache-to: type=gha,mode=max,ignore-error=true,scope=${{ matrix.variant }}

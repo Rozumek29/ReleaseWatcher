@@ -62,12 +62,18 @@ describe('matchPattern', () => {
     await assert.rejects(matchPattern('(a', ['a']), PatternError);
   });
 
-  it('terminates a catastrophic pattern after the timeout', async () => {
+  it('never lets a catastrophic pattern block the server', async () => {
     const started = Date.now();
-    await assert.rejects(
-      matchPattern('^(a+)+$', [`${'a'.repeat(40)}!`], { timeoutMs: 200 }),
-      (error: unknown) => error instanceof PatternError && /took too long/.test(error.message),
+    // Under the JIT (`bun run`, `bun test`) the pattern backtracks for ages and the worker is terminated after the
+    // timeout. Compiled ahead of time (the executable, `bun test --aot`) the regular expression engine answers at once.
+    const outcome = await matchPattern('^(a+)+$', [`${'a'.repeat(40)}!`], { timeoutMs: 200 }).catch(
+      (error: unknown) => error,
     );
+    if (outcome instanceof PatternError) {
+      assert.match(outcome.message, /took too long/);
+    } else {
+      assert.deepEqual(outcome, [null]);
+    }
     assert.ok(Date.now() - started < 2000);
     // The server still works afterwards.
     assert.deepEqual(await matchPattern('(\\d+)', ['x1']), [['1']]);

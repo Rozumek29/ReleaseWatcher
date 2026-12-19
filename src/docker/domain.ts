@@ -342,7 +342,8 @@ export function resolveCandidates(
       if (!line.numbers.every((n, i) => parts.numbers[i] === n)) return false;
       // Same variant: `-alpine` matches `-alpine` and `-alpine3.22`; no variant matches plain builds only.
       return line.rest
-        ? parts.rest === line.rest || new RegExp(`^${escapeRegExp(line.rest)}[\\d.]+$`).test(parts.rest)
+        ? parts.rest === line.rest ||
+            (parts.rest.startsWith(line.rest) && /^[\d.]+$/.test(parts.rest.slice(line.rest.length)))
         : isPlainBuild(parts.rest);
     }
     const lower = t.toLowerCase();
@@ -357,8 +358,6 @@ export function resolveCandidates(
  * variants such as `-alpine` or `-arm64`.
  */
 const isPlainBuild = (rest: string): boolean => /^(?:-ls\d+|-r\d+|-[0-9a-f]{7,40})?$/i.test(rest);
-
-const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Orders version tags; on equal numbers the more specific one (more components, longer) is greater. */
 function compareTags(a: string, b: string): number {

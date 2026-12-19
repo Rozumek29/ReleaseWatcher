@@ -23,4 +23,9 @@ jobs:
       - run: bun run lint
       - run: bun run format:check
       - run: bun run test
+      # The server tests compiled ahead of time, like the executable.
+      - run: bun run test:aot
       - run: bun run build
+      # The executable itself: what --trim removed or the build did not embed only shows when it runs.
+      - run: bun run build:executable
+      - run: bun run check:executable

@@ -22,7 +22,7 @@ export function validatePattern(pattern: string): string | null {
     return `The version pattern must be at most ${MAX_PATTERN_LENGTH} characters long.`;
   }
   try {
-    new RegExp(pattern, 'i');
+    new RegExp(pattern, 'i'); // bun-ignore TS100058 the pattern a user entered
     return null;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -88,7 +88,7 @@ export async function matchPattern(
   if (invalid) throw new PatternError(invalid);
   if (texts.length === 0) return [];
 
-  const worker = new Worker(getWorkerUrl());
+  const worker = new Worker(getWorkerUrl()); // bun-ignore TS100082 its code comes from a Blob URL, not from a file
   try {
     const reply = await new Promise<WorkerReply>((resolve, reject) => {
       const timer = setTimeout(

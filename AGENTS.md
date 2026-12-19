@@ -34,7 +34,8 @@ described in `DESIGN.md` – follow it for every UI or API change so new code lo
 - Before marking work done, run the full check (same as CI):
 
   ```bash
-  bun run typecheck && bun run lint && bun run format:check && bun run test && bun run build
+  bun run typecheck && bun run lint && bun run format:check && bun run test && bun run test:aot && bun run build \
+    && bun run build:executable && bun run check:executable
   ```
 
 ### Large tasks: stacked PRs
@@ -97,10 +98,12 @@ gh stack view --short
 | `bun run lint`       | `bun lint` with type-aware rules (config in `bunfig.toml`, no warnings allowed) |
 | `bun run format`     | `bun fmt` on `src/`, `test/`, `scripts/`, `web/src/` (`format:check` only checks) |
 | `bun run test:api`   | server tests (`bun test --parallel`, limited to `test/` by `bunfig.toml`) |
+| `bun run test:aot`   | the server tests compiled ahead of time, like the executable (`bun test --aot`) |
 | `bun run test:web`   | UI tests (Vitest via `ng test`)                            |
 | `bun run build`      | production UI build into `public/`                         |
-| `bun run build:executable` | single-file server executable into `dist/` (`scripts/build-executable.ts`) |
-| `bun run deploy`     | build + install/update in a Proxmox LXC (`scripts/deploy-lxc.ts`, `deploy/install.sh`) |
+| `bun run build:executable` | single-file server executable into `dist/`, compiled ahead of time for this platform (`scripts/build-executable.ts`) |
+| `bun run check:executable` | starts that executable and checks the API and the embedded UI (`scripts/check-executable.ts`) |
+| `bun run deploy`     | install/update a release (or `--build`: this checkout) in a Proxmox LXC (`scripts/deploy-lxc.ts`, `deploy/install.sh`) |
 
 A single server test file: `bun test test/checker.test.ts`. Use `bun run test` (not `bun test`) for
 the full suite. The Angular CLI runs on Node.js; Bun is only its package manager.
@@ -119,11 +122,22 @@ TypeScript 7.1; formatted with `bun fmt` – `.prettierrc`: `printWidth: 120`, s
   behind `src/validation.ts`). Prefer Bun built-ins (`Bun.serve`, `bun:sqlite`, `Bun.file`,
   `bun:test`, `fetch`) and `node:` modules Bun implements. Ask before adding a dependency.
 - `web/` stays on TypeScript 6 – the Angular compiler requires `>=6.0 <6.1`.
-- The release executable and the Docker image run the server as a `Bun.build({ compile })` binary (ESM +
-  bytecode, `scripts/build-executable.ts`) with the UI embedded: a generated entry point imports every `public/` file
-  `with { type: 'file' }`, fills `embeddedUi` (`src/embedded-ui.ts`) and then imports `main.ts`. Code must work
-  there too: `import.meta.dir` points into Bun's virtual FS (`/$bunfs/…`), so don't read files relative to
-  the sources at runtime, and avoid `import()` of paths the bundler cannot see.
+- The release executable and the Docker image run the server compiled ahead of time to machine code
+  (`Bun.build({ compile: { aot: true, trim: true } })` = `bun compile --trim`, `scripts/build-executable.ts`) with the
+  UI embedded: a generated entry point imports every `public/` file `with { type: 'file' }`, fills `embeddedUi`
+  (`src/embedded-ui.ts`) and then imports `main.ts`. Code must work there too
+  ([compatibility](https://bun.com/docs/compiler/compatibility)):
+  - `import.meta.dir` points into Bun's virtual FS (`/$bunfs/…`), so don't read files relative to the sources at
+    runtime; `import()` and `new Worker()` only load code that was in the build (constant paths).
+  - Type errors fail the build; built-in objects can't be changed (no polyfills that replace built-in methods).
+  - `--trim` leaves out the Bun/Node.js APIs the code never names – one used only from a string (`eval`, a Blob
+    worker) throws `ERR_FEATURE_REMOVED`. `bun test` runs the sources and can't see that; `bun run check:executable`
+    (CI) runs the executable.
+  - Dynamic regular expressions and the like produce build warnings; silence a checked one with
+    `// bun-ignore TS1000xx reason`.
+  - It only builds for the platform it runs on (x64 can also build `-baseline`): the release workflow builds on an x64
+    and an arm64 runner, the Docker image compiles in a stage of the image's platform (or copies those executables,
+    target `prebuilt`).
 - The UI (`public/` or the embedded files) is read into memory once at startup (`src/static-ui.ts`), so a
   server started with `bun src/main.ts` needs a restart after `bun run build` to serve the new UI.
 
