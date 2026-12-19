@@ -161,7 +161,8 @@ export class DockerStore {
 
   /**
    * Stores the containers a source lists right now (matched by name). Containers no longer listed are removed, except
-   * ones the user ignored or linked by hand – they are kept as not present so the choice survives a re-creation.
+   * ones the user ignored or linked by hand, or that a repository reads its installed version from – they are kept as
+   * not present so the choice survives a re-creation (e.g. a check that runs while `compose up` replaces them).
    */
   replaceListing(source: DockerSource, listed: readonly ListedContainer[], now: Date): void {
     const [targetId, endpointId] = sourceColumns(source);
@@ -195,7 +196,12 @@ export class DockerStore {
       }
       const names = JSON.stringify(listed.map((c) => c.name));
       const stale = `${sourceColumn(source)} = ? AND name NOT IN (SELECT value FROM json_each(?))`;
-      this.db.query(`DELETE FROM docker_containers WHERE ${stale} AND ignored = 0 AND link_auto = 1`).run(source.id, names);
+      this.db
+        .query(
+          `DELETE FROM docker_containers WHERE ${stale} AND ignored = 0 AND link_auto = 1
+             AND NOT EXISTS (SELECT 1 FROM watched_repositories r WHERE r.installed_docker_id = docker_containers.id)`,
+        )
+        .run(source.id, names);
       this.db.query(`UPDATE docker_containers SET present = 0 WHERE ${stale}`).run(source.id, names);
     });
     write();
