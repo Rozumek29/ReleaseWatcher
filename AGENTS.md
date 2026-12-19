@@ -34,7 +34,7 @@ described in `DESIGN.md` – follow it for every UI or API change so new code lo
 - Before marking work done, run the full check (same as CI):
 
   ```bash
-  bun run typecheck && bun run test && bun run build
+  bun run typecheck && bun run lint && bun run format:check && bun run test && bun run build
   ```
 
 ### Large tasks: stacked PRs
@@ -93,8 +93,10 @@ gh stack view --short
 | -------------------- | ---------------------------------------------------------- |
 | `bun install`        | installs server + `web/` workspace                         |
 | `bun run dev`        | API on :8080 (watch) + Angular dev server on :4200         |
-| `bun run typecheck`  | type-checks `src/`, `test/`, `scripts/` (TypeScript 7)     |
-| `bun run test:api`   | server tests (`bun test`, limited to `test/` by `bunfig.toml`) |
+| `bun run typecheck`  | `bun check`: the server (`src/`, `test/`, `scripts/`) and `web/` |
+| `bun run lint`       | `bun lint` with type-aware rules (config in `bunfig.toml`, no warnings allowed) |
+| `bun run format`     | `bun fmt` on `src/`, `test/`, `scripts/`, `web/src/` (`format:check` only checks) |
+| `bun run test:api`   | server tests (`bun test --parallel`, limited to `test/` by `bunfig.toml`) |
 | `bun run test:web`   | UI tests (Vitest via `ng test`)                            |
 | `bun run build`      | production UI build into `public/`                         |
 | `bun run build:executable` | single-file server executable into `dist/` (`scripts/build-executable.ts`) |
@@ -105,7 +107,8 @@ the full suite. The Angular CLI runs on Node.js; Bun is only its package manager
 
 ## Server (`src/`) – Bun, TypeScript without a build step
 
-Bun runs the `.ts` files directly. Conventions (`tsconfig.json`, type-checked with TypeScript 7):
+Bun runs the `.ts` files directly. Conventions (`tsconfig.json`, type-checked with `bun check`, which follows
+TypeScript 7.1; formatted with `bun fmt` – `.prettierrc`: `printWidth: 120`, single quotes):
 
 - Relative imports include the `.ts` extension: `import { x } from './domain.ts'`.
 - Type-only imports must use `import type` / `type` specifiers (`verbatimModuleSyntax`).
@@ -213,7 +216,8 @@ When changing an endpoint, also update the wiki page *REST API*.
 - Angular 22: standalone components, signals, zoneless; dependencies via `inject()`.
 - Shared state in `core/*.service.ts` (`StatusService`, `ToastService`, `PreferencesService`, `ClockService`); HTTP only
   through `ApiService`.
-- Formatting: Prettier (`web/.prettierrc`: `printWidth: 100`, single quotes).
+- Formatting: `bun fmt` with `web/.prettierrc` (`printWidth: 100`, single quotes). In templates, don't put punctuation
+  right after a control-flow block (`}.`): the formatter moves it onto its own line, which shows as a space.
 - Component tests sit next to the component (`*.spec.ts`); `web/src/app/testing.ts` has helpers.
 
 ## Tests

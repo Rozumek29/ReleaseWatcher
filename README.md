@@ -135,7 +135,7 @@ manager).
 ```bash
 bun install
 bun run dev                 # API on :8080 (watch) + Angular dev server on http://localhost:4200
-bun run typecheck && bun run test && bun run build    # same checks as CI
+bun run typecheck && bun run lint && bun run format:check && bun run test && bun run build    # same checks as CI
 ```
 
 Contributor guides: [`AGENTS.md`](AGENTS.md) (workflow, conventions, secrets, checklists) and

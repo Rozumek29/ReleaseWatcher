@@ -19,5 +19,8 @@ jobs:
           node-version: 26
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
+      # Problems show up as annotations on the pull request.
+      - run: bun run lint
+      - run: bun run format:check
       - run: bun run test
       - run: bun run build
