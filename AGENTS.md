@@ -106,7 +106,8 @@ gh stack view --short
 | `bun run deploy`     | install/update a release (or `--build`: this checkout) in a Proxmox LXC (`scripts/deploy-lxc.ts`, `deploy/install.sh`) |
 
 A single server test file: `bun test test/checker.test.ts`. Use `bun run test` (not `bun test`) for
-the full suite. The Angular CLI runs on Node.js; Bun is only its package manager.
+the full suite. No Node.js is needed: `web/bunfig.toml` (`[run] bun = true`) runs the Angular CLI (build, dev
+server, Vitest) on Bun, also when Node.js is installed – keep that file.
 
 ## Server (`src/`) – Bun, TypeScript without a build step
 

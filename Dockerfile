@@ -5,8 +5,8 @@ COPY package.json bun.lock ./
 COPY web/package.json ./web/
 RUN bun install --frozen-lockfile
 COPY web/ ./web/
-# `--bun` runs the Angular CLI on Bun instead of Node (same output); angular.json writes the bundle to /app/public.
-RUN bun --bun run --cwd web build
+# The Angular CLI runs on Bun (web/bunfig.toml), no Node.js needed; angular.json writes the bundle to /app/public.
+RUN bun run --cwd web build
 
 # --- Build: self-contained server executable with the UI embedded, compiled ahead of time ---
 # `bun compile` only builds for the platform it runs on, so this stage runs on the image's platform: natively in a

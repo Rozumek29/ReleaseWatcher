@@ -35,10 +35,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
-      # The Angular CLI still runs on Node.
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
+      # No Node.js: the Angular CLI runs on Bun too (web/bunfig.toml).
       - run: bun install --frozen-lockfile
       - run: bun run build
 
@@ -69,10 +66,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
-      # The Angular CLI (build + Vitest) still runs on Node.
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
+      # No Node.js: the Angular CLI (build + Vitest) runs on Bun too (web/bunfig.toml).
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
       - run: bun run test
