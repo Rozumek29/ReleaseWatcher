@@ -606,6 +606,8 @@ export interface PackageUpdate {
   name: string;
   currentVersion: string | null;
   newVersion: string;
+  /** Set when unattended-upgrades will install it: since when it has been pending (ISO time). */
+  automaticSince?: string;
 }
 
 /** Where the newest available version of an application comes from. */

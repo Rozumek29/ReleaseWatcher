@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'bun:test';
 import {
+  AUTOMATIC_UPDATE_GRACE_MS,
   PACKAGE_LIST_MARKER,
+  markAutomatic,
+  packagesToReport,
   appUpdateAvailable,
   appUpdateScript,
   detectInteractivePrompt,
@@ -184,6 +187,44 @@ describe('proxmox domain', () => {
         { name: 'newpkg', newVersion: '1.0', currentVersion: null },
       ],
     });
+  });
+
+  it('tells which apt packages unattended-upgrades will install', () => {
+    const output = [
+      `${PACKAGE_LIST_MARKER} apt`,
+      'Listing...',
+      'curl/stable 8.1 amd64 [upgradable from: 8.0]',
+      'grafana/stable 12.1 amd64 [upgradable from: 12.0]',
+      'openssl/stable 3.6 amd64 [upgradable from: 3.5]',
+      `${PACKAGE_LIST_MARKER} automatic`,
+      'curl 8.1',
+      'openssl 3.5.1', // only an older version comes from an allowed origin: 3.6 stays pending
+      '',
+    ].join('\n');
+    const check = parsePackageCheck(output)!;
+    assert.deepEqual(
+      check.packages.map((p) => p.name),
+      ['curl', 'grafana', 'openssl'],
+    );
+    const first = new Date('2026-01-01T00:00:00Z');
+    const marked = markAutomatic(check, [], first);
+    assert.deepEqual(
+      marked.map((p) => p.automaticSince),
+      [first.toISOString(), undefined, undefined],
+    );
+    assert.deepEqual(
+      packagesToReport(marked, first).map((p) => p.name),
+      ['grafana', 'openssl'],
+    );
+
+    // Still pending after the grace period: unattended-upgrades did not install it.
+    const later = new Date(first.getTime() + AUTOMATIC_UPDATE_GRACE_MS);
+    const again = markAutomatic(check, marked, later);
+    assert.equal(again[0]!.automaticSince, first.toISOString());
+    assert.equal(packagesToReport(again, later).length, 3);
+    // A newer version starts a new grace period.
+    const older = marked.map((p) => ({ ...p, newVersion: '1' }));
+    assert.equal(markAutomatic(check, older, later)[0]!.automaticSince, later.toISOString());
   });
 
   // Outputs below were recorded with PACKAGES_CHECK_SCRIPT in the official container images.

@@ -56,3 +56,7 @@ export function kindLabel(kind: RunKind): string {
       return 'Snap update';
   }
 }
+
+/** Number of pending packages unattended-upgrades will install by itself. */
+export const automaticPackages = (c: Pick<Container, 'packageUpdates'>): number =>
+  c.packageUpdates.filter((p) => p.automaticSince).length;

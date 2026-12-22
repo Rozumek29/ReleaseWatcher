@@ -33,7 +33,14 @@
       <tbody>
         @for (p of rows(); track p.name) {
           <tr>
-            <td class="pkg-name">{{ p.name }}</td>
+            <td class="pkg-name">
+              {{ p.name }}
+              @if (p.automaticSince) {
+                <span class="badge" title="Installed automatically by unattended-upgrades"
+                  >automatic</span
+                >
+              }
+            </td>
             <td class="current">{{ p.currentVersion ?? '–' }}</td>
             <td class="next">
               <span class="arrow" aria-hidden="true">→</span>

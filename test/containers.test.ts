@@ -515,6 +515,41 @@ describe('containers API', () => {
     });
   });
 
+  it('does not notify about packages unattended-upgrades will install, unless they stay pending', async () => {
+    const automatic = `${APT_OUTPUT}${PACKAGE_LIST_MARKER} automatic\ncurl 8.1\n`;
+    shell.on(/apt list --upgradable/, { output: automatic });
+    const { id } = await addContainer();
+    assert.equal(notifier.containerSent.length, 0);
+    const dto = (await request('GET', `/api/targets/${id}`)).json();
+    assert.equal(dto.packageUpdates[0].name, 'curl');
+    assert.ok(dto.packageUpdates[0].automaticSince);
+
+    // A package from another repository is reported – alone.
+    shell.on(/apt list --upgradable/, {
+      output: automatic.replace('Listing...', 'grafana/stable 12.1 amd64 [upgradable from: 12.0]'),
+    });
+    const check = async () => {
+      app.containers.startCheck(await getContainer(id), 'schedule');
+      await app.containers.wait(id);
+    };
+    await check();
+    assert.deepEqual(
+      notifier.containerSent.map((n) => n.systemPackages.map((p) => p.name)),
+      [['grafana']],
+    );
+
+    // unattended-upgrades did not install curl within the grace period: reported once.
+    store.database.run(`UPDATE targets SET package_updates = replace(package_updates, ?, '2020-01-01T00:00:00.000Z')`, [
+      dto.packageUpdates[0].automaticSince,
+    ]);
+    await check();
+    await check();
+    assert.deepEqual(
+      notifier.containerSent.map((n) => n.systemPackages.map((p) => p.name)),
+      [['grafana'], ['grafana', 'curl']],
+    );
+  });
+
   it('takes the installed version of an app without a version command by hand and marks the latest as installed', async () => {
     const container = await addContainer();
     await request('POST', '/api/repositories', { repository: 'acme/widget' });

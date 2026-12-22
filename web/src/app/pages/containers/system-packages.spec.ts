@@ -20,6 +20,23 @@ describe('versionDiff', () => {
 });
 
 describe('SystemPackages', () => {
+  it('marks packages unattended-upgrades will install', async () => {
+    const { el } = await create([
+      {
+        name: 'curl',
+        currentVersion: '8.0',
+        newVersion: '8.1',
+        automaticSince: '2026-01-01T00:00:00Z',
+      },
+      { name: 'grafana', currentVersion: '12.0', newVersion: '12.1' },
+    ]);
+    const names = [...el.querySelectorAll('.pkg-name')];
+    expect(names.map((td) => td.querySelector('.badge')?.textContent ?? null)).toEqual([
+      'automatic',
+      null,
+    ]);
+  });
+
   const packages = (count: number): PackageUpdate[] =>
     Array.from({ length: count }, (_, i) => ({
       name: `lib${i}`,
