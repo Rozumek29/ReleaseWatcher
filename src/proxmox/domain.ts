@@ -160,6 +160,11 @@ export interface PackageUpdate {
   name: string;
   currentVersion: string | null;
   newVersion: string;
+  /**
+   * Set when unattended-upgrades on the target will install this version by itself: when a check first saw it pending
+   * (ISO time). Such updates are not reported until they are overdue ({@link packagesToReport}).
+   */
+  automaticSince?: string;
 }
 
 export const LATEST_SOURCES = ['none', 'repository', 'command'] as const;
@@ -815,7 +820,8 @@ export const packageManagerLabel = (manager: PackageManager | null): string => m
 
 /**
  * Marker separating the noise of refreshing the package lists from the list itself; the check prints it followed by
- * the package manager (`<marker> apt`). dnf/yum print a second one (`<marker> installed`) before the installed versions.
+ * the package manager (`<marker> apt`). dnf/yum print a second one (`<marker> installed`) before the installed versions,
+ * apt one (`<marker> automatic`) before the packages unattended-upgrades will install.
  */
 export const PACKAGE_LIST_MARKER = '---releasewatcher-packages---';
 
@@ -824,6 +830,33 @@ const NO_PACKAGE_MANAGER =
 
 /** Sets `dup` on openSUSE Tumbleweed and Slowroll, which are upgraded with `zypper dup` instead of `zypper update`. */
 const ZYPPER_DUP = `dup=; case "$(. /etc/os-release 2>/dev/null; echo "$ID")" in *tumbleweed*|*slowroll*) dup=--dup ;; esac`;
+
+/**
+ * Lists the pending packages unattended-upgrades will install (`name version`) after an `automatic` marker – only when
+ * its periodic run is on. Its own code decides (allowed origins, blacklist, holds, dependencies) without downloading or
+ * locking anything; when that fails nothing is listed, so every package is reported. `-B` keeps Python from writing a
+ * bytecode file to /usr/bin.
+ */
+const UNATTENDED_UPGRADES_CHECK = String.raw`rw_uu() {
+  command -v unattended-upgrade >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1 || return 0
+  enable=1; interval=0
+  eval "$(apt-config shell enable APT::Periodic::Enable interval APT::Periodic::Unattended-Upgrade)"
+  case "$enable" in 0) return 0 ;; esac
+  case "$interval" in ''|0) return 0 ;; esac
+  if [ -d /run/systemd/system ] && ! systemctl -q is-active apt-daily-upgrade.timer; then return 0; fi
+  echo '${PACKAGE_LIST_MARKER} automatic'
+  python3 -IB - 2>/dev/null <<'RW_PY'
+import importlib.machinery, importlib.util, types
+loader = importlib.machinery.SourceFileLoader("rw_uu", "/usr/bin/unattended-upgrade")
+uu = importlib.util.module_from_spec(importlib.util.spec_from_loader("rw_uu", loader))
+loader.exec_module(uu)
+getattr(uu, "init_distro_info", lambda: None)()  # older versions do it on import
+cache = uu.UnattendedUpgradesCache(rootdir="/")
+for pkg in uu.calculate_upgradable_pkgs(cache, types.SimpleNamespace(debug=False)):
+    allowed = uu.ver_in_allowed_origin(pkg, cache.allowed_origins)
+    print(pkg.shortname, min(allowed, pkg.candidate).version)
+RW_PY
+}`;
 
 /**
  * Finds the package manager, refreshes its package lists and prints the upgradable packages after
@@ -835,7 +868,11 @@ if command -v apt-get >/dev/null 2>&1; then
   export DEBIAN_FRONTEND=noninteractive
   apt-get -qq update
   echo '${PACKAGE_LIST_MARKER} apt'
-  apt list --upgradable 2>/dev/null
+  list=$(apt list --upgradable 2>/dev/null) || exit $?
+  printf '%s\n' "$list"
+  ${UNATTENDED_UPGRADES_CHECK}
+  case "$list" in *'[upgradable from'*) rw_uu ;; esac
+  true
 elif command -v dnf >/dev/null 2>&1 || command -v yum >/dev/null 2>&1; then
   if command -v dnf >/dev/null 2>&1; then pm=dnf; refresh=--refresh; else pm=yum; refresh=; fi
   list=$($pm -q $refresh check-update); rc=$?
@@ -1214,7 +1251,29 @@ export function parsePacmanUpdates(list: string): PackageUpdate[] {
 export interface PackageCheck {
   manager: PackageManager;
   packages: PackageUpdate[];
+  /** Packages unattended-upgrades will install, as {@link packageKey}; missing when it is off or not installed. */
+  automatic?: ReadonlySet<string>;
 }
+
+/** Identifies one version of a package ("curl 8.1"). */
+export const packageKey = (p: Pick<PackageUpdate, 'name' | 'newVersion'>): string => `${p.name} ${p.newVersion}`;
+
+/** unattended-upgrades runs daily; an update it has not installed after this time is reported (it failed or is held back). */
+export const AUTOMATIC_UPDATE_GRACE_MS = 3 * 24 * 60 * 60 * 1000;
+
+/** Marks the packages unattended-upgrades will install, keeping since when each version has been pending. */
+export function markAutomatic(check: PackageCheck, previous: readonly PackageUpdate[], now: Date): PackageUpdate[] {
+  const since = new Map(previous.map((p) => [packageKey(p), p.automaticSince]));
+  return check.packages.map((p) =>
+    check.automatic?.has(packageKey(p)) ? { ...p, automaticSince: since.get(packageKey(p)) ?? now.toISOString() } : p,
+  );
+}
+
+/** Packages worth a notification: all except those unattended-upgrades is still expected to install. */
+export const packagesToReport = (packages: readonly PackageUpdate[], now: Date): PackageUpdate[] =>
+  packages.filter(
+    (p) => !p.automaticSince || now.getTime() - Date.parse(p.automaticSince) >= AUTOMATIC_UPDATE_GRACE_MS,
+  );
 
 /**
  * Parses the output of {@link PACKAGES_CHECK_SCRIPT}: the package manager named by the marker line and its
@@ -1228,9 +1287,11 @@ export function parsePackageCheck(output: string): PackageCheck | null {
     return null;
   }
   const start = first.index + first[0].length;
-  const installedMarker = markers.find((m) => m[1] === 'installed');
-  const list = output.slice(start, installedMarker?.index ?? output.length);
-  const installed = installedMarker ? output.slice(installedMarker.index + installedMarker[0].length) : '';
+  const second = markers[1];
+  const list = output.slice(start, second?.index ?? output.length);
+  const rest = second ? output.slice(second.index + second[0].length) : '';
+  const installed = second?.[1] === 'installed' ? rest : '';
+  const automatic = second?.[1] === 'automatic' ? new Set(rest.split('\n').map((l) => l.trim())) : undefined;
   const packages =
     manager === 'apt'
       ? parseAptUpgradable(list)
@@ -1241,7 +1302,7 @@ export function parsePackageCheck(output: string): PackageCheck | null {
           : manager === 'apk'
             ? parseApkUpdates(list)
             : parsePacmanUpdates(list);
-  return { manager, packages };
+  return automatic ? { manager, packages, automatic } : { manager, packages };
 }
 
 export const APP_STORES = ['flatpak', 'snap'] as const;
@@ -1447,13 +1508,14 @@ export class OutputCleaner {
   }
 }
 
-/** Fingerprint of everything pending in a container; null when nothing is pending. */
+/** Fingerprint of everything worth reporting in a container; null when there is nothing. */
 export function pendingSignature(
   container: Pick<Container, 'packageUpdates' | 'homeAssistant' | 'appStores'>,
   apps: readonly ContainerApp[],
+  now: Date,
 ): string | null {
   const parts = [
-    ...container.packageUpdates.map((p) => `pkg:${p.name}=${p.newVersion}`),
+    ...packagesToReport(container.packageUpdates, now).map((p) => `pkg:${p.name}=${p.newVersion}`),
     ...APP_STORES.flatMap((store) =>
       (container.appStores[store] ?? []).map((p) => `${store}:${p.name}=${p.newVersion}`),
     ),

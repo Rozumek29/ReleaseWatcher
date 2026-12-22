@@ -38,7 +38,7 @@ import { RelativeTimePipe } from '../../shared/relative-time.pipe';
 import { SystemPackages } from './system-packages';
 import { ContainerSettingsDialog } from './container-settings.dialog';
 import { RunLogDialog, RunLogTarget } from './run-log.dialog';
-import { kindLabel, packagesLabel, targetLabel, upgradeCommand } from './target';
+import { automaticPackages, kindLabel, packagesLabel, targetLabel, upgradeCommand } from './target';
 
 /** How often the list is refreshed while a container reports a running task. */
 const BUSY_REFRESH_MS = 3000;
@@ -147,6 +147,7 @@ export class ContainersPage {
   protected readonly addingServer = signal<HostDialogData | null>(null);
   protected readonly label = targetLabel;
   protected readonly packagesLabel = packagesLabel;
+  protected readonly automaticPackages = automaticPackages;
   protected readonly upgradeCommand = upgradeCommand;
   /** Containers "Update all" would update (same rules as the server: no host, no disabled or blocked ones). */
   protected readonly updatable = computed(() =>

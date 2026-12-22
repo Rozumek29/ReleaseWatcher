@@ -656,6 +656,9 @@
                     >
                       {{ c.packageUpdates.length }} upgradable package(s)
                     </button>
+                    @if (automaticPackages(c); as automatic) {
+                      <span class="muted">{{ automatic }} by unattended-upgrades</span>
+                    }
                   } @else {
                     <span class="muted">{{
                       c.lastCheckedAt ? 'no pending packages' : 'not checked yet'

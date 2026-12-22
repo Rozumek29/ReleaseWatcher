@@ -63,10 +63,12 @@ import {
   guestOf,
   guestExec,
   machinePackagesUpgradeScript,
+  markAutomatic,
   machineRestartCommand,
   machineExec,
   homeAssistantInstallContext,
   vzdumpCommand,
+  packagesToReport,
   pendingSignature,
   type Run,
   type RunKind,
@@ -1466,10 +1468,11 @@ export class ContainerService {
         const packages = apt?.exitCode === 0 ? parsePackageCheck(apt.output) : null;
         if (packages) {
           container.packageManager = packages.manager;
-          container.packageUpdates = packages.packages;
+          container.packageUpdates = markAutomatic(packages, container.packageUpdates, this.now());
           log.note(`${packages.manager}: ${packages.packages.length} upgradable package(s)`);
-          for (const pkg of packages.packages) {
-            log.write(`   ${pkg.name} ${pkg.currentVersion ?? '?'} → ${pkg.newVersion}\n`);
+          for (const pkg of container.packageUpdates) {
+            const automatic = pkg.automaticSince ? ' (unattended-upgrades)' : '';
+            log.write(`   ${pkg.name} ${pkg.currentVersion ?? '?'} → ${pkg.newVersion}${automatic}\n`);
           }
         } else {
           const label = packageManagerLabel(container.packageManager);
@@ -1701,7 +1704,8 @@ export class ContainerService {
 
   /** Sends a notification when something pending was not part of the previous notification. */
   private async notifyNewUpdates(container: Container, apps: readonly ContainerApp[], log: RunLog): Promise<void> {
-    const signature = pendingSignature(container, apps);
+    const now = this.now();
+    const signature = pendingSignature(container, apps, now);
     const previous = new Set(container.notifiedSignature?.split('|') ?? []);
     const hasNew = signature !== null && signature.split('|').some((item) => !previous.has(item));
     container.notifiedSignature = signature;
@@ -1712,7 +1716,7 @@ export class ContainerService {
       vmid: container.vmid,
       targetKind: container.kind,
       containerName: container.name,
-      systemPackages: container.packageUpdates,
+      systemPackages: packagesToReport(container.packageUpdates, now),
       packageManager: container.packageManager,
       appStores: APP_STORES.flatMap((store) => {
         const packages = container.appStores[store] ?? [];

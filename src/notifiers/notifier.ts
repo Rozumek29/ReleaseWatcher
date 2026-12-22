@@ -41,7 +41,7 @@ export interface ContainerUpdatesNotification {
   /** What the target is: a container, a virtual machine or the Proxmox host. */
   targetKind: TargetKind;
   containerName: string;
-  /** Upgradable system packages (all of them, not only new ones). */
+  /** Upgradable system packages (not only new ones), without those unattended-upgrades is about to install. */
   systemPackages: PackageUpdate[];
   /** Package manager of the target (apt, dnf, zypper, apk, pacman …); omitted/null = apt. */
   packageManager?: string | null;
